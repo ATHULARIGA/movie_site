@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+
+{% block title %}Search Results - Movie Streaming{% endblock %}
+
+{% block content %}
+<h1>Search Results</h1>
+
+<form method="GET" style="margin-bottom: 2rem; background: white; padding: 1rem; border-radius: 8px;">
+    <div style="display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 1rem; align-items: end;">
+        <div class="form-group">
+            <label>Movie Title</label>
+            <input type="text" name="q" placeholder="Search by title..." value="{{ query }}">
+        </div>
+        <div class="form-group">
+            <label>Genre</label>
+            <input type="text" name="genre" placeholder="e.g., Action, Comedy..." value="{{ genre }}">
+        </div>
+        <div class="form-group">
+            <label>Year</label>
+            <input type="number" name="year" placeholder="e.g., 2023" value="{{ year }}">
+        </div>
+        <div class="form-group">
+            <button type="submit" class="btn">Search</button>
+        </div>
+    </div>
+</form>
+
+{% if query or genre or year %}
+    <p>
+        Showing results for: 
+        {% if query %}<strong>Title:</strong> "{{ query }}" {% endif %}
+        {% if genre %}<strong>Genre:</strong> "{{ genre }}" {% endif %}
+        {% if year %}<strong>Year:</strong> {{ year }} {% endif %}
+    </p>
+{% endif %}
+
+{% if movies %}
+    <div class="movies-grid">
+        {% for movie in movies %}
+            <div class="movie-card">
+                {% if movie.poster_url %}
+                    <img src="{{ movie.poster_url }}" alt="{{ movie.title }}">
+                {% else %}
+                    <div style="width:100%; height:300px; background:#ddd; display:flex; align-items:center; justify-content:center;">
+                        No Poster
+                    </div>
+                {% endif %}
+                <h3>{{ movie.title }} ({{ movie.year }})</h3>
+                <p>{{ movie.genre }}</p>
+                {% if movie.rating > 0 %}
+                    <p>Rating: {{ movie.rating }}/10</p>
+                {% endif %}
+                <p>{{ movie.description[:100] }}...</p>
+                <a href="{{ url_for('movie_detail', id=movie.id) }}" class="btn">Watch</a>
+            </div>
+        {% endfor %}
+    </div>
+{% else %}
+    <p>No movies found matching your search criteria.</p>
+    <p><a href="{{ url_for('index') }}">← Back to all movies</a></p>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+
+{% block title %}{{ movie.title }} - Movie Streaming{% endblock %}
+
+{% block content %}
+<div style="display: grid; grid-template-columns: 300px 1fr; gap: 2rem; background: white; padding: 2rem; border-radius: 8px;">
+    <div>
+        {% if movie.poster_url %}
+            <img src="{{ movie.poster_url }}" alt="{{ movie.title }}" style="width: 100%; border-radius: 8px;">
+        {% else %}
+            <div style="width:100%; height:450px; background:#ddd; display:flex; align-items:center; justify-content:center; border-radius: 8px;">
+                No Poster Available
+            </div>
+        {% endif %}
+    </div>
+    
+    <div>
+        <h1>{{ movie.title }} ({{ movie.year }})</h1>
+        <p><strong>Genre:</strong> {{ movie.genre }}</p>
+        {% if movie.rating > 0 %}
+            <p><strong>Rating:</strong> {{ movie.rating }}/10</p>
+        {% endif %}
+        <p><strong>Description:</strong></p>
+        <p>{{ movie.description }}</p>
+        
+        <div style="margin-top: 2rem;">
+            <h3>Watch Movie</h3>
+            {% if movie.tmdb_id %}
+                <iframe 
+                    src="https://vidsrc.to/embed/movie/{{ movie.tmdb_id }}" 
+                    width="100%" 
+                    height="400" 
+                    frameborder="0" 
+                    allowfullscreen>
+                </iframe>
+            {% else %}
+                <div style="width: 100%; height: 400px; background: #f8f9fa; border: 2px dashed #dee2e6; display: flex; align-items: center; justify-content: center; border-radius: 8px; color: #6c757d;">
+                    <div style="text-align: center; padding: 2rem;">
+                        <h4>Streaming Not Available</h4>
+                        <p>This movie was added manually and doesn't have streaming data.</p>
+                        <p>Only movies imported from TMDB can be streamed.</p>
+                        {% if current_user.is_authenticated and current_user.is_admin %}
+                            <p><strong>Admin:</strong> Try searching for this movie in the <a href="{{ url_for('admin') }}">admin panel</a> and importing it from TMDB.</p>
+                        {% endif %}
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<div style="margin-top: 1rem;">
+    <a href="{{ url_for('index') }}" class="btn">← Back to Movies</a>
+</div>
+{% endblock %}
