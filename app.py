@@ -2,6 +2,7 @@ from flask import Flask, render_template, request, redirect, url_for, flash, jso
 from flask_sqlalchemy import SQLAlchemy
 from flask_login import LoginManager, UserMixin, login_user, login_required, logout_user, current_user
 from flask_wtf import FlaskForm
+from flask_wtf.csrf import CSRFProtect
 from wtforms import StringField, PasswordField, SelectField, TextAreaField, IntegerField, SubmitField
 from wtforms.validators import DataRequired, Email, Length
 from werkzeug.security import generate_password_hash, check_password_hash
@@ -21,6 +22,7 @@ app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///movies.db'
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 
 db = SQLAlchemy(app)
+csrf = CSRFProtect(app)
 login_manager = LoginManager()
 login_manager.init_app(app)
 login_manager.login_view = 'login'  # type: ignore
@@ -189,10 +191,16 @@ def fetch_tmdb():
             params={
                 'api_key': tmdb_api_key,
                 'query': query
-            }
+            },
+            timeout=10
         )
+        response.raise_for_status()
         data = response.json()
         return jsonify(data)
+    except requests.exceptions.Timeout:
+        return jsonify({'error': 'TMDB API request timed out'}), 500
+    except requests.exceptions.RequestException as e:
+        return jsonify({'error': f'TMDB API error: {str(e)}'}), 500
     except Exception as e:
         return jsonify({'error': str(e)}), 500
 
@@ -222,9 +230,15 @@ def add_from_tmdb():
         # Fetch movie details from TMDB
         response = requests.get(
             f'https://api.themoviedb.org/3/movie/{tmdb_id}',
-            params={'api_key': tmdb_api_key}
+            params={'api_key': tmdb_api_key},
+            timeout=10
         )
+        response.raise_for_status()
         movie_data = response.json()
+        
+        # Check if the response contains valid movie data
+        if not movie_data.get('title'):
+            return jsonify({'error': 'Invalid movie data from TMDB'}), 400
         
         # Extract genres
         genres = ', '.join([genre['name'] for genre in movie_data.get('genres', [])])
@@ -253,6 +267,7 @@ def search():
     query = request.args.get('q', '')
     genre = request.args.get('genre', '')
     year = request.args.get('year', '')
+    page = request.args.get('page', 1, type=int)
     
     movies_query = Movie.query
     
@@ -261,9 +276,14 @@ def search():
     if genre:
         movies_query = movies_query.filter(Movie.genre.contains(genre))
     if year:
-        movies_query = movies_query.filter(Movie.year == int(year))
+        try:
+            year_int = int(year)
+            movies_query = movies_query.filter(Movie.year == year_int)
+        except (ValueError, TypeError):
+            flash('Invalid year format')
+            year = ''
     
-    movies = movies_query.all()
+    movies = movies_query.paginate(page=page, per_page=12, error_out=False)
     return render_template('search_results.html', movies=movies, query=query, genre=genre, year=year)
 
 def create_admin_user():

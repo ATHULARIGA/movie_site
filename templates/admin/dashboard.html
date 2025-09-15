@@ -45,6 +45,12 @@
 {% endif %}
 
 <script>
+// Get CSRF token from meta tag
+function getCSRFToken() {
+    const token = document.querySelector('meta[name=csrf-token]');
+    return token ? token.getAttribute('content') : '';
+}
+
 function searchTMDB() {
     const query = document.getElementById('tmdb-search').value;
     if (!query) return;
@@ -53,6 +59,7 @@ function searchTMDB() {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
+            'X-CSRFToken': getCSRFToken()
         },
         body: JSON.stringify({query: query})
     })
@@ -92,6 +99,7 @@ function addFromTMDB(tmdbId) {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
+            'X-CSRFToken': getCSRFToken()
         },
         body: JSON.stringify({tmdb_id: tmdbId})
     })

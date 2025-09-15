@@ -34,9 +34,9 @@
     </p>
 {% endif %}
 
-{% if movies %}
+{% if movies.items %}
     <div class="movies-grid">
-        {% for movie in movies %}
+        {% for movie in movies.items %}
             <div class="movie-card">
                 {% if movie.poster_url %}
                     <img src="{{ movie.poster_url }}" alt="{{ movie.title }}">
@@ -55,6 +55,23 @@
             </div>
         {% endfor %}
     </div>
+
+    <!-- Pagination -->
+    {% if movies.pages > 1 %}
+        <div style="margin-top: 2rem; text-align: center;">
+            {% if movies.has_prev %}
+                <a href="{{ url_for('search', q=query, genre=genre, year=year, page=movies.prev_num) }}" class="btn">← Previous</a>
+            {% endif %}
+            
+            <span style="margin: 0 1rem;">
+                Page {{ movies.page }} of {{ movies.pages }} ({{ movies.total }} movies)
+            </span>
+            
+            {% if movies.has_next %}
+                <a href="{{ url_for('search', q=query, genre=genre, year=year, page=movies.next_num) }}" class="btn">Next →</a>
+            {% endif %}
+        </div>
+    {% endif %}
 {% else %}
     <p>No movies found matching your search criteria.</p>
     <p><a href="{{ url_for('index') }}">← Back to all movies</a></p>
