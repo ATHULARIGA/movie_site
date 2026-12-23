@@ -770,8 +770,7 @@ def create_admin_user():
 
 with app.app_context():
     ensure_schema()
+    create_admin_user()
 
 if __name__ == '__main__':
-    with app.app_context():
-        create_admin_user()
     app.run(host='0.0.0.0', port=5000, debug=True)
