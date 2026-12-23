@@ -146,6 +146,31 @@
             border-bottom: 1px solid rgba(255, 255, 255, 0.08);
             transition: background 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
         }
+        .tv-nav::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(
+                360px circle at var(--mx, 50%) var(--my, 50%),
+                rgba(255, 255, 255, 0.11),
+                transparent 55%
+            );
+            opacity: var(--glare-op, 0);
+            transition: opacity 0.25s ease;
+            pointer-events: none;
+            z-index: 0;
+        }
+        body.anime-theme .tv-nav::before {
+            background: radial-gradient(
+                360px circle at var(--mx, 50%) var(--my, 50%),
+                rgba(255, 117, 143, 0.18),
+                transparent 55%
+            );
+        }
+        .tv-nav > .container {
+            position: relative;
+            z-index: 1;
+        }
         .tv-nav.scrolled {
             background: rgba(12, 12, 14, 0.86);
             border-bottom-color: rgba(255, 255, 255, 0.14);
@@ -1369,8 +1394,8 @@
                 });
 
                 if (isFinePointer) {
-                    /* Soft cursor spotlight on glass & home panels */
-                    document.querySelectorAll('.glass-panel, .filter-panel').forEach(panel => {
+                    /* Soft cursor spotlight on glass panels, filter bar, and top navbar */
+                    document.querySelectorAll('.glass-panel, .filter-panel, .tv-nav').forEach(panel => {
                         panel.addEventListener('mousemove', (e) => {
                             const r = panel.getBoundingClientRect();
                             panel.style.setProperty('--mx', (e.clientX - r.left) + 'px');
@@ -1382,8 +1407,8 @@
                         });
                     });
 
-                    /* Magnetic spring pull on key buttons */
-                    document.querySelectorAll('.btn-circle-glass, .account-trigger, .back-to-top, .hero-actions .btn').forEach(el => {
+                    /* Magnetic spring pull on key buttons and nav links */
+                    document.querySelectorAll('.btn-circle-glass, .account-trigger, .back-to-top, .hero-actions .btn, .tv-nav-links a, .mode-switch').forEach(el => {
                         el.addEventListener('mousemove', (e) => {
                             const r = el.getBoundingClientRect();
                             const dx = (e.clientX - (r.left + r.width / 2)) * 0.22;
