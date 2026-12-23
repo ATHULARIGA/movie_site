@@ -11,14 +11,14 @@
     <style>
         :root {
             --bg-primary: #000000;
-            --bg-elevated: #141416;
+            --bg-elevated: #1C1C1E;
             --bg-surface: rgba(28, 28, 30, 0.72);
             --bg-surface-hover: rgba(44, 44, 46, 0.85);
-            --border-subtle: rgba(255, 255, 255, 0.1);
-            --text-primary: #f5f5f7;
-            --text-secondary: #a1a1a6;
+            --border-subtle: rgba(255, 255, 255, 0.12);
+            --text-primary: #F5F5F7;
+            --text-secondary: #86868B;
             --text-tertiary: #6e6e73;
-            --accent-white: #ffffff;
+            --accent-white: #FFFFFF;
             --accent-blue: #0a84ff;
             --radius-sm: 10px;
             --radius-md: 14px;
@@ -300,7 +300,7 @@
         }
 
         .movie-card:hover {
-            transform: translateY(-4px);
+            transform: scale(1.03);
         }
 
         .movie-poster-wrap {
@@ -311,13 +311,13 @@
             overflow: hidden;
             background: var(--bg-elevated);
             box-shadow: var(--shadow-card);
-            border: 1px solid rgba(255, 255, 255, 0.08);
+            border: 1px solid var(--border-subtle);
             transition: border-color 0.25s ease, box-shadow 0.25s ease;
         }
 
         .movie-card:hover .movie-poster-wrap {
-            border-color: rgba(255, 255, 255, 0.35);
-            box-shadow: 0 18px 40px rgba(0, 0, 0, 0.75);
+            border-color: rgba(255, 255, 255, 0.28);
+            box-shadow: 0 0 20px rgba(255, 255, 255, 0.15);
         }
 
         .movie-poster-wrap img {
