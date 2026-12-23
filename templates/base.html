@@ -47,13 +47,78 @@
             color: #fff;
         }
 
-        @keyframes tvFadeIn {
-            from { opacity: 0; transform: translateY(8px); }
-            to { opacity: 1; transform: translateY(0); }
+        /* Scroll Progress Bar */
+        .scroll-progress {
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 2px;
+            width: 0%;
+            z-index: 250;
+            background: linear-gradient(90deg, rgba(255,255,255,0.6), #ffffff);
+            pointer-events: none;
+            box-shadow: 0 0 10px rgba(255, 255, 255, 0.35);
+        }
+        body.anime-theme .scroll-progress {
+            background: linear-gradient(90deg, #ff4d6d, #ff8fab, #ffd6e0);
+            box-shadow: 0 0 12px rgba(255, 77, 109, 0.6);
         }
 
-        main .container {
-            animation: tvFadeIn 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+        /* Sakura Petal Layer (Anime Mode Only) */
+        .sakura-layer {
+            position: fixed;
+            inset: 0;
+            overflow: hidden;
+            pointer-events: none;
+            z-index: 1;
+        }
+        .sakura-petal {
+            position: absolute;
+            top: -24px;
+            width: 10px;
+            height: 14px;
+            border-radius: 150% 0 150% 0;
+            background: linear-gradient(135deg, rgba(255, 179, 198, 0.65), rgba(255, 77, 109, 0.4));
+            filter: blur(0.4px);
+            opacity: 0;
+        }
+
+        /* Back to Top Floating Glass Pill */
+        .back-to-top {
+            position: fixed;
+            right: 24px;
+            bottom: 24px;
+            width: 42px;
+            height: 42px;
+            border-radius: 999px;
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            background: rgba(28, 28, 30, 0.72);
+            backdrop-filter: blur(20px) saturate(180%);
+            -webkit-backdrop-filter: blur(20px) saturate(180%);
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+            cursor: pointer;
+            z-index: 150;
+            opacity: 0;
+            transform: translateY(16px) scale(0.9);
+            pointer-events: none;
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+        }
+        .back-to-top.visible {
+            pointer-events: auto;
+        }
+        .back-to-top:hover {
+            background: rgba(44, 44, 46, 0.9);
+            border-color: rgba(255, 255, 255, 0.3);
+        }
+
+        /* Remove competing CSS entrance animation when anime.js drives choreography */
+        main {
+            position: relative;
+            z-index: 2;
         }
 
         /* Subtle Apple scrollbar */
@@ -75,10 +140,16 @@
             position: sticky;
             top: 0;
             z-index: 100;
-            background: rgba(12, 12, 14, 0.72);
+            background: rgba(12, 12, 14, 0.62);
             backdrop-filter: blur(28px) saturate(180%);
             -webkit-backdrop-filter: blur(28px) saturate(180%);
             border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            transition: background 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+        }
+        .tv-nav.scrolled {
+            background: rgba(12, 12, 14, 0.86);
+            border-bottom-color: rgba(255, 255, 255, 0.14);
+            box-shadow: 0 10px 32px rgba(0, 0, 0, 0.45);
         }
 
         .tv-nav-inner {
@@ -245,13 +316,30 @@
 
         /* Alerts */
         .alert {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
             padding: 12px 18px;
             margin-bottom: 20px;
             border-radius: var(--radius-sm);
             font-size: 0.9rem;
             font-weight: 500;
             border: 1px solid rgba(255, 255, 255, 0.12);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
         }
+        .alert-dismiss {
+            background: transparent;
+            border: none;
+            color: inherit;
+            opacity: 0.7;
+            cursor: pointer;
+            font-size: 1.1rem;
+            line-height: 1;
+            padding: 2px 6px;
+        }
+        .alert-dismiss:hover { opacity: 1; }
 
         .alert-error {
             background: rgba(255, 69, 58, 0.16);
@@ -504,30 +592,62 @@
         }
 
         /* Horizontal Carousel Row — Apple TV+ 16:9 Rails */
+        .carousel-wrap {
+            position: relative;
+        }
         .carousel-row {
             display: flex;
             gap: 22px;
             overflow-x: auto;
-            padding-bottom: 14px;
+            padding: 6px 2px 16px;
             scroll-snap-type: x mandatory;
-            scrollbar-width: thin;
-            scrollbar-color: rgba(255,255,255,0.2) transparent;
+            scrollbar-width: none;
+            -ms-overflow-style: none;
         }
-        .carousel-row::-webkit-scrollbar { height: 6px; }
-        .carousel-row::-webkit-scrollbar-thumb {
-            background: rgba(255, 255, 255, 0.18);
-            border-radius: 999px;
-        }
+        .carousel-row::-webkit-scrollbar { display: none; }
         .carousel-row .movie-card {
-            flex: 0 0 280px;
+            flex: 0 0 286px;
             scroll-snap-align: start;
         }
         .carousel-row .movie-poster-wrap {
             aspect-ratio: 16 / 9;
             border-radius: 14px;
         }
+        .carousel-arrow {
+            position: absolute;
+            top: 38%;
+            transform: translateY(-50%);
+            width: 38px;
+            height: 38px;
+            border-radius: 999px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            background: rgba(20, 20, 22, 0.78);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            color: #fff;
+            font-size: 1.25rem;
+            line-height: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            z-index: 12;
+            opacity: 0;
+            transition: opacity 0.22s ease, background 0.2s ease, transform 0.2s ease;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+        }
+        .carousel-wrap:hover .carousel-arrow {
+            opacity: 1;
+        }
+        .carousel-arrow:hover {
+            background: rgba(44, 44, 46, 0.94);
+            transform: translateY(-50%) scale(1.06);
+        }
+        .carousel-arrow.prev { left: 10px; }
+        .carousel-arrow.next { right: 10px; }
 
         .mode-switch {
+            position: relative;
             display: inline-flex;
             align-items: center;
             padding: 3px;
@@ -536,19 +656,39 @@
             border: 1px solid rgba(255, 255, 255, 0.12);
             gap: 2px;
         }
+        .mode-switch-thumb {
+            position: absolute;
+            top: 3px;
+            bottom: 3px;
+            left: 3px;
+            border-radius: 999px;
+            background: #FFFFFF;
+            z-index: 0;
+            pointer-events: none;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+        }
+        body.anime-theme .mode-switch-thumb {
+            background: linear-gradient(135deg, #ff4d6d, #ff758f);
+            box-shadow: 0 2px 14px rgba(255, 77, 109, 0.5);
+        }
         .mode-switch a {
+            position: relative;
+            z-index: 1;
             padding: 5px 14px;
             border-radius: 999px;
             font-size: 0.8rem;
             font-weight: 600;
             letter-spacing: -0.01em;
             color: var(--text-secondary);
-            transition: all 0.2s ease;
+            transition: color 0.2s ease;
             white-space: nowrap;
         }
         .mode-switch a.active {
             background: #FFFFFF;
             color: #000000;
+        }
+        .mode-switch.thumb-ready a.active {
+            background: transparent;
         }
         .mode-switch a:not(.active):hover {
             color: #F5F5F7;
@@ -580,8 +720,26 @@
             box-shadow: 0 0 24px rgba(255, 77, 109, 0.28);
         }
         body.anime-theme .tv-nav {
-            background: rgba(16, 12, 22, 0.78);
+            background: rgba(16, 12, 22, 0.72);
             border-bottom-color: rgba(255, 117, 143, 0.16);
+        }
+        body.anime-theme .tv-nav.scrolled {
+            background: rgba(16, 12, 22, 0.9);
+            border-bottom-color: rgba(255, 117, 143, 0.28);
+        }
+        body.anime-theme .mode-switch.thumb-ready a.active {
+            background: transparent;
+            color: #ffffff;
+        }
+        body.anime-theme .filter-panel {
+            background: rgba(23, 19, 30, 0.76);
+            border-color: rgba(255, 117, 143, 0.18);
+        }
+        body.anime-theme .hero-carousel {
+            border-color: rgba(255, 117, 143, 0.22);
+        }
+        body.anime-theme .hero-dot.active .hero-dot-fill {
+            background: #ff4d6d;
         }
 
         @media (max-width: 720px) {
@@ -590,15 +748,24 @@
             .nav-search-wrap { display: none; }
             .tv-nav-links a { padding: 6px 10px; font-size: 0.82rem; }
             .movies-grid { grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 18px 14px; }
-            .carousel-row .movie-card { flex: 0 0 145px; }
+            .carousel-row .movie-card { flex: 0 0 210px; }
+            .carousel-arrow { display: none; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .sakura-layer { display: none; }
         }
     </style>
     {% block extra_styles %}{% endblock %}
 </head>
 <body class="{% if request.args.get('mode') == 'anime' or request.args.get('type') == 'anime' %}anime-theme{% endif %}">
-    <nav class="tv-nav">
+    <div class="scroll-progress" id="scroll-progress" aria-hidden="true"></div>
+    {% if request.args.get('mode') == 'anime' or request.args.get('type') == 'anime' %}
+        <div class="sakura-layer" id="sakura-layer" aria-hidden="true"></div>
+    {% endif %}
+    <nav class="tv-nav" id="tv-nav">
         <div class="container tv-nav-inner">
-            <div class="mode-switch" role="tablist" aria-label="Switch mode">
+            <div class="mode-switch" id="mode-switch" role="tablist" aria-label="Switch mode">
+                <span class="mode-switch-thumb" id="mode-switch-thumb" aria-hidden="true"></span>
                 <a href="{{ url_for('index') }}" class="{% if request.args.get('mode') != 'anime' and request.args.get('type') != 'anime' %}active{% endif %}">CineStream TV</a>
                 <a href="{{ url_for('index', mode='anime') }}" class="{% if request.args.get('mode') == 'anime' or request.args.get('type') == 'anime' %}active{% endif %}">Anime</a>
             </div>
@@ -632,7 +799,10 @@
             {% with messages = get_flashed_messages() %}
                 {% if messages %}
                     {% for message in messages %}
-                        <div class="alert alert-error">{{ message }}</div>
+                        <div class="alert alert-error">
+                            <span>{{ message }}</span>
+                            <button type="button" class="alert-dismiss" aria-label="Dismiss">×</button>
+                        </div>
                     {% endfor %}
                 {% endif %}
             {% endwith %}
@@ -647,12 +817,337 @@
         </div>
     </footer>
 
+    <button type="button" class="back-to-top" id="back-to-top" aria-label="Back to top">↑</button>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.2/anime.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script>
         (function () {
+            const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const hasAnime = typeof window.anime === 'function' && !prefersReduced;
+
+            /* 1. Sliding pill thumb for CineStream TV | Anime switch */
+            const modeSwitch = document.getElementById('mode-switch');
+            const thumb = document.getElementById('mode-switch-thumb');
+            if (modeSwitch && thumb) {
+                const links = Array.from(modeSwitch.querySelectorAll('a'));
+                const activeLink = modeSwitch.querySelector('a.active') || links[0];
+                const placeThumb = (el, animate) => {
+                    if (!el) return;
+                    const props = { left: el.offsetLeft, width: el.offsetWidth };
+                    if (animate && hasAnime) {
+                        anime({
+                            targets: thumb,
+                            translateX: props.left - 3,
+                            width: props.width,
+                            duration: 380,
+                            easing: 'spring(1, 80, 14, 0)'
+                        });
+                    } else {
+                        thumb.style.transform = `translateX(${props.left - 3}px)`;
+                        thumb.style.width = `${props.width}px`;
+                    }
+                };
+                modeSwitch.classList.add('thumb-ready');
+                requestAnimationFrame(() => placeThumb(activeLink, false));
+                window.addEventListener('resize', () => placeThumb(modeSwitch.querySelector('a.active') || links[0], false));
+
+                links.forEach(link => {
+                    link.addEventListener('click', (e) => {
+                        if (link.classList.contains('active') || !hasAnime || e.metaKey || e.ctrlKey) return;
+                        e.preventDefault();
+                        links.forEach(l => l.classList.remove('active'));
+                        link.classList.add('active');
+                        placeThumb(link, true);
+                        setTimeout(() => { window.location.href = link.href; }, 220);
+                    });
+                });
+            }
+
+            /* 2. Scroll progress bar, nav elevation, & back-to-top button */
+            const progressBar = document.getElementById('scroll-progress');
+            const nav = document.getElementById('tv-nav');
+            const topBtn = document.getElementById('back-to-top');
+            let topVisible = false;
+            const onScroll = () => {
+                const doc = document.documentElement;
+                const maxScroll = Math.max(1, doc.scrollHeight - doc.clientHeight);
+                const pct = Math.min(100, Math.max(0, (window.scrollY / maxScroll) * 100));
+                if (progressBar) progressBar.style.width = pct + '%';
+                if (nav) nav.classList.toggle('scrolled', window.scrollY > 18);
+                if (topBtn) {
+                    const shouldShow = window.scrollY > 460;
+                    if (shouldShow !== topVisible) {
+                        topVisible = shouldShow;
+                        topBtn.classList.toggle('visible', shouldShow);
+                        if (hasAnime) {
+                            anime.remove(topBtn);
+                            anime({
+                                targets: topBtn,
+                                opacity: shouldShow ? [0, 1] : [1, 0],
+                                translateY: shouldShow ? [16, 0] : [0, 14],
+                                scale: shouldShow ? [0.85, 1] : [1, 0.88],
+                                duration: shouldShow ? 360 : 220,
+                                easing: shouldShow ? 'easeOutBack' : 'easeInQuad'
+                            });
+                        } else {
+                            topBtn.style.opacity = shouldShow ? '1' : '0';
+                            topBtn.style.transform = shouldShow ? 'translateY(0) scale(1)' : 'translateY(16px) scale(0.9)';
+                        }
+                    }
+                }
+            };
+            window.addEventListener('scroll', onScroll, { passive: true });
+            onScroll();
+            if (topBtn) {
+                topBtn.addEventListener('click', () => {
+                    if (hasAnime) {
+                        const obj = { y: window.scrollY };
+                        anime({
+                            targets: obj,
+                            y: 0,
+                            duration: 650,
+                            easing: 'easeOutExpo',
+                            update: () => window.scrollTo(0, obj.y)
+                        });
+                    } else {
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }
+                });
+            }
+
+            /* 3. Alert toast entrance & dismiss */
+            document.querySelectorAll('.alert').forEach((alertEl, idx) => {
+                if (hasAnime) {
+                    anime({
+                        targets: alertEl,
+                        opacity: [0, 1],
+                        translateY: [-14, 0],
+                        duration: 420,
+                        delay: idx * 70,
+                        easing: 'easeOutCubic'
+                    });
+                }
+                const dismiss = alertEl.querySelector('.alert-dismiss');
+                if (dismiss) {
+                    dismiss.addEventListener('click', () => {
+                        if (hasAnime) {
+                            anime({
+                                targets: alertEl,
+                                opacity: 0,
+                                translateY: -10,
+                                duration: 240,
+                                easing: 'easeInCubic',
+                                complete: () => alertEl.remove()
+                            });
+                        } else {
+                            alertEl.remove();
+                        }
+                    });
+                }
+            });
+
+            /* 4. Tactile spring press on buttons */
+            if (hasAnime) {
+                document.addEventListener('pointerdown', (e) => {
+                    const btn = e.target.closest('.btn, .genre-chip, .carousel-arrow');
+                    if (!btn) return;
+                    anime.remove(btn);
+                    anime({ targets: btn, scale: 0.94, duration: 110, easing: 'easeOutQuad' });
+                });
+                const releaseBtn = (e) => {
+                    const btn = e.target.closest('.btn, .genre-chip, .carousel-arrow');
+                    if (!btn) return;
+                    anime.remove(btn);
+                    anime({ targets: btn, scale: 1, duration: 380, easing: 'spring(1, 90, 12, 0)' });
+                };
+                document.addEventListener('pointerup', releaseBtn);
+                document.addEventListener('pointercancel', releaseBtn);
+            }
+
+            /* 5. Staggered reveal on cards, section headers, and glass panels */
+            if (hasAnime) {
+                const io = new IntersectionObserver((entries) => {
+                    entries.forEach(entry => {
+                        if (!entry.isIntersecting) return;
+                        const el = entry.target;
+                        io.unobserve(el);
+                        if (el.matches('.movies-grid')) {
+                            const cards = el.querySelectorAll('.movie-card');
+                            if (cards.length) {
+                                anime({
+                                    targets: cards,
+                                    opacity: [0, 1],
+                                    translateY: [22, 0],
+                                    scale: [0.96, 1],
+                                    duration: 560,
+                                    delay: anime.stagger(42, { from: 'first' }),
+                                    easing: 'easeOutExpo'
+                                });
+                            }
+                        } else if (el.matches('.carousel-row')) {
+                            const items = el.querySelectorAll('.movie-card, .top10-card');
+                            if (items.length) {
+                                anime({
+                                    targets: items,
+                                    opacity: [0, 1],
+                                    translateX: [28, 0],
+                                    duration: 560,
+                                    delay: anime.stagger(48, { from: 'first' }),
+                                    easing: 'easeOutExpo'
+                                });
+                            }
+                        } else if (el.matches('.section-header')) {
+                            anime({
+                                targets: el,
+                                opacity: [0, 1],
+                                translateY: [12, 0],
+                                duration: 480,
+                                easing: 'easeOutCubic'
+                            });
+                        } else if (el.matches('.filter-panel')) {
+                            anime({
+                                targets: el,
+                                opacity: [0, 1],
+                                translateY: [14, 0],
+                                duration: 520,
+                                easing: 'easeOutCubic'
+                            });
+                            anime({
+                                targets: el.querySelectorAll('.genre-chip'),
+                                opacity: [0, 1],
+                                scale: [0.92, 1],
+                                duration: 380,
+                                delay: anime.stagger(18),
+                                easing: 'easeOutCubic'
+                            });
+                        }
+                    });
+                }, { threshold: 0.08, rootMargin: '0px 0px -24px 0px' });
+
+                document.querySelectorAll('.movies-grid, .carousel-row, .section-header, .filter-panel').forEach(el => io.observe(el));
+
+                /* Smooth navbar entrance */
+                anime({
+                    targets: '.tv-nav-inner > *',
+                    opacity: [0, 1],
+                    translateY: [-8, 0],
+                    duration: 480,
+                    delay: anime.stagger(65),
+                    easing: 'easeOutCubic'
+                });
+
+                /* 6. Stat number counters (Profile page) */
+                document.querySelectorAll('[data-count]').forEach(node => {
+                    const targetVal = Number(node.dataset.count) || 0;
+                    const counter = { val: 0 };
+                    anime({
+                        targets: counter,
+                        val: targetVal,
+                        round: 1,
+                        duration: 950,
+                        easing: 'easeOutExpo',
+                        update: () => { node.textContent = counter.val; }
+                    });
+                });
+
+                /* 7. Auto-wrap horizontal carousels with floating glass arrow controls */
+                document.querySelectorAll('.carousel-row').forEach(row => {
+                    if (row.parentElement && row.parentElement.classList.contains('carousel-wrap')) return;
+                    const wrap = document.createElement('div');
+                    wrap.className = 'carousel-wrap';
+                    row.parentNode.insertBefore(wrap, row);
+                    wrap.appendChild(row);
+
+                    const makeBtn = (dir, glyph, label) => {
+                        const b = document.createElement('button');
+                        b.type = 'button';
+                        b.className = `carousel-arrow ${dir}`;
+                        b.setAttribute('aria-label', label);
+                        b.textContent = glyph;
+                        b.addEventListener('click', () => {
+                            const delta = Math.round(row.clientWidth * 0.78) * (dir === 'next' ? 1 : -1);
+                            const dest = Math.max(0, Math.min(row.scrollWidth - row.clientWidth, row.scrollLeft + delta));
+                            const obj = { x: row.scrollLeft };
+                            anime({
+                                targets: obj,
+                                x: dest,
+                                duration: 540,
+                                easing: 'easeOutQuart',
+                                update: () => { row.scrollLeft = obj.x; }
+                            });
+                        });
+                        return b;
+                    };
+                    wrap.appendChild(makeBtn('prev', '‹', 'Scroll left'));
+                    wrap.appendChild(makeBtn('next', '›', 'Scroll right'));
+                });
+
+                /* 8. Subtle drifting sakura petals in Anime mode */
+                const sakuraLayer = document.getElementById('sakura-layer');
+                if (sakuraLayer) {
+                    const count = 16;
+                    for (let i = 0; i < count; i++) {
+                        const petal = document.createElement('span');
+                        petal.className = 'sakura-petal';
+                        petal.style.left = (Math.random() * 100) + '%';
+                        const size = 7 + Math.random() * 8;
+                        petal.style.width = size + 'px';
+                        petal.style.height = (size * 1.35) + 'px';
+                        sakuraLayer.appendChild(petal);
+
+                        const animatePetal = (delay) => {
+                            anime({
+                                targets: petal,
+                                translateY: [-30, window.innerHeight + 60],
+                                translateX: () => [0, (Math.random() * 160 - 80)],
+                                rotate: () => [0, (Math.random() * 360 + 180)],
+                                opacity: [
+                                    { value: 0, duration: 0 },
+                                    { value: 0.45 + Math.random() * 0.25, duration: 1200 },
+                                    { value: 0.35, duration: 5000 },
+                                    { value: 0, duration: 1800 }
+                                ],
+                                duration: 9000 + Math.random() * 6500,
+                                delay,
+                                easing: 'linear',
+                                complete: () => {
+                                    petal.style.left = (Math.random() * 100) + '%';
+                                    animatePetal(Math.random() * 2000);
+                                }
+                            });
+                        };
+                        animatePetal(i * 550);
+                    }
+                }
+            }
+
+            /* 9. Live search dropdown with anime.js entrance */
             const input = document.getElementById('live-search-input');
             const dropdown = document.getElementById('live-search-dropdown');
             if (!input || !dropdown) return;
             let timer;
+            const showDropdown = () => {
+                dropdown.classList.add('open');
+                if (hasAnime) {
+                    anime.remove(dropdown);
+                    anime({
+                        targets: dropdown,
+                        opacity: [0, 1],
+                        translateY: [-8, 0],
+                        scale: [0.97, 1],
+                        duration: 240,
+                        easing: 'easeOutCubic'
+                    });
+                    anime({
+                        targets: dropdown.querySelectorAll('.nav-search-item'),
+                        opacity: [0, 1],
+                        translateX: [-8, 0],
+                        duration: 280,
+                        delay: anime.stagger(35),
+                        easing: 'easeOutCubic'
+                    });
+                }
+            };
             input.addEventListener('input', function () {
                 clearTimeout(timer);
                 const q = input.value.trim();
@@ -678,7 +1173,7 @@
                                     </a>
                                 `).join('');
                             }
-                            dropdown.classList.add('open');
+                            showDropdown();
                         })
                         .catch(() => dropdown.classList.remove('open'));
                 }, 180);
@@ -713,5 +1208,6 @@
             });
         })();
     </script>
+    {% block extra_scripts %}{% endblock %}
 </body>
 </html>

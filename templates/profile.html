@@ -11,19 +11,19 @@
 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; margin-bottom: 28px;">
     <div class="glass-panel" style="padding: 22px;">
         <div style="color: var(--text-secondary); font-size: 0.85rem;">My List</div>
-        <div style="font-size: 2rem; font-weight: 700; margin-top: 4px;">{{ watchlist_count }}</div>
+        <div style="font-size: 2rem; font-weight: 700; margin-top: 4px;" data-count="{{ watchlist_count }}">{{ watchlist_count }}</div>
     </div>
     <div class="glass-panel" style="padding: 22px;">
         <div style="color: var(--text-secondary); font-size: 0.85rem;">Reviews</div>
-        <div style="font-size: 2rem; font-weight: 700; margin-top: 4px;">{{ review_count }}</div>
+        <div style="font-size: 2rem; font-weight: 700; margin-top: 4px;" data-count="{{ review_count }}">{{ review_count }}</div>
     </div>
     <div class="glass-panel" style="padding: 22px;">
         <div style="color: var(--text-secondary); font-size: 0.85rem;">Recently Viewed</div>
-        <div style="font-size: 2rem; font-weight: 700; margin-top: 4px;">{{ history_movies|length }}</div>
+        <div style="font-size: 2rem; font-weight: 700; margin-top: 4px;" data-count="{{ history_movies|length }}">{{ history_movies|length }}</div>
     </div>
     <div class="glass-panel" style="padding: 22px;">
         <div style="color: var(--text-secondary); font-size: 0.85rem;">Genres Explored</div>
-        <div style="font-size: 2rem; font-weight: 700; margin-top: 4px;">{{ explored_genres }}</div>
+        <div style="font-size: 2rem; font-weight: 700; margin-top: 4px;" data-count="{{ explored_genres }}">{{ explored_genres }}</div>
         {% if top_genre %}
             <div style="color: var(--accent-blue); font-size: 0.8rem; margin-top: 2px;">Top: {{ top_genre }}</div>
         {% endif %}

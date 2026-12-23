@@ -34,6 +34,10 @@
         align-items: start;
     }
 
+    .detail-grid > div:first-child {
+        perspective: 900px;
+    }
+
     .detail-poster {
         width: 100%;
         aspect-ratio: 2 / 3;
@@ -213,7 +217,7 @@
 
             <div style="position: relative; margin-top: 24px;">
                 {% if movie.poster_url %}
-                    <img src="{{ movie.poster_url }}" alt="" aria-hidden="true" style="position:absolute; inset:-18px; width:calc(100% + 36px); height:calc(100% + 36px); object-fit:cover; filter:blur(48px) saturate(180%) opacity(0.38); border-radius:28px; pointer-events:none; z-index:0;">
+                    <img src="{{ movie.poster_url }}" alt="" aria-hidden="true" id="ambient-glow" style="position:absolute; inset:-18px; width:calc(100% + 36px); height:calc(100% + 36px); object-fit:cover; filter:blur(48px) saturate(180%) opacity(0.38); border-radius:28px; pointer-events:none; z-index:0;">
                 {% endif %}
                 <div class="player-shell" id="player-shell" style="position: relative; z-index: 1; margin-top: 0;">
                 {% if movie.tmdb_id %}
@@ -243,10 +247,27 @@
                         3: `https://vidsrc.cc/v2/embed/${path}`,
                         4: `https://embed.su/embed/${path}`
                     };
-                    frame.src = urls[num] || urls[1];
+                    if (typeof window.anime === 'function') {
+                        anime({
+                            targets: frame,
+                            opacity: [1, 0.25],
+                            duration: 180,
+                            easing: 'easeInQuad',
+                            complete: () => {
+                                frame.src = urls[num] || urls[1];
+                                anime({ targets: frame, opacity: [0.25, 1], duration: 360, easing: 'easeOutCubic' });
+                            }
+                        });
+                    } else {
+                        frame.src = urls[num] || urls[1];
+                    }
                     [1, 2, 3, 4].forEach(i => {
                         const b = document.getElementById('srv-' + i);
-                        if (b) b.className = (i === num) ? 'btn btn-sm' : 'btn btn-glass btn-sm';
+                        if (!b) return;
+                        b.className = (i === num) ? 'btn btn-sm' : 'btn btn-glass btn-sm';
+                        if (i === num && typeof window.anime === 'function') {
+                            anime({ targets: b, scale: [0.92, 1], duration: 340, easing: 'spring(1, 90, 12, 0)' });
+                        }
                     });
                 }
                 function toggleTheaterMode() {
@@ -254,9 +275,33 @@
                     const shell = document.getElementById('player-shell');
                     const btn = document.getElementById('lights-btn');
                     const on = overlay.style.display === 'none';
-                    overlay.style.display = on ? 'block' : 'none';
-                    shell.style.position = on ? 'relative' : '';
-                    shell.style.zIndex = on ? '950' : '';
+                    if (typeof window.anime === 'function') {
+                        anime.remove(overlay);
+                        if (on) {
+                            overlay.style.display = 'block';
+                            shell.style.position = 'relative';
+                            shell.style.zIndex = '950';
+                            anime({ targets: overlay, opacity: [0, 1], duration: 320, easing: 'easeOutCubic' });
+                            anime({ targets: shell, scale: [1, 1.02], duration: 420, easing: 'easeOutExpo' });
+                        } else {
+                            anime({
+                                targets: overlay,
+                                opacity: [1, 0],
+                                duration: 240,
+                                easing: 'easeInCubic',
+                                complete: () => {
+                                    overlay.style.display = 'none';
+                                    shell.style.position = '';
+                                    shell.style.zIndex = '';
+                                }
+                            });
+                            anime({ targets: shell, scale: [1.02, 1], duration: 300, easing: 'easeOutCubic' });
+                        }
+                    } else {
+                        overlay.style.display = on ? 'block' : 'none';
+                        shell.style.position = on ? 'relative' : '';
+                        shell.style.zIndex = on ? '950' : '';
+                    }
                     btn.textContent = on ? '☀ Lights On' : '🌙 Lights Off';
                 }
             </script>
@@ -336,4 +381,85 @@
         <p style="color: var(--text-tertiary); font-size: 0.9rem;">No reviews yet. Be the first to review!</p>
     {% endif %}
 </section>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    (function () {
+        const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (typeof window.anime !== 'function' || prefersReduced) return;
+
+        /* Entrance choreography */
+        const tl = anime.timeline({ easing: 'easeOutExpo' });
+        tl.add({ targets: '.detail-poster, .detail-poster-fallback', opacity: [0, 1], translateY: [24, 0], scale: [0.95, 1], duration: 640 })
+          .add({ targets: '.detail-title, .detail-hero .meta-pills, .detail-desc', opacity: [0, 1], translateY: [18, 0], delay: anime.stagger(65), duration: 560 }, '-=480')
+          .add({ targets: '.detail-actions > *', opacity: [0, 1], translateY: [12, 0], delay: anime.stagger(45), duration: 420 }, '-=420')
+          .add({ targets: '#player-shell', opacity: [0, 1], scale: [0.975, 1], duration: 560 }, '-=380');
+
+        /* Gentle ambient glow breathing behind player */
+        const glow = document.getElementById('ambient-glow');
+        if (glow) {
+            anime({
+                targets: glow,
+                scale: [1, 1.05],
+                opacity: [0.34, 0.52],
+                duration: 4200,
+                direction: 'alternate',
+                loop: true,
+                easing: 'easeInOutSine'
+            });
+        }
+
+        /* Subtle 3D perspective tilt on poster */
+        const poster = document.querySelector('.detail-poster');
+        if (poster) {
+            poster.style.willChange = 'transform';
+            poster.addEventListener('mousemove', (e) => {
+                const r = poster.getBoundingClientRect();
+                const px = (e.clientX - r.left) / r.width - 0.5;
+                const py = (e.clientY - r.top) / r.height - 0.5;
+                anime.remove(poster);
+                anime({
+                    targets: poster,
+                    rotateY: px * 10,
+                    rotateX: -py * 10,
+                    scale: 1.025,
+                    duration: 180,
+                    easing: 'easeOutQuad'
+                });
+            });
+            poster.addEventListener('mouseleave', () => {
+                anime.remove(poster);
+                anime({
+                    targets: poster,
+                    rotateY: 0,
+                    rotateX: 0,
+                    scale: 1,
+                    duration: 520,
+                    easing: 'spring(1, 75, 12, 0)'
+                });
+            });
+        }
+
+        /* Stagger review cards */
+        const reviews = document.querySelectorAll('.review-card');
+        if (reviews.length) {
+            const rio = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (!entry.isIntersecting) return;
+                    rio.disconnect();
+                    anime({
+                        targets: reviews,
+                        opacity: [0, 1],
+                        translateY: [16, 0],
+                        duration: 480,
+                        delay: anime.stagger(60),
+                        easing: 'easeOutCubic'
+                    });
+                });
+            }, { threshold: 0.1 });
+            rio.observe(reviews[0]);
+        }
+    })();
+</script>
 {% endblock %}
