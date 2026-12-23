@@ -13,10 +13,16 @@
         <div class="form-group">
             {{ form.username.label(class="form-label") }}
             {{ form.username(class="form-control", placeholder="Enter username") }}
+            {% for err in form.username.errors %}
+                <div style="color: #ff9f99; font-size: 0.8rem; margin-top: 4px;">{{ err }}</div>
+            {% endfor %}
         </div>
         <div class="form-group">
             {{ form.password.label(class="form-label") }}
             {{ form.password(class="form-control", placeholder="Enter password") }}
+            {% for err in form.password.errors %}
+                <div style="color: #ff9f99; font-size: 0.8rem; margin-top: 4px;">{{ err }}</div>
+            {% endfor %}
         </div>
         <div class="form-group" style="margin-top: 24px;">
             {{ form.submit(class="btn", style="width: 100%;") }}

@@ -166,6 +166,7 @@
                 {% else %}
                     <a href="{{ url_for('login') }}" class="btn btn-glass" style="width: 100%;">+ Sign In for My List</a>
                 {% endif %}
+                <a href="https://www.youtube.com/results?search_query={{ (movie.title ~ ' ' ~ movie.year ~ ' official trailer')|urlencode }}" target="_blank" rel="noopener" class="btn btn-glass btn-sm" style="width: 100%;">▶ Watch Trailer</a>
                 <button type="button" class="btn btn-glass btn-sm" style="width: 100%;" onclick="navigator.clipboard.writeText(location.href).then(() => { this.textContent = '✓ Link Copied'; setTimeout(() => this.textContent = 'Share / Copy Link', 1800); })">Share / Copy Link</button>
                 {% if current_user.is_authenticated and current_user.is_admin %}
                     <a href="{{ url_for('edit_movie', id=movie.id) }}" class="btn btn-glass btn-sm" style="width: 100%;">Edit Title</a>

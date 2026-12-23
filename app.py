@@ -56,7 +56,7 @@ class User(UserMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     username = db.Column(db.String(80), unique=True, nullable=False)
     email = db.Column(db.String(120), unique=True, nullable=False)
-    password_hash = db.Column(db.String(120), nullable=False)
+    password_hash = db.Column(db.String(256), nullable=False)
     is_admin = db.Column(db.Boolean, default=False)
 
     def set_password(self, password):
@@ -113,6 +113,9 @@ def ensure_schema():
             if 'media_type' not in cols:
                 db.session.execute(text("ALTER TABLE movie ADD COLUMN media_type VARCHAR(10) DEFAULT 'movie'"))
                 db.session.commit()
+        elif db.engine.dialect.name == 'postgresql':
+            db.session.execute(text('ALTER TABLE "user" ALTER COLUMN password_hash TYPE VARCHAR(256)'))
+            db.session.commit()
         if Movie.query.count() == 0:
             seed_movies = [
                 {'title': 'The Conjuring: Last Rites', 'year': 2025, 'genre': 'Horror', 'description': 'Paranormal investigators Ed and Lorraine Warren take on one last terrifying case involving mysterious entities they must confront.', 'tmdb_id': 1038392, 'rating': 6.7, 'poster_url': 'https://image.tmdb.org/t/p/w500/wVYREutTvI2tmxr6ujrHT704wGF.jpg'},
@@ -175,6 +178,7 @@ def index():
     page = request.args.get('page', 1, type=int)
     search_query = request.args.get('search', '').strip()
     active_genre = request.args.get('genre', '').strip()
+    sort_by = request.args.get('sort', 'newest').strip()
 
     all_movies = Movie.query.order_by(Movie.year.desc(), Movie.id.desc()).all()
 
@@ -194,9 +198,15 @@ def index():
     if active_genre:
         query = query.filter(Movie.genre.contains(active_genre))
 
-    movies = query.order_by(Movie.year.desc(), Movie.id.desc()).paginate(
-        page=page, per_page=12, error_out=False
-    )
+    if sort_by == 'rating':
+        query = query.order_by(Movie.rating.desc(), Movie.year.desc())
+    elif sort_by == 'title':
+        query = query.order_by(Movie.title.asc())
+    else:
+        sort_by = 'newest'
+        query = query.order_by(Movie.year.desc(), Movie.id.desc())
+
+    movies = query.paginate(page=page, per_page=12, error_out=False)
 
     # Featured hero carousel (top 5 recent movies)
     featured_movies = all_movies[:5]
@@ -233,6 +243,7 @@ def index():
         search_form=search_form,
         search_query=search_query,
         active_genre=active_genre,
+        sort_by=sort_by,
         genres=genres,
         featured_movies=featured_movies,
         top_rated=top_rated,

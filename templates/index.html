@@ -221,7 +221,7 @@
     </div>
 {% endif %}
 
-<div class="section-header">
+<div class="section-header" style="flex-wrap: wrap; gap: 12px;">
     <h2 class="section-title">
         {% if search_query %}
             Results for “{{ search_query }}”
@@ -231,9 +231,14 @@
             Recent Releases
         {% endif %}
     </h2>
-    {% if movies.total %}
-        <span class="section-subtitle">{{ movies.total }} title{% if movies.total != 1 %}s{% endif %}</span>
-    {% endif %}
+    <div style="display: flex; align-items: center; gap: 10px;">
+        <a href="{{ url_for('index', genre=active_genre, search=search_query, sort='newest') }}" class="genre-chip {% if sort_by == 'newest' %}active{% endif %}" style="padding: 5px 12px; font-size: 0.78rem;">Newest</a>
+        <a href="{{ url_for('index', genre=active_genre, search=search_query, sort='rating') }}" class="genre-chip {% if sort_by == 'rating' %}active{% endif %}" style="padding: 5px 12px; font-size: 0.78rem;">Top Rated</a>
+        <a href="{{ url_for('index', genre=active_genre, search=search_query, sort='title') }}" class="genre-chip {% if sort_by == 'title' %}active{% endif %}" style="padding: 5px 12px; font-size: 0.78rem;">A–Z</a>
+        {% if movies.total %}
+            <span class="section-subtitle">{{ movies.total }} title{% if movies.total != 1 %}s{% endif %}</span>
+        {% endif %}
+    </div>
 </div>
 
 {% if movies.items %}
