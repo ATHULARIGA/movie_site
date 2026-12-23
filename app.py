@@ -762,39 +762,46 @@ def sync_tmdb_popular():
     endpoint = 'tv/popular' if is_tv else ('movie/top_rated' if category == 'top_rated' else 'movie/popular')
 
     try:
-        res = requests.get(
-            f'https://api.themoviedb.org/3/{endpoint}',
-            params={'api_key': tmdb_api_key, 'page': 1},
-            timeout=10,
-        )
-        res.raise_for_status()
-        results = res.json().get('results', [])
         added = 0
-        for item in results[:10]:
-            tmdb_id = item.get('id')
-            if not tmdb_id or Movie.query.filter_by(tmdb_id=tmdb_id).first():
-                continue
-            detail_path = f'tv/{tmdb_id}' if is_tv else f'movie/{tmdb_id}'
-            detail = requests.get(
-                f'https://api.themoviedb.org/3/{detail_path}',
-                params={'api_key': tmdb_api_key},
+        for page_num in range(1, 6):
+            if added >= 10:
+                break
+            res = requests.get(
+                f'https://api.themoviedb.org/3/{endpoint}',
+                params={'api_key': tmdb_api_key, 'page': page_num},
                 timeout=10,
-            ).json()
-            genres = ', '.join([g['name'] for g in detail.get('genres', [])]) or ('TV Show' if is_tv else 'Movie')
-            date_str = detail.get('first_air_date') if is_tv else detail.get('release_date')
-            title = detail.get('name') if is_tv else detail.get('title')
-            movie = Movie(
-                title=title or item.get('title') or item.get('name') or 'Untitled',
-                year=int(date_str[:4]) if date_str else 2025,
-                genre=genres,
-                description=detail.get('overview') or 'No description available.',
-                poster_url=f"https://image.tmdb.org/t/p/w500{detail['poster_path']}" if detail.get('poster_path') else None,
-                tmdb_id=tmdb_id,
-                rating=detail.get('vote_average', 0.0),
-                media_type='tv' if is_tv else 'movie',
             )
-            db.session.add(movie)
-            added += 1
+            res.raise_for_status()
+            results = res.json().get('results', [])
+            if not results:
+                break
+            for item in results:
+                if added >= 10:
+                    break
+                tmdb_id = item.get('id')
+                if not tmdb_id or Movie.query.filter_by(tmdb_id=tmdb_id).first():
+                    continue
+                detail_path = f'tv/{tmdb_id}' if is_tv else f'movie/{tmdb_id}'
+                detail = requests.get(
+                    f'https://api.themoviedb.org/3/{detail_path}',
+                    params={'api_key': tmdb_api_key},
+                    timeout=10,
+                ).json()
+                genres = ', '.join([g['name'] for g in detail.get('genres', [])]) or ('TV Show' if is_tv else 'Movie')
+                date_str = detail.get('first_air_date') if is_tv else detail.get('release_date')
+                title = detail.get('name') if is_tv else detail.get('title')
+                movie = Movie(
+                    title=title or item.get('title') or item.get('name') or 'Untitled',
+                    year=int(date_str[:4]) if date_str else 2025,
+                    genre=genres,
+                    description=detail.get('overview') or 'No description available.',
+                    poster_url=f"https://image.tmdb.org/t/p/w500{detail['poster_path']}" if detail.get('poster_path') else None,
+                    tmdb_id=tmdb_id,
+                    rating=detail.get('vote_average', 0.0),
+                    media_type='tv' if is_tv else 'movie',
+                )
+                db.session.add(movie)
+                added += 1
         db.session.commit()
         return jsonify({'success': True, 'added': added, 'category': category})
     except Exception as e:
