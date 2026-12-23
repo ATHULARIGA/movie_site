@@ -370,10 +370,10 @@ def api_search():
     matches = (
         Movie.query.filter(Movie.title.contains(q))
         .order_by(Movie.rating.desc())
-        .limit(6)
+        .limit(5)
         .all()
     )
-    return jsonify([
+    results = [
         {
             'id': m.id,
             'title': m.title,
@@ -384,7 +384,103 @@ def api_search():
             'url': url_for('movie_detail', id=m.id),
         }
         for m in matches
-    ])
+    ]
+    seen_tmdb = {m.tmdb_id for m in matches if m.tmdb_id}
+
+    # Supplement with live TMDB multi-search so any movie/TV/anime can be opened directly
+    tmdb_api_key = os.getenv('TMDB_API_KEY')
+    if tmdb_api_key and len(results) < 8:
+        try:
+            resp = requests.get(
+                'https://api.themoviedb.org/3/search/multi',
+                params={'api_key': tmdb_api_key, 'query': q},
+                timeout=3,
+            )
+            if resp.status_code == 200:
+                for item in (resp.json().get('results') or []):
+                    if len(results) >= 8:
+                        break
+                    mt = item.get('media_type')
+                    tid = item.get('id')
+                    if mt not in ('movie', 'tv') or not tid or tid in seen_tmdb:
+                        continue
+                    seen_tmdb.add(tid)
+                    date_str = item.get('release_date') or item.get('first_air_date') or ''
+                    year = date_str[:4] if date_str else ''
+                    label = 'TV Series' if mt == 'tv' else 'Movie'
+                    results.append({
+                        'id': tid,
+                        'title': item.get('title') or item.get('name') or 'Untitled',
+                        'year': year,
+                        'genre': f'{label} · TMDB',
+                        'rating': round(item.get('vote_average') or 0, 1),
+                        'poster_url': f"https://image.tmdb.org/t/p/w185{item['poster_path']}" if item.get('poster_path') else None,
+                        'url': url_for('open_tmdb_title', kind=mt, tmdb_id=tid),
+                    })
+        except Exception:
+            pass
+    return jsonify(results)
+
+
+@app.route('/tmdb/<kind>/<int:tmdb_id>')
+def open_tmdb_title(kind, tmdb_id):
+    if kind not in ('movie', 'tv'):
+        return render_template('error.html', code=404, message='Invalid media type.'), 404
+
+    existing = Movie.query.filter_by(tmdb_id=tmdb_id).first()
+    if existing:
+        return redirect(url_for('movie_detail', id=existing.id))
+
+    tmdb_api_key = os.getenv('TMDB_API_KEY')
+    if not tmdb_api_key:
+        flash('TMDB API key is not configured.')
+        return redirect(url_for('index'))
+
+    is_tv = kind == 'tv'
+    try:
+        resp = requests.get(
+            f'https://api.themoviedb.org/3/{kind}/{tmdb_id}',
+            params={'api_key': tmdb_api_key},
+            timeout=8,
+        )
+        resp.raise_for_status()
+        item_data = resp.json()
+        title = item_data.get('name') if is_tv else item_data.get('title')
+        if not title:
+            flash('Title not found on TMDB.')
+            return redirect(url_for('index'))
+
+        genre_list = [g['name'] for g in item_data.get('genres', [])]
+        countries = item_data.get('origin_country') or [c.get('iso_3166_1') for c in (item_data.get('production_countries') or [])]
+        is_jp_anime = ('JP' in (countries or [])) and ('Animation' in genre_list)
+        if is_jp_anime and 'Anime' not in genre_list:
+            genre_list.insert(0, 'Anime')
+        genres = ', '.join(genre_list) or ('TV Show' if is_tv else 'Movie')
+        stored_type = 'anime' if (is_jp_anime and is_tv) else ('tv' if is_tv else 'movie')
+        if is_jp_anime and not is_tv and 'Movie' not in genres:
+            genres = f'{genres}, Movie'
+
+        date_str = item_data.get('first_air_date') if is_tv else item_data.get('release_date')
+        movie = Movie(
+            title=title,
+            year=int(date_str[:4]) if date_str else 2025,
+            genre=genres,
+            description=item_data.get('overview') or 'No description available.',
+            poster_url=f"https://image.tmdb.org/t/p/w500{item_data['poster_path']}" if item_data.get('poster_path') else None,
+            tmdb_id=tmdb_id,
+            rating=item_data.get('vote_average', 0.0),
+            media_type=stored_type,
+        )
+        db.session.add(movie)
+        db.session.commit()
+        return redirect(url_for('movie_detail', id=movie.id))
+    except Exception:
+        db.session.rollback()
+        existing = Movie.query.filter_by(tmdb_id=tmdb_id).first()
+        if existing:
+            return redirect(url_for('movie_detail', id=existing.id))
+        flash('Could not load title from TMDB. Please try again.')
+        return redirect(url_for('index'))
 
 
 def _fetch_tmdb_extras(tmdb_id, is_series, season=1):
