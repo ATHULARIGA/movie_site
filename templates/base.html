@@ -47,26 +47,43 @@
             color: #fff;
         }
 
-        /* Global Page Ambient Cursor Spotlight */
+        /* Global Page Fluid GPU-Composited Cursor Spotlight */
         .cursor-spotlight {
             position: fixed;
             inset: 0;
             pointer-events: none;
             z-index: 0;
-            background: radial-gradient(
-                620px circle at var(--page-mx, 50vw) var(--page-my, 20vh),
-                rgba(255, 255, 255, 0.055),
-                transparent 58%
-            );
-            opacity: var(--page-glare, 0);
-            transition: opacity 0.35s ease;
+            overflow: hidden;
+            opacity: 0;
+            transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1);
         }
-        body.anime-theme .cursor-spotlight {
-            background: radial-gradient(
-                620px circle at var(--page-mx, 50vw) var(--page-my, 20vh),
-                rgba(255, 77, 109, 0.11),
-                transparent 58%
-            );
+        .cursor-spotlight.active {
+            opacity: 1;
+        }
+        .spotlight-orb {
+            position: fixed;
+            top: 0;
+            left: 0;
+            border-radius: 999px;
+            pointer-events: none;
+            will-change: transform;
+            transform: translate3d(-50%, -50%, 0);
+        }
+        .spotlight-orb.primary {
+            width: 560px;
+            height: 560px;
+            background: radial-gradient(circle, rgba(255, 255, 255, 0.085) 0%, rgba(255, 255, 255, 0.028) 38%, transparent 70%);
+        }
+        .spotlight-orb.echo {
+            width: 420px;
+            height: 420px;
+            background: radial-gradient(circle, rgba(160, 196, 255, 0.06) 0%, rgba(255, 255, 255, 0.015) 45%, transparent 72%);
+        }
+        body.anime-theme .spotlight-orb.primary {
+            background: radial-gradient(circle, rgba(255, 77, 109, 0.16) 0%, rgba(255, 117, 143, 0.05) 42%, transparent 72%);
+        }
+        body.anime-theme .spotlight-orb.echo {
+            background: radial-gradient(circle, rgba(255, 143, 171, 0.11) 0%, rgba(180, 90, 255, 0.04) 48%, transparent 74%);
         }
         @media (pointer: coarse), (prefers-reduced-motion: reduce) {
             .cursor-spotlight { display: none; }
@@ -987,7 +1004,10 @@
     {% block extra_styles %}{% endblock %}
 </head>
 <body class="{% if request.args.get('mode') == 'anime' or request.args.get('type') == 'anime' %}anime-theme{% endif %}">
-    <div class="cursor-spotlight" id="cursor-spotlight" aria-hidden="true"></div>
+    <div class="cursor-spotlight" id="cursor-spotlight" aria-hidden="true">
+        <span class="spotlight-orb echo" id="spot-echo"></span>
+        <span class="spotlight-orb primary" id="spot-primary"></span>
+    </div>
     <div class="scroll-progress" id="scroll-progress" aria-hidden="true"></div>
     {% if request.args.get('mode') == 'anime' or request.args.get('type') == 'anime' %}
         <div class="sakura-layer" id="sakura-layer" aria-hidden="true"></div>
@@ -1420,33 +1440,48 @@
                 });
 
                 if (isFinePointer) {
-                    /* Ambient cursor spotlight across the whole page */
+                    /* Fluid GPU-composited cursor spotlight with trailing echo & velocity stretch */
                     const pageSpot = document.getElementById('cursor-spotlight');
-                    if (pageSpot) {
-                        let targetX = window.innerWidth * 0.5;
-                        let targetY = window.innerHeight * 0.2;
-                        let curX = targetX;
-                        let curY = targetY;
+                    const orbMain = document.getElementById('spot-primary');
+                    const orbEcho = document.getElementById('spot-echo');
+                    if (pageSpot && orbMain && orbEcho) {
+                        let tx = window.innerWidth * 0.5;
+                        let ty = window.innerHeight * 0.25;
+                        let mx = tx, my = ty;
+                        let ex = tx, ey = ty;
                         let rafId = null;
-                        const tick = () => {
-                            curX += (targetX - curX) * 0.14;
-                            curY += (targetY - curY) * 0.14;
-                            pageSpot.style.setProperty('--page-mx', curX.toFixed(1) + 'px');
-                            pageSpot.style.setProperty('--page-my', curY.toFixed(1) + 'px');
-                            if (Math.abs(targetX - curX) > 0.5 || Math.abs(targetY - curY) > 0.5) {
-                                rafId = requestAnimationFrame(tick);
+
+                        const stepFluid = () => {
+                            const vx = tx - mx;
+                            const vy = ty - my;
+                            mx += vx * 0.095;
+                            my += vy * 0.095;
+                            ex += (mx - ex) * 0.055;
+                            ey += (my - ey) * 0.055;
+
+                            const speed = Math.min(34, Math.hypot(vx, vy) * 0.18);
+                            const angle = Math.atan2(vy, vx);
+                            const sx = 1 + speed * 0.012;
+                            const sy = Math.max(0.84, 1 - speed * 0.006);
+
+                            orbMain.style.transform = `translate3d(${mx.toFixed(1)}px, ${my.toFixed(1)}px, 0) translate(-50%, -50%) rotate(${angle.toFixed(3)}rad) scale(${sx.toFixed(3)}, ${sy.toFixed(3)})`;
+                            orbEcho.style.transform = `translate3d(${ex.toFixed(1)}px, ${ey.toFixed(1)}px, 0) translate(-50%, -50%)`;
+
+                            if (Math.abs(tx - mx) > 0.3 || Math.abs(ty - my) > 0.3 || Math.abs(mx - ex) > 0.3 || Math.abs(my - ey) > 0.3) {
+                                rafId = requestAnimationFrame(stepFluid);
                             } else {
                                 rafId = null;
                             }
                         };
+
                         document.addEventListener('mousemove', (e) => {
-                            targetX = e.clientX;
-                            targetY = e.clientY;
-                            pageSpot.style.setProperty('--page-glare', '1');
-                            if (!rafId) rafId = requestAnimationFrame(tick);
+                            tx = e.clientX;
+                            ty = e.clientY;
+                            pageSpot.classList.add('active');
+                            if (!rafId) rafId = requestAnimationFrame(stepFluid);
                         }, { passive: true });
                         document.addEventListener('mouseleave', () => {
-                            pageSpot.style.setProperty('--page-glare', '0');
+                            pageSpot.classList.remove('active');
                         });
                     }
 
