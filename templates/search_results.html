@@ -1,79 +1,97 @@
 {% extends "base.html" %}
 
-{% block title %}Search Results - Movie Streaming{% endblock %}
+{% block title %}Search — CineStream TV{% endblock %}
+
+{% block extra_styles %}
+<style>
+    .search-filters {
+        display: grid;
+        grid-template-columns: 1.5fr 1fr 0.7fr auto;
+        gap: 14px;
+        align-items: end;
+    }
+
+    .search-filters .form-group {
+        margin-bottom: 0;
+    }
+
+    @media (max-width: 780px) {
+        .search-filters {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+{% endblock %}
 
 {% block content %}
-<h1>Search Results</h1>
+<div class="section-header" style="margin-top: 8px;">
+    <h1 class="section-title" style="font-size: 2rem;">Search</h1>
+</div>
 
-<form method="GET" style="margin-bottom: 2rem; background: white; padding: 1rem; border-radius: 8px;">
-    <div style="display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 1rem; align-items: end;">
+<form method="GET" class="glass-panel" style="margin-bottom: 28px; padding: 22px;">
+    <div class="search-filters">
         <div class="form-group">
-            <label>Movie Title</label>
-            <input type="text" name="q" placeholder="Search by title..." value="{{ query }}">
+            <label>Title</label>
+            <input type="text" name="q" placeholder="Movies, titles..." value="{{ query }}">
         </div>
         <div class="form-group">
             <label>Genre</label>
-            <input type="text" name="genre" placeholder="e.g., Action, Comedy..." value="{{ genre }}">
+            <input type="text" name="genre" placeholder="Action, Drama, Sci-Fi..." value="{{ genre }}">
         </div>
         <div class="form-group">
             <label>Year</label>
-            <input type="number" name="year" placeholder="e.g., 2023" value="{{ year }}">
+            <input type="number" name="year" placeholder="2024" value="{{ year }}">
         </div>
-        <div class="form-group">
-            <button type="submit" class="btn">Search</button>
-        </div>
+        <button type="submit" class="btn">Search</button>
     </div>
 </form>
 
 {% if query or genre or year %}
-    <p>
-        Showing results for: 
-        {% if query %}<strong>Title:</strong> "{{ query }}" {% endif %}
-        {% if genre %}<strong>Genre:</strong> "{{ genre }}" {% endif %}
-        {% if year %}<strong>Year:</strong> {{ year }} {% endif %}
-    </p>
+    <div class="meta-pills" style="margin-bottom: 22px;">
+        <span style="color: var(--text-secondary); font-size: 0.88rem; margin-right: 4px;">Filters:</span>
+        {% if query %}<span class="meta-pill">Title: {{ query }}</span>{% endif %}
+        {% if genre %}<span class="meta-pill">Genre: {{ genre }}</span>{% endif %}
+        {% if year %}<span class="meta-pill">Year: {{ year }}</span>{% endif %}
+        <a href="{{ url_for('search') }}" style="color: var(--accent-blue); font-size: 0.85rem; margin-left: 6px;">Clear</a>
+    </div>
 {% endif %}
 
 {% if movies.items %}
     <div class="movies-grid">
         {% for movie in movies.items %}
-            <div class="movie-card">
-                {% if movie.poster_url %}
-                    <img src="{{ movie.poster_url }}" alt="{{ movie.title }}">
-                {% else %}
-                    <div style="width:100%; height:300px; background:#ddd; display:flex; align-items:center; justify-content:center;">
-                        No Poster
+            <a href="{{ url_for('movie_detail', id=movie.id) }}" class="movie-card">
+                <div class="movie-poster-wrap">
+                    {% if movie.poster_url %}
+                        <img src="{{ movie.poster_url }}" alt="{{ movie.title }}" loading="lazy">
+                    {% else %}
+                        <div class="movie-poster-fallback">No Poster</div>
+                    {% endif %}
+                </div>
+                <div class="movie-card-info">
+                    <div class="movie-card-title">{{ movie.title }}</div>
+                    <div class="movie-card-meta">
+                        {{ movie.year }} · {{ movie.genre }}{% if movie.rating > 0 %} · ★ {{ "%.1f"|format(movie.rating) }}{% endif %}
                     </div>
-                {% endif %}
-                <h3>{{ movie.title }} ({{ movie.year }})</h3>
-                <p>{{ movie.genre }}</p>
-                {% if movie.rating > 0 %}
-                    <p>Rating: {{ movie.rating }}/10</p>
-                {% endif %}
-                <p>{{ movie.description[:100] }}...</p>
-                <a href="{{ url_for('movie_detail', id=movie.id) }}" class="btn">Watch</a>
-            </div>
+                </div>
+            </a>
         {% endfor %}
     </div>
 
-    <!-- Pagination -->
     {% if movies.pages > 1 %}
-        <div style="margin-top: 2rem; text-align: center;">
+        <div class="pagination">
             {% if movies.has_prev %}
-                <a href="{{ url_for('search', q=query, genre=genre, year=year, page=movies.prev_num) }}" class="btn">← Previous</a>
+                <a href="{{ url_for('search', q=query, genre=genre, year=year, page=movies.prev_num) }}" class="btn btn-glass btn-sm">← Previous</a>
             {% endif %}
-            
-            <span style="margin: 0 1rem;">
-                Page {{ movies.page }} of {{ movies.pages }} ({{ movies.total }} movies)
-            </span>
-            
+            <span>Page {{ movies.page }} of {{ movies.pages }} ({{ movies.total }} movies)</span>
             {% if movies.has_next %}
-                <a href="{{ url_for('search', q=query, genre=genre, year=year, page=movies.next_num) }}" class="btn">Next →</a>
+                <a href="{{ url_for('search', q=query, genre=genre, year=year, page=movies.next_num) }}" class="btn btn-glass btn-sm">Next →</a>
             {% endif %}
         </div>
     {% endif %}
 {% else %}
-    <p>No movies found matching your search criteria.</p>
-    <p><a href="{{ url_for('index') }}">← Back to all movies</a></p>
+    <div class="glass-panel empty-state">
+        <h2>No matching titles</h2>
+        <p>Try adjusting your filters or <a href="{{ url_for('index') }}" style="color: var(--accent-blue);">browse all movies</a>.</p>
+    </div>
 {% endif %}
 {% endblock %}

@@ -4,48 +4,422 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>{% block title %}Movie Streaming{% endblock %}</title>
+    <title>{% block title %}CineStream TV{% endblock %}</title>
     <style>
+        :root {
+            --bg-primary: #000000;
+            --bg-elevated: #141416;
+            --bg-surface: rgba(28, 28, 30, 0.72);
+            --bg-surface-hover: rgba(44, 44, 46, 0.85);
+            --border-subtle: rgba(255, 255, 255, 0.1);
+            --text-primary: #f5f5f7;
+            --text-secondary: #a1a1a6;
+            --text-tertiary: #6e6e73;
+            --accent-white: #ffffff;
+            --accent-blue: #0a84ff;
+            --radius-sm: 10px;
+            --radius-md: 14px;
+            --radius-lg: 20px;
+            --radius-pill: 999px;
+            --shadow-card: 0 12px 32px rgba(0, 0, 0, 0.55);
+            --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+        }
+
         * { margin: 0; padding: 0; box-sizing: border-box; }
-        body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; background: #f4f4f4; }
-        .container { max-width: 1200px; margin: 0 auto; padding: 0 20px; }
-        nav { background: #333; color: white; padding: 1rem 0; }
-        nav .container { display: flex; justify-content: space-between; align-items: center; }
-        nav h1 { color: #e50914; }
-        nav ul { list-style: none; display: flex; gap: 20px; }
-        nav a { color: white; text-decoration: none; }
-        nav a:hover { color: #e50914; }
-        main { padding: 2rem 0; }
-        .btn { background: #e50914; color: white; padding: 10px 20px; border: none; cursor: pointer; text-decoration: none; display: inline-block; }
-        .btn:hover { background: #c5070a; }
-        .form-group { margin-bottom: 1rem; }
-        .form-group label { display: block; margin-bottom: 5px; }
-        .form-group input, .form-group textarea, .form-group select { width: 100%; padding: 8px; border: 1px solid #ddd; }
-        .alert { padding: 10px; margin: 10px 0; border-radius: 4px; }
-        .alert-error { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
-        .alert-success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
-        .movies-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 20px; margin-top: 20px; }
-        .movie-card { background: white; padding: 15px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
-        .movie-card img { width: 100%; height: 300px; object-fit: cover; border-radius: 4px; }
-        .movie-card h3 { margin: 10px 0; }
-        .movie-card p { color: #666; font-size: 14px; }
+
+        html, body {
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            font-family: var(--font-sans);
+            line-height: 1.5;
+            -webkit-font-smoothing: antialiased;
+            min-height: 100vh;
+        }
+
+        a { color: inherit; text-decoration: none; }
+
+        .container {
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 0 28px;
+        }
+
+        /* Sticky Apple TV Glass Nav */
+        .tv-nav {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: rgba(12, 12, 14, 0.72);
+            backdrop-filter: blur(28px) saturate(180%);
+            -webkit-backdrop-filter: blur(28px) saturate(180%);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .tv-nav-inner {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            height: 60px;
+            gap: 24px;
+        }
+
+        .tv-brand {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 1.15rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            color: var(--text-primary);
+        }
+
+        .tv-brand-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2px 7px;
+            border-radius: 6px;
+            background: var(--text-primary);
+            color: #000;
+            font-size: 0.72rem;
+            font-weight: 800;
+            letter-spacing: 0.02em;
+            text-transform: uppercase;
+        }
+
+        .tv-nav-links {
+            list-style: none;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .tv-nav-links a {
+            display: inline-block;
+            padding: 7px 14px;
+            border-radius: var(--radius-pill);
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+            transition: color 0.2s ease, background 0.2s ease;
+        }
+
+        .tv-nav-links a:hover,
+        .tv-nav-links a.active {
+            color: var(--text-primary);
+            background: rgba(255, 255, 255, 0.12);
+        }
+
+        .tv-nav-links .nav-pill-primary {
+            background: var(--text-primary);
+            color: #000;
+            font-weight: 600;
+            margin-left: 6px;
+        }
+
+        .tv-nav-links .nav-pill-primary:hover {
+            background: #e2e2e6;
+            color: #000;
+        }
+
+        main {
+            padding: 28px 0 64px;
+        }
+
+        /* Buttons */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 11px 22px;
+            border-radius: var(--radius-pill);
+            border: 1px solid transparent;
+            background: var(--accent-white);
+            color: #000;
+            font-family: var(--font-sans);
+            font-size: 0.9rem;
+            font-weight: 600;
+            letter-spacing: -0.01em;
+            cursor: pointer;
+            transition: transform 0.18s ease, background 0.18s ease, opacity 0.18s ease;
+        }
+
+        .btn:hover {
+            background: #e8e8ed;
+            transform: scale(1.02);
+        }
+
+        .btn-glass {
+            background: rgba(255, 255, 255, 0.16);
+            color: var(--text-primary);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+        }
+
+        .btn-glass:hover {
+            background: rgba(255, 255, 255, 0.24);
+        }
+
+        .btn-sm {
+            padding: 7px 14px;
+            font-size: 0.82rem;
+        }
+
+        /* Forms */
+        .form-group {
+            margin-bottom: 18px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 7px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+        }
+
+        .form-group input,
+        .form-group textarea,
+        .form-group select {
+            width: 100%;
+            padding: 12px 16px;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border-subtle);
+            background: rgba(255, 255, 255, 0.06);
+            color: var(--text-primary);
+            font-family: var(--font-sans);
+            font-size: 0.95rem;
+            outline: none;
+            transition: border-color 0.2s ease, background 0.2s ease;
+        }
+
+        .form-group input::placeholder,
+        .form-group textarea::placeholder {
+            color: var(--text-tertiary);
+        }
+
+        .form-group input:focus,
+        .form-group textarea:focus,
+        .form-group select:focus {
+            border-color: rgba(255, 255, 255, 0.45);
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        /* Glass Panel */
+        .glass-panel {
+            background: var(--bg-surface);
+            backdrop-filter: blur(24px) saturate(160%);
+            -webkit-backdrop-filter: blur(24px) saturate(160%);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-lg);
+            padding: 28px;
+        }
+
+        /* Alerts */
+        .alert {
+            padding: 12px 18px;
+            margin-bottom: 20px;
+            border-radius: var(--radius-sm);
+            font-size: 0.9rem;
+            font-weight: 500;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+        }
+
+        .alert-error {
+            background: rgba(255, 69, 58, 0.16);
+            color: #ff9f99;
+            border-color: rgba(255, 69, 58, 0.35);
+        }
+
+        .alert-success {
+            background: rgba(48, 209, 88, 0.16);
+            color: #82f0a0;
+            border-color: rgba(48, 209, 88, 0.35);
+        }
+
+        /* Section Titles */
+        .section-header {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            margin: 36px 0 18px;
+        }
+
+        .section-title {
+            font-size: 1.45rem;
+            font-weight: 700;
+            letter-spacing: -0.025em;
+            color: var(--text-primary);
+        }
+
+        .section-subtitle {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+
+        /* Apple TV Poster Grid */
+        .movies-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+            gap: 24px 20px;
+        }
+
+        .movie-card {
+            display: flex;
+            flex-direction: column;
+            group: card;
+            transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .movie-card:hover {
+            transform: translateY(-4px);
+        }
+
+        .movie-poster-wrap {
+            position: relative;
+            aspect-ratio: 2 / 3;
+            width: 100%;
+            border-radius: var(--radius-md);
+            overflow: hidden;
+            background: var(--bg-elevated);
+            box-shadow: var(--shadow-card);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            transition: border-color 0.25s ease, box-shadow 0.25s ease;
+        }
+
+        .movie-card:hover .movie-poster-wrap {
+            border-color: rgba(255, 255, 255, 0.35);
+            box-shadow: 0 18px 40px rgba(0, 0, 0, 0.75);
+        }
+
+        .movie-poster-wrap img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+            transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .movie-card:hover .movie-poster-wrap img {
+            transform: scale(1.04);
+        }
+
+        .movie-poster-fallback {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-tertiary);
+            font-size: 0.85rem;
+            background: linear-gradient(145deg, #1c1c1e, #0e0e10);
+        }
+
+        .movie-card-info {
+            padding: 10px 2px 0;
+        }
+
+        .movie-card-title {
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            letter-spacing: -0.01em;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .movie-card-meta {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            margin-top: 2px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        /* Pills / Badges */
+        .meta-pills {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .meta-pill {
+            display: inline-flex;
+            align-items: center;
+            padding: 4px 10px;
+            border-radius: var(--radius-pill);
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            font-size: 0.78rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        /* Pagination */
+        .pagination {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 16px;
+            margin-top: 40px;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 72px 24px;
+            color: var(--text-secondary);
+        }
+
+        .empty-state h2 {
+            color: var(--text-primary);
+            font-size: 1.4rem;
+            margin-bottom: 8px;
+        }
+
+        /* Footer */
+        .tv-footer {
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+            padding: 28px 0;
+            color: var(--text-tertiary);
+            font-size: 0.82rem;
+            text-align: center;
+        }
+
+        @media (max-width: 720px) {
+            .container { padding: 0 18px; }
+            .tv-nav-inner { height: 56px; }
+            .tv-nav-links a { padding: 6px 10px; font-size: 0.82rem; }
+            .movies-grid { grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 18px 14px; }
+        }
     </style>
+    {% block extra_styles %}{% endblock %}
 </head>
 <body>
-    <nav>
-        <div class="container">
-            <h1>MovieStream</h1>
-            <ul>
-                <li><a href="{{ url_for('index') }}">Home</a></li>
-                <li><a href="{{ url_for('search') }}">Search</a></li>
+    <nav class="tv-nav">
+        <div class="container tv-nav-inner">
+            <a href="{{ url_for('index') }}" class="tv-brand">
+                <span>CineStream</span>
+                <span class="tv-brand-badge">tv</span>
+            </a>
+            <ul class="tv-nav-links">
+                <li><a href="{{ url_for('index') }}" class="{% if request.endpoint == 'index' %}active{% endif %}">Home</a></li>
+                <li><a href="{{ url_for('search') }}" class="{% if request.endpoint == 'search' %}active{% endif %}">Search</a></li>
                 {% if current_user.is_authenticated %}
                     {% if current_user.is_admin %}
-                        <li><a href="{{ url_for('admin') }}">Admin</a></li>
+                        <li><a href="{{ url_for('admin') }}" class="{% if request.endpoint in ['admin', 'add_movie'] %}active{% endif %}">Admin</a></li>
                     {% endif %}
-                    <li><a href="{{ url_for('logout') }}">Logout ({{ current_user.username }})</a></li>
+                    <li><a href="{{ url_for('logout') }}">Sign Out ({{ current_user.username }})</a></li>
                 {% else %}
-                    <li><a href="{{ url_for('login') }}">Login</a></li>
-                    <li><a href="{{ url_for('register') }}">Register</a></li>
+                    <li><a href="{{ url_for('login') }}" class="{% if request.endpoint == 'login' %}active{% endif %}">Sign In</a></li>
+                    <li><a href="{{ url_for('register') }}" class="nav-pill-primary">Register</a></li>
                 {% endif %}
             </ul>
         </div>
@@ -64,5 +438,11 @@
             {% block content %}{% endblock %}
         </div>
     </main>
+
+    <footer class="tv-footer">
+        <div class="container">
+            CineStream TV
+        </div>
+    </footer>
 </body>
 </html>
