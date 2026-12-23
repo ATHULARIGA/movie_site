@@ -483,7 +483,7 @@
                 <div class="player-shell" id="player-shell" style="position: relative; z-index: 1; margin-top: 0;">
                 {% if movie.tmdb_id %}
                     {% if is_series %}
-                        <iframe id="stream-player" src="https://vidsrc.to/embed/tv/{{ movie.tmdb_id }}/{{ season }}/{{ episode }}" allowfullscreen></iframe>
+                        <iframe id="stream-player" src="https://vidsrc.to/embed/tv/{{ movie.tmdb_id }}/{{ season }}/{{ embed_episode }}" allowfullscreen></iframe>
                     {% else %}
                         <iframe id="stream-player" src="https://vidsrc.to/embed/movie/{{ movie.tmdb_id }}" allowfullscreen></iframe>
                     {% endif %}
@@ -501,7 +501,7 @@
                     const frame = document.getElementById('stream-player');
                     const isTv = {{ 'true' if is_series else 'false' }};
                     const tmdb = '{{ movie.tmdb_id }}';
-                    const path = isTv ? `tv/${tmdb}/{{ season }}/{{ episode }}` : `movie/${tmdb}`;
+                    const path = isTv ? `tv/${tmdb}/{{ season }}/{{ embed_episode }}` : `movie/${tmdb}`;
                     const urls = {
                         1: `https://vidsrc.to/embed/${path}`,
                         2: `https://vidsrc.me/embed/${path}`,

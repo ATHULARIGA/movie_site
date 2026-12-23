@@ -562,9 +562,10 @@ def _fetch_tmdb_extras(tmdb_id, is_series, season=1):
                 timeout=4,
             )
             if ep_resp.status_code == 200:
-                for ep in (ep_resp.json().get('episodes') or []):
+                for idx, ep in enumerate(ep_resp.json().get('episodes') or []):
                     extras['episodes'].append({
                         'number': ep.get('episode_number'),
+                        'rel_number': idx + 1,
                         'name': ep.get('name') or f"Episode {ep.get('episode_number')}",
                         'overview': ep.get('overview') or '',
                         'runtime': f"{ep['runtime']}m" if ep.get('runtime') else '',
@@ -582,6 +583,14 @@ def movie_detail(id):
     episode = request.args.get('episode', 1, type=int)
     is_series = (movie.media_type in ('tv', 'anime') and 'Movie' not in (movie.genre or ''))
     tmdb_extras = _fetch_tmdb_extras(movie.tmdb_id, is_series, season=season)
+
+    # Map absolute TMDB episode numbers (e.g., One Piece 1157) to season-relative index for embed providers
+    embed_episode = episode
+    if is_series and tmdb_extras['episodes']:
+        for ep in tmdb_extras['episodes']:
+            if ep['number'] == episode:
+                embed_episode = ep['rel_number']
+                break
 
     is_watchlisted = False
     user_review = None
@@ -626,6 +635,7 @@ def movie_detail(id):
         avg_rating=avg_rating,
         season=season,
         episode=episode,
+        embed_episode=embed_episode,
         is_series=is_series,
         tmdb_extras=tmdb_extras,
     )
