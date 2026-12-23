@@ -332,7 +332,7 @@
     </section>
 {% endif %}
 
-{% if continue_watching and not search_query and not active_genre and movies.page == 1 %}
+{% if continue_watching and not search_query and not active_genre and not active_type and movies.page == 1 %}
     <div class="section-header" style="margin-top: 24px;">
         <h2 class="section-title">Continue Watching</h2>
     </div>
@@ -355,7 +355,7 @@
     </div>
 {% endif %}
 
-{% if because_you_watched and not search_query and not active_genre and movies.page == 1 %}
+{% if because_you_watched and not search_query and not active_genre and not active_type and movies.page == 1 %}
     <div class="section-header" style="margin-top: 24px;">
         <h2 class="section-title">Because You Watched {{ because_title }}</h2>
     </div>
