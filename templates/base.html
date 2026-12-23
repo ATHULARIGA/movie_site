@@ -658,6 +658,75 @@
             z-index: 200;
         }
         .nav-search-dropdown.open { display: block; }
+
+        /* Reactive Specular Spotlight on Glass & Posters */
+        .glass-panel {
+            position: relative;
+            overflow: hidden;
+        }
+        .glass-panel::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: inherit;
+            background: radial-gradient(
+                420px circle at var(--mx, 50%) var(--my, 50%),
+                rgba(255, 255, 255, 0.08),
+                transparent 48%
+            );
+            opacity: var(--glare-op, 0);
+            transition: opacity 0.28s ease;
+            pointer-events: none;
+            z-index: 0;
+        }
+        body.anime-theme .glass-panel::before {
+            background: radial-gradient(
+                420px circle at var(--mx, 50%) var(--my, 50%),
+                rgba(255, 117, 143, 0.14),
+                transparent 48%
+            );
+        }
+        .glass-panel > * {
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Poster Glare Layer */
+        .poster-glare {
+            position: absolute;
+            inset: 0;
+            border-radius: inherit;
+            background: radial-gradient(
+                240px circle at var(--mx, 50%) var(--my, 50%),
+                rgba(255, 255, 255, 0.22),
+                transparent 60%
+            );
+            opacity: 0;
+            pointer-events: none;
+            z-index: 3;
+            transition: opacity 0.22s ease;
+        }
+
+        /* Reactive Click Ripple */
+        .btn, .genre-chip {
+            position: relative;
+            overflow: hidden;
+        }
+        .ripple-fx {
+            position: absolute;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.32);
+            pointer-events: none;
+            transform: scale(0);
+            z-index: 5;
+        }
+        .btn:not(.btn-glass) .ripple-fx {
+            background: rgba(0, 0, 0, 0.14);
+        }
+
+        .movie-card {
+            transform-style: preserve-3d;
+        }
         .nav-search-item {
             display: flex;
             align-items: center;
@@ -1257,7 +1326,127 @@
                 });
             }
 
-            /* 10. Live search dropdown with anime.js entrance */
+            /* 10. Reactive Anime.js Pointer Engine (fine pointers only) */
+            const isFinePointer = window.matchMedia && window.matchMedia('(pointer: fine)').matches;
+            if (hasAnime) {
+                /* Tactile frosted ripple on click */
+                document.addEventListener('click', (e) => {
+                    const target = e.target.closest('.btn, .genre-chip');
+                    if (!target) return;
+                    const rect = target.getBoundingClientRect();
+                    const size = Math.max(rect.width, rect.height) * 1.6;
+                    const ripple = document.createElement('span');
+                    ripple.className = 'ripple-fx';
+                    ripple.style.width = size + 'px';
+                    ripple.style.height = size + 'px';
+                    ripple.style.left = (e.clientX - rect.left - size / 2) + 'px';
+                    ripple.style.top = (e.clientY - rect.top - size / 2) + 'px';
+                    target.appendChild(ripple);
+                    anime({
+                        targets: ripple,
+                        scale: [0, 1],
+                        opacity: [0.55, 0],
+                        duration: 520,
+                        easing: 'easeOutQuart',
+                        complete: () => ripple.remove()
+                    });
+                });
+
+                if (isFinePointer) {
+                    /* Soft cursor spotlight on glass panels */
+                    document.querySelectorAll('.glass-panel').forEach(panel => {
+                        panel.addEventListener('mousemove', (e) => {
+                            const r = panel.getBoundingClientRect();
+                            panel.style.setProperty('--mx', (e.clientX - r.left) + 'px');
+                            panel.style.setProperty('--my', (e.clientY - r.top) + 'px');
+                            panel.style.setProperty('--glare-op', '1');
+                        });
+                        panel.addEventListener('mouseleave', () => {
+                            panel.style.setProperty('--glare-op', '0');
+                        });
+                    });
+
+                    /* Magnetic spring pull on key buttons */
+                    document.querySelectorAll('.btn-circle-glass, .account-trigger, .back-to-top, .hero-actions .btn').forEach(el => {
+                        el.addEventListener('mousemove', (e) => {
+                            const r = el.getBoundingClientRect();
+                            const dx = (e.clientX - (r.left + r.width / 2)) * 0.22;
+                            const dy = (e.clientY - (r.top + r.height / 2)) * 0.22;
+                            anime.remove(el);
+                            anime({
+                                targets: el,
+                                translateX: Math.max(-7, Math.min(7, dx)),
+                                translateY: Math.max(-6, Math.min(6, dy)),
+                                duration: 160,
+                                easing: 'easeOutQuad'
+                            });
+                        });
+                        el.addEventListener('mouseleave', () => {
+                            anime.remove(el);
+                            anime({
+                                targets: el,
+                                translateX: 0,
+                                translateY: 0,
+                                duration: 480,
+                                easing: 'spring(1, 75, 11, 0)'
+                            });
+                        });
+                    });
+
+                    /* Buttery 3D tilt + specular glare on movie & circle cards */
+                    document.querySelectorAll('.movie-card .movie-poster-wrap').forEach(wrap => {
+                        const glare = document.createElement('span');
+                        glare.className = 'poster-glare';
+                        wrap.appendChild(glare);
+
+                        wrap.addEventListener('mousemove', (e) => {
+                            const r = wrap.getBoundingClientRect();
+                            const px = (e.clientX - r.left) / r.width;
+                            const py = (e.clientY - r.top) / r.height;
+                            glare.style.setProperty('--mx', (px * 100) + '%');
+                            glare.style.setProperty('--my', (py * 100) + '%');
+                            glare.style.opacity = '1';
+                            anime.remove(wrap);
+                            anime({
+                                targets: wrap,
+                                rotateY: (px - 0.5) * 9,
+                                rotateX: -(py - 0.5) * 9,
+                                duration: 150,
+                                easing: 'easeOutQuad'
+                            });
+                        });
+                        wrap.addEventListener('mouseleave', () => {
+                            glare.style.opacity = '0';
+                            anime.remove(wrap);
+                            anime({
+                                targets: wrap,
+                                rotateY: 0,
+                                rotateX: 0,
+                                duration: 520,
+                                easing: 'spring(1, 78, 12, 0)'
+                            });
+                        });
+                    });
+                }
+
+                /* Expanding search bar on focus */
+                const searchWrap = document.querySelector('.nav-search-wrap');
+                const searchEl = document.getElementById('live-search-input');
+                if (searchWrap && searchEl) {
+                    searchEl.addEventListener('focus', () => {
+                        anime.remove(searchWrap);
+                        anime({ targets: searchWrap, width: 290, duration: 360, easing: 'spring(1, 85, 14, 0)' });
+                    });
+                    searchEl.addEventListener('blur', () => {
+                        if (!searchEl.value.trim()) {
+                            anime.remove(searchWrap);
+                            anime({ targets: searchWrap, width: 240, duration: 320, easing: 'easeOutCubic' });
+                        }
+                    });
+                }
+            }
+
+            /* 11. Live search dropdown with anime.js entrance */
             const input = document.getElementById('live-search-input');
             const dropdown = document.getElementById('live-search-dropdown');
             if (!input || !dropdown) return;
