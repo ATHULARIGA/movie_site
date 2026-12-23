@@ -387,11 +387,103 @@ def api_search():
     ])
 
 
+def _fetch_tmdb_extras(tmdb_id, is_series, season=1):
+    """Fetch cast, title logo, trailer key, runtime, and TV/Anime episodes from TMDB."""
+    extras = {
+        'cast': [],
+        'trailer_key': None,
+        'logo_url': None,
+        'runtime': None,
+        'seasons': [],
+        'episodes': [],
+    }
+    tmdb_api_key = os.getenv('TMDB_API_KEY')
+    if not tmdb_api_key or not tmdb_id:
+        return extras
+
+    kind = 'tv' if is_series else 'movie'
+    try:
+        resp = requests.get(
+            f'https://api.themoviedb.org/3/{kind}/{tmdb_id}',
+            params={
+                'api_key': tmdb_api_key,
+                'append_to_response': 'credits,videos,images',
+                'include_image_language': 'en,null',
+            },
+            timeout=4,
+        )
+        if resp.status_code != 200:
+            return extras
+        data = resp.json()
+
+        # Runtime (movie) or seasons list (TV / Anime)
+        if is_series:
+            raw_seasons = data.get('seasons') or []
+            extras['seasons'] = [
+                {'number': s['season_number'], 'name': s.get('name') or f"Season {s['season_number']}"}
+                for s in raw_seasons
+                if s.get('season_number', 0) >= 1
+            ]
+        else:
+            rt = data.get('runtime')
+            if rt:
+                h, m = divmod(int(rt), 60)
+                extras['runtime'] = f'{h}h {m}m' if h else f'{m}m'
+
+        # Title logo (English PNG via TMDB)
+        logos = (data.get('images') or {}).get('logos') or []
+        for lg in logos:
+            if lg.get('file_path'):
+                extras['logo_url'] = f"https://image.tmdb.org/t/p/w500{lg['file_path']}"
+                break
+
+        # Trailer YouTube key
+        videos = (data.get('videos') or {}).get('results') or []
+        for vtype in ('Trailer', 'Teaser'):
+            for v in videos:
+                if v.get('site') == 'YouTube' and v.get('type') == vtype and v.get('key'):
+                    extras['trailer_key'] = v['key']
+                    break
+            if extras['trailer_key']:
+                break
+
+        # Top cast portraits
+        cast_list = (data.get('credits') or {}).get('cast') or []
+        for person in cast_list[:12]:
+            extras['cast'].append({
+                'name': person.get('name', ''),
+                'character': person.get('character', ''),
+                'profile_url': f"https://image.tmdb.org/t/p/w185{person['profile_path']}" if person.get('profile_path') else None,
+            })
+
+        # Season episodes for TV / Anime series
+        if is_series:
+            ep_resp = requests.get(
+                f'https://api.themoviedb.org/3/tv/{tmdb_id}/season/{season}',
+                params={'api_key': tmdb_api_key},
+                timeout=4,
+            )
+            if ep_resp.status_code == 200:
+                for ep in (ep_resp.json().get('episodes') or []):
+                    extras['episodes'].append({
+                        'number': ep.get('episode_number'),
+                        'name': ep.get('name') or f"Episode {ep.get('episode_number')}",
+                        'overview': ep.get('overview') or '',
+                        'runtime': f"{ep['runtime']}m" if ep.get('runtime') else '',
+                        'still_url': f"https://image.tmdb.org/t/p/w300{ep['still_path']}" if ep.get('still_path') else None,
+                    })
+    except Exception:
+        pass
+    return extras
+
+
 @app.route('/movie/<int:id>')
 def movie_detail(id):
     movie = Movie.query.get_or_404(id)
     season = request.args.get('season', 1, type=int)
     episode = request.args.get('episode', 1, type=int)
+    is_series = (movie.media_type in ('tv', 'anime') and 'Movie' not in (movie.genre or ''))
+    tmdb_extras = _fetch_tmdb_extras(movie.tmdb_id, is_series, season=season)
 
     is_watchlisted = False
     user_review = None
@@ -436,6 +528,8 @@ def movie_detail(id):
         avg_rating=avg_rating,
         season=season,
         episode=episode,
+        is_series=is_series,
+        tmdb_extras=tmdb_extras,
     )
 
 

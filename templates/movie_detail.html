@@ -205,6 +205,140 @@
         padding: 12px 14px;
     }
 
+    .detail-logo-img {
+        max-width: 340px;
+        max-height: 100px;
+        width: auto;
+        height: auto;
+        object-fit: contain;
+        margin-bottom: 14px;
+        filter: drop-shadow(0 6px 20px rgba(0, 0, 0, 0.7));
+    }
+
+    .detail-trailer-bg {
+        position: absolute;
+        inset: -10%;
+        width: 120%;
+        height: 120%;
+        border: none;
+        pointer-events: none;
+        opacity: 0.24;
+        filter: saturate(120%);
+        z-index: 0;
+    }
+
+    .cast-row {
+        display: flex;
+        gap: 20px;
+        overflow-x: auto;
+        padding: 6px 2px 14px;
+        scrollbar-width: none;
+    }
+    .cast-row::-webkit-scrollbar { display: none; }
+    .cast-item {
+        flex: 0 0 100px;
+        text-align: center;
+    }
+    .cast-avatar {
+        width: 82px;
+        height: 82px;
+        margin: 0 auto 8px;
+        border-radius: 999px;
+        overflow: hidden;
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--text-secondary);
+        font-weight: 700;
+        font-size: 1.25rem;
+    }
+    .cast-avatar img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+    .cast-name {
+        font-size: 0.82rem;
+        font-weight: 600;
+        color: var(--text-primary);
+        line-height: 1.25;
+    }
+    .cast-char {
+        font-size: 0.73rem;
+        color: var(--text-secondary);
+        margin-top: 2px;
+        line-height: 1.25;
+    }
+
+    .episodes-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+        gap: 16px;
+        margin-top: 16px;
+    }
+    .episode-card {
+        display: flex;
+        flex-direction: column;
+        border-radius: 14px;
+        overflow: hidden;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(255, 255, 255, 0.09);
+        transition: transform 0.22s ease, border-color 0.22s ease, background 0.22s ease;
+    }
+    .episode-card:hover {
+        transform: translateY(-2px);
+        border-color: rgba(255, 255, 255, 0.26);
+        background: rgba(255, 255, 255, 0.08);
+    }
+    .episode-card.active {
+        border-color: rgba(255, 255, 255, 0.55);
+        background: rgba(255, 255, 255, 0.1);
+    }
+    .episode-thumb {
+        position: relative;
+        aspect-ratio: 16 / 9;
+        background: #141416;
+        overflow: hidden;
+    }
+    .episode-thumb img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+    }
+    .episode-badge {
+        position: absolute;
+        bottom: 8px;
+        left: 8px;
+        padding: 2px 8px;
+        border-radius: 999px;
+        background: rgba(0, 0, 0, 0.72);
+        backdrop-filter: blur(8px);
+        font-size: 0.72rem;
+        font-weight: 700;
+        color: #fff;
+    }
+    .episode-body {
+        padding: 12px 14px 14px;
+    }
+    .episode-title {
+        font-size: 0.9rem;
+        font-weight: 600;
+        color: var(--text-primary);
+    }
+    .episode-overview {
+        font-size: 0.78rem;
+        color: var(--text-secondary);
+        margin-top: 4px;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        line-height: 1.4;
+    }
+
     @media (max-width: 820px) {
         .detail-hero { padding: 24px; }
         .detail-grid { grid-template-columns: 1fr; gap: 24px; }
@@ -220,7 +354,9 @@
 </div>
 
 <section class="detail-hero">
-    {% if movie.poster_url %}
+    {% if tmdb_extras.trailer_key %}
+        <iframe class="detail-trailer-bg" src="https://www.youtube-nocookie.com/embed/{{ tmdb_extras.trailer_key }}?autoplay=1&mute=1&loop=1&playlist={{ tmdb_extras.trailer_key }}&controls=0&showinfo=0&rel=0&modestbranding=1" allow="autoplay; encrypted-media" tabindex="-1" aria-hidden="true"></iframe>
+    {% elif movie.poster_url %}
         <img src="{{ movie.poster_url }}" alt="" class="detail-backdrop">
     {% endif %}
     <div class="detail-grid">
@@ -242,7 +378,11 @@
                     <a href="{{ url_for('login') }}" class="btn btn-glass" style="width: 100%;">+ Sign In for My List</a>
                 {% endif %}
                 <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%;">
-                    <a href="https://www.youtube.com/results?search_query={{ (movie.title ~ ' ' ~ movie.year ~ ' official trailer')|urlencode }}" target="_blank" rel="noopener" class="btn btn-glass btn-sm" style="padding: 8px 6px; font-size: 0.78rem;">Trailer</a>
+                    {% if tmdb_extras.trailer_key %}
+                        <button type="button" class="btn btn-glass btn-sm" onclick="openTrailerModal()" style="padding: 8px 6px; font-size: 0.78rem;">Trailer</button>
+                    {% else %}
+                        <a href="https://www.youtube.com/results?search_query={{ (movie.title ~ ' ' ~ movie.year ~ ' official trailer')|urlencode }}" target="_blank" rel="noopener" class="btn btn-glass btn-sm" style="padding: 8px 6px; font-size: 0.78rem;">Trailer</a>
+                    {% endif %}
                     <button type="button" class="btn btn-glass btn-sm" id="open-download-btn" onclick="openDownloadModal()" style="padding: 8px 6px; font-size: 0.78rem;">Download</button>
                     <button type="button" class="btn btn-glass btn-sm" style="padding: 8px 6px; font-size: 0.78rem;" onclick="navigator.clipboard.writeText(location.href).then(() => { this.textContent = 'Copied'; setTimeout(() => this.textContent = 'Share', 1600); })">Share</button>
                 </div>
@@ -252,12 +392,20 @@
             </div>
         </div>
         <div>
-            <h1 class="detail-title">{{ movie.title }}</h1>
+            {% if tmdb_extras.logo_url %}
+                <img src="{{ tmdb_extras.logo_url }}" alt="{{ movie.title }}" class="detail-logo-img">
+                <h1 class="detail-title" style="position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0,0,0,0);">{{ movie.title }}</h1>
+            {% else %}
+                <h1 class="detail-title">{{ movie.title }}</h1>
+            {% endif %}
             <div class="meta-pills">
                 <span class="meta-pill">{{ movie.year }}</span>
+                {% if tmdb_extras.runtime %}
+                    <span class="meta-pill">{{ tmdb_extras.runtime }}</span>
+                {% endif %}
                 <span class="meta-pill">{{ movie.genre }}</span>
-                {% if movie.media_type == 'tv' %}
-                    <span class="meta-pill">TV Series</span>
+                {% if is_series %}
+                    <span class="meta-pill">{% if movie.media_type == 'anime' %}Anime Series{% else %}TV Series{% endif %}</span>
                 {% endif %}
                 {% if movie.rating > 0 %}
                     <span class="meta-pill">★ {{ "%.1f"|format(movie.rating) }} / 10</span>
@@ -268,10 +416,18 @@
             </div>
             <p class="detail-desc">{{ movie.description }}</p>
 
-            {% if movie.media_type == 'tv' and movie.tmdb_id %}
+            {% if is_series and movie.tmdb_id %}
                 <form method="GET" class="tv-picker">
                     <label style="color: var(--text-secondary); font-size: 0.88rem;">Season</label>
-                    <input type="number" name="season" min="1" value="{{ season }}">
+                    {% if tmdb_extras.seasons %}
+                        <select name="season" onchange="this.form.submit()" style="padding: 8px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.08); color: var(--text-primary);">
+                            {% for s in tmdb_extras.seasons %}
+                                <option value="{{ s.number }}" {% if s.number == season %}selected{% endif %}>{{ s.name }}</option>
+                            {% endfor %}
+                        </select>
+                    {% else %}
+                        <input type="number" name="season" min="1" value="{{ season }}">
+                    {% endif %}
                     <label style="color: var(--text-secondary); font-size: 0.88rem;">Episode</label>
                     <input type="number" name="episode" min="1" value="{{ episode }}">
                     <button type="submit" class="btn btn-sm">Load Episode</button>
@@ -295,7 +451,7 @@
                 {% endif %}
                 <div class="player-shell" id="player-shell" style="position: relative; z-index: 1; margin-top: 0;">
                 {% if movie.tmdb_id %}
-                    {% if movie.media_type == 'tv' %}
+                    {% if is_series %}
                         <iframe id="stream-player" src="https://vidsrc.to/embed/tv/{{ movie.tmdb_id }}/{{ season }}/{{ episode }}" allowfullscreen></iframe>
                     {% else %}
                         <iframe id="stream-player" src="https://vidsrc.to/embed/movie/{{ movie.tmdb_id }}" allowfullscreen></iframe>
@@ -312,7 +468,7 @@
             <script>
                 function setPlayerServer(num) {
                     const frame = document.getElementById('stream-player');
-                    const isTv = {{ 'true' if movie.media_type == 'tv' else 'false' }};
+                    const isTv = {{ 'true' if is_series else 'false' }};
                     const tmdb = '{{ movie.tmdb_id }}';
                     const path = isTv ? `tv/${tmdb}/{{ season }}/{{ episode }}` : `movie/${tmdb}`;
                     const urls = {
@@ -383,6 +539,56 @@
         </div>
     </div>
 </section>
+
+{% if tmdb_extras.episodes %}
+    <section class="glass-panel" style="margin-top: 28px;">
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;">
+            <h2 class="section-title" style="margin: 0;">Season {{ season }} Episodes</h2>
+            <input type="text" id="episode-search" placeholder="Search episodes..." style="width: 220px; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.06); color: var(--text-primary); font-family: var(--font-sans); font-size: 0.85rem; outline: none;">
+        </div>
+        <div class="episodes-grid" id="episodes-grid">
+            {% for ep in tmdb_extras.episodes %}
+                <a href="{{ url_for('movie_detail', id=movie.id, season=season, episode=ep.number) }}" class="episode-card {% if ep.number == episode %}active{% endif %}" data-search="{{ (ep.name ~ ' ' ~ ep.overview)|lower }}">
+                    <div class="episode-thumb">
+                        {% if ep.still_url %}
+                            <img src="{{ ep.still_url }}" alt="{{ ep.name }}" loading="lazy">
+                        {% endif %}
+                        <span class="episode-badge">E{{ ep.number }}{% if ep.runtime %} · {{ ep.runtime }}{% endif %}</span>
+                    </div>
+                    <div class="episode-body">
+                        <div class="episode-title">{{ ep.name }}</div>
+                        {% if ep.overview %}
+                            <div class="episode-overview">{{ ep.overview }}</div>
+                        {% endif %}
+                    </div>
+                </a>
+            {% endfor %}
+        </div>
+    </section>
+{% endif %}
+
+{% if tmdb_extras.cast %}
+    <div class="section-header">
+        <h2 class="section-title">Cast</h2>
+    </div>
+    <div class="cast-row">
+        {% for person in tmdb_extras.cast %}
+            <div class="cast-item">
+                <div class="cast-avatar">
+                    {% if person.profile_url %}
+                        <img src="{{ person.profile_url }}" alt="{{ person.name }}" loading="lazy">
+                    {% else %}
+                        {{ person.name[:1] }}
+                    {% endif %}
+                </div>
+                <div class="cast-name">{{ person.name }}</div>
+                {% if person.character %}
+                    <div class="cast-char">{{ person.character }}</div>
+                {% endif %}
+            </div>
+        {% endfor %}
+    </div>
+{% endif %}
 
 {% if related_movies %}
     <div class="section-header">
@@ -491,10 +697,57 @@
         {% endif %}
     </div>
 </div>
+
+{% if tmdb_extras.trailer_key %}
+<div class="dl-modal-backdrop" id="trailer-modal" role="dialog" aria-modal="true" aria-label="Official Trailer">
+    <div class="dl-modal" id="trailer-modal-card" style="max-width: 860px; padding: 18px;">
+        <div class="dl-modal-header" style="margin-bottom: 12px;">
+            <h3 style="font-size: 1.1rem; font-weight: 700;">{{ movie.title }} — Trailer</h3>
+            <button type="button" class="dl-modal-close" aria-label="Close" onclick="closeTrailerModal()">×</button>
+        </div>
+        <div style="position: relative; aspect-ratio: 16 / 9; border-radius: 14px; overflow: hidden; background: #000;">
+            <iframe id="trailer-iframe" src="" style="width: 100%; height: 100%; border: none;" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
+        </div>
+    </div>
+</div>
+{% endif %}
 {% endblock %}
 
 {% block extra_scripts %}
 <script>
+    function openTrailerModal() {
+        const backdrop = document.getElementById('trailer-modal');
+        const card = document.getElementById('trailer-modal-card');
+        const iframe = document.getElementById('trailer-iframe');
+        if (!backdrop || !iframe) return;
+        iframe.src = 'https://www.youtube-nocookie.com/embed/{{ tmdb_extras.trailer_key }}?autoplay=1&rel=0';
+        backdrop.classList.add('open');
+        if (typeof window.anime === 'function') {
+            anime.remove([backdrop, card]);
+            anime({ targets: backdrop, opacity: [0, 1], duration: 240, easing: 'easeOutCubic' });
+            anime({ targets: card, opacity: [0, 1], scale: [0.95, 1], duration: 360, easing: 'easeOutExpo' });
+        }
+    }
+
+    function closeTrailerModal() {
+        const backdrop = document.getElementById('trailer-modal');
+        const iframe = document.getElementById('trailer-iframe');
+        if (!backdrop || !backdrop.classList.contains('open')) return;
+        if (iframe) iframe.src = '';
+        backdrop.classList.remove('open');
+    }
+
+    document.getElementById('trailer-modal')?.addEventListener('click', (e) => {
+        if (e.target.id === 'trailer-modal') closeTrailerModal();
+    });
+
+    document.getElementById('episode-search')?.addEventListener('input', (e) => {
+        const q = e.target.value.trim().toLowerCase();
+        document.querySelectorAll('#episodes-grid .episode-card').forEach(card => {
+            card.style.display = (!q || (card.dataset.search || '').includes(q)) ? '' : 'none';
+        });
+    });
+
     function openDownloadModal() {
         const backdrop = document.getElementById('download-modal');
         const card = document.getElementById('download-modal-card');
@@ -530,7 +783,10 @@
         if (e.target.id === 'download-modal') closeDownloadModal();
     });
     document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') closeDownloadModal();
+        if (e.key === 'Escape') {
+            closeDownloadModal();
+            closeTrailerModal();
+        }
     });
 
     (function () {
