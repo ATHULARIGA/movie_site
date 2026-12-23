@@ -102,11 +102,15 @@ def index():
 
     if search_query:
         movies = Movie.query.filter(
-            Movie.title.contains(search_query)).paginate(page=page,
+            Movie.title.contains(search_query)).order_by(
+                Movie.year.desc(), Movie.id.desc()).paginate(page=page,
+                                                             per_page=12,
+                                                             error_out=False)
+    else:
+        movies = Movie.query.order_by(
+            Movie.year.desc(), Movie.id.desc()).paginate(page=page,
                                                          per_page=12,
                                                          error_out=False)
-    else:
-        movies = Movie.query.paginate(page=page, per_page=12, error_out=False)
 
     return render_template('index.html',
                            movies=movies,
