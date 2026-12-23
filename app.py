@@ -757,9 +757,13 @@ def sync_tmdb_popular():
     if not tmdb_api_key:
         return jsonify({'error': 'TMDB API key not configured'}), 500
 
+    category = request.args.get('category', 'popular')
+    is_tv = category == 'tv'
+    endpoint = 'tv/popular' if is_tv else ('movie/top_rated' if category == 'top_rated' else 'movie/popular')
+
     try:
         res = requests.get(
-            'https://api.themoviedb.org/3/movie/popular',
+            f'https://api.themoviedb.org/3/{endpoint}',
             params={'api_key': tmdb_api_key, 'page': 1},
             timeout=10,
         )
@@ -770,26 +774,29 @@ def sync_tmdb_popular():
             tmdb_id = item.get('id')
             if not tmdb_id or Movie.query.filter_by(tmdb_id=tmdb_id).first():
                 continue
+            detail_path = f'tv/{tmdb_id}' if is_tv else f'movie/{tmdb_id}'
             detail = requests.get(
-                f'https://api.themoviedb.org/3/movie/{tmdb_id}',
+                f'https://api.themoviedb.org/3/{detail_path}',
                 params={'api_key': tmdb_api_key},
                 timeout=10,
             ).json()
-            genres = ', '.join([g['name'] for g in detail.get('genres', [])]) or 'Movie'
+            genres = ', '.join([g['name'] for g in detail.get('genres', [])]) or ('TV Show' if is_tv else 'Movie')
+            date_str = detail.get('first_air_date') if is_tv else detail.get('release_date')
+            title = detail.get('name') if is_tv else detail.get('title')
             movie = Movie(
-                title=detail.get('title', item.get('title', 'Untitled')),
-                year=int(detail['release_date'][:4]) if detail.get('release_date') else 2025,
+                title=title or item.get('title') or item.get('name') or 'Untitled',
+                year=int(date_str[:4]) if date_str else 2025,
                 genre=genres,
                 description=detail.get('overview') or 'No description available.',
                 poster_url=f"https://image.tmdb.org/t/p/w500{detail['poster_path']}" if detail.get('poster_path') else None,
                 tmdb_id=tmdb_id,
                 rating=detail.get('vote_average', 0.0),
-                media_type='movie',
+                media_type='tv' if is_tv else 'movie',
             )
             db.session.add(movie)
             added += 1
         db.session.commit()
-        return jsonify({'success': True, 'added': added})
+        return jsonify({'success': True, 'added': added, 'category': category})
     except Exception as e:
         db.session.rollback()
         return jsonify({'error': str(e)}), 500
