@@ -145,6 +145,18 @@ def ensure_schema():
                 if not Movie.query.filter_by(tmdb_id=a['tmdb_id']).first():
                     db.session.add(Movie(**a))
             db.session.commit()
+        anime_movies_seed = [
+            {'title': 'Spirited Away', 'year': 2001, 'genre': 'Anime, Movie, Fantasy', 'description': 'A young girl, Chihiro, becomes trapped in a strange new world of spirits. When her parents undergo a mysterious transformation, she must call upon the courage she never knew she had.', 'tmdb_id': 129, 'rating': 8.5, 'media_type': 'movie', 'poster_url': 'https://image.tmdb.org/t/p/w500/39wmItIWsg5sZMyRUHLkWBcuVCM.jpg'},
+            {'title': 'Your Name.', 'year': 2016, 'genre': 'Anime, Movie, Romance, Drama', 'description': 'High schoolers Mitsuha and Taki are complete strangers living separate lives. But one night, they suddenly switch places.', 'tmdb_id': 372058, 'rating': 8.5, 'media_type': 'movie', 'poster_url': 'https://image.tmdb.org/t/p/w500/q719jXXEzOoYaps6babgKnONONX.jpg'},
+            {'title': 'Suzume', 'year': 2022, 'genre': 'Anime, Movie, Adventure, Fantasy', 'description': 'Suzume, 17, lost her mother as a little girl. On her way to school, she meets a mysterious young man who sets her on a journey across Japan closing mystical doors.', 'tmdb_id': 916224, 'rating': 7.9, 'media_type': 'movie', 'poster_url': 'https://image.tmdb.org/t/p/w500/vIeu8WysZrTSFb2uhPViKjX9EcC.jpg'},
+        ]
+        added_am = False
+        for am in anime_movies_seed:
+            if not Movie.query.filter_by(tmdb_id=am['tmdb_id']).first():
+                db.session.add(Movie(**am))
+                added_am = True
+        if added_am:
+            db.session.commit()
     except Exception:
         db.session.rollback()
 
