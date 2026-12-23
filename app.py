@@ -267,6 +267,9 @@ def index():
             query = query.filter(Movie.media_type.in_(['tv', 'anime']))
     elif active_type in ('movie', 'tv'):
         query = query.filter(Movie.media_type == active_type)
+    else:
+        # Keep Anime titles strictly inside Anime mode
+        query = query.filter(Movie.media_type != 'anime', ~Movie.genre.contains('Anime'))
     if active_decade == '2020s':
         query = query.filter(Movie.year >= 2020)
     elif active_decade == '2010s':
@@ -314,26 +317,25 @@ def index():
     because_you_watched = []
     because_title = None
     watchlist_ids = set()
+    mode_movie_ids = {m.id for m in mode_movies}
     if current_user.is_authenticated:
         try:
             history = (
                 WatchHistory.query.filter_by(user_id=current_user.id)
                 .order_by(WatchHistory.watched_at.desc())
-                .limit(10)
+                .limit(20)
                 .all()
             )
-            continue_watching = [h.movie for h in history if h.movie]
+            continue_watching = [h.movie for h in history if h.movie and h.movie.id in mode_movie_ids][:10]
             if continue_watching:
                 last_m = continue_watching[0]
                 because_title = last_m.title
                 last_genre = (last_m.genre or '').split(',')[0].strip()
                 if last_genre:
-                    because_you_watched = (
-                        Movie.query.filter(Movie.id != last_m.id, Movie.genre.contains(last_genre))
-                        .order_by(Movie.rating.desc())
-                        .limit(8)
-                        .all()
-                    )
+                    because_you_watched = [
+                        m for m in sorted(mode_movies, key=lambda x: x.rating or 0, reverse=True)
+                        if m.id != last_m.id and last_genre.lower() in (m.genre or '').lower()
+                    ][:8]
             wl = Watchlist.query.filter_by(user_id=current_user.id).all()
             watchlist_ids = {w.movie_id for w in wl}
         except Exception:
