@@ -332,7 +332,7 @@
     </section>
 {% endif %}
 
-{% if continue_watching and not search_query and not active_genre and not active_type and movies.page == 1 %}
+{% if continue_watching and not search_query and not active_genre and not active_type and not active_mode and movies.page == 1 %}
     <div class="section-header" style="margin-top: 24px;">
         <h2 class="section-title">Continue Watching</h2>
     </div>
@@ -355,7 +355,7 @@
     </div>
 {% endif %}
 
-{% if because_you_watched and not search_query and not active_genre and not active_type and movies.page == 1 %}
+{% if because_you_watched and not search_query and not active_genre and not active_type and not active_mode and movies.page == 1 %}
     <div class="section-header" style="margin-top: 24px;">
         <h2 class="section-title">Because You Watched {{ because_title }}</h2>
     </div>
@@ -382,12 +382,12 @@
     <h2 class="section-title">
         {% if search_query %}
             Results for “{{ search_query }}”
-        {% elif active_type == 'anime' %}
+        {% elif active_type == 'anime' or (active_mode == 'anime' and not active_type) %}
             Anime
         {% elif active_type == 'tv' %}
-            TV Series
+            {% if active_mode == 'anime' %}Anime Series{% else %}TV Series{% endif %}
         {% elif active_type == 'movie' %}
-            Movies
+            {% if active_mode == 'anime' %}Anime Movies{% else %}Movies{% endif %}
         {% elif active_genre %}
             {{ active_genre }}
         {% else %}
