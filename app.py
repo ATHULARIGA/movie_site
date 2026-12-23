@@ -1128,15 +1128,28 @@ def fetch_tmdb():
         return jsonify({'error': 'No search query provided'}), 400
 
     try:
-        response = requests.get(f'https://api.themoviedb.org/3/search/movie',
+        response = requests.get('https://api.themoviedb.org/3/search/multi',
                                 params={
                                     'api_key': tmdb_api_key,
                                     'query': query
                                 },
                                 timeout=10)
         response.raise_for_status()
-        data = response.json()
-        return jsonify(data)
+        raw = response.json()
+        filtered = []
+        for item in raw.get('results', []):
+            mt = item.get('media_type')
+            if mt not in ('movie', 'tv'):
+                continue
+            filtered.append({
+                'id': item.get('id'),
+                'media_type': mt,
+                'title': item.get('title') or item.get('name') or 'Untitled',
+                'release_date': item.get('release_date') or item.get('first_air_date') or '',
+                'overview': item.get('overview') or '',
+                'vote_average': item.get('vote_average', 0.0),
+            })
+        return jsonify({'results': filtered})
     except requests.exceptions.Timeout:
         return jsonify({'error': 'TMDB API request timed out'}), 500
     except requests.exceptions.RequestException as e:
@@ -1155,6 +1168,8 @@ def add_from_tmdb():
         return jsonify({'error': 'Invalid JSON request'}), 400
 
     tmdb_id = request.json.get('tmdb_id')
+    req_type = request.json.get('media_type', 'movie')
+    is_tv = req_type == 'tv'
     if not tmdb_id:
         return jsonify({'error': 'No TMDB ID provided'}), 400
 
@@ -1163,49 +1178,57 @@ def add_from_tmdb():
         return jsonify({'error': 'TMDB API key not configured'}), 500
 
     try:
-        # Check if movie already exists
+        # Check if title already exists
         existing_movie = Movie.query.filter_by(tmdb_id=tmdb_id).first()
         if existing_movie:
-            return jsonify({'error': 'Movie already exists in database'}), 400
+            return jsonify({'error': 'Title already exists in database'}), 400
 
-        # Fetch movie details from TMDB
+        # Fetch movie or TV details from TMDB
+        endpoint = 'tv' if is_tv else 'movie'
         response = requests.get(
-            f'https://api.themoviedb.org/3/movie/{tmdb_id}',
+            f'https://api.themoviedb.org/3/{endpoint}/{tmdb_id}',
             params={'api_key': tmdb_api_key},
             timeout=10)
         response.raise_for_status()
-        movie_data = response.json()
+        item_data = response.json()
 
-        # Check if the response contains valid movie data
-        if not movie_data.get('title'):
-            return jsonify({'error': 'Invalid movie data from TMDB'}), 400
+        title = item_data.get('name') if is_tv else item_data.get('title')
+        if not title:
+            return jsonify({'error': 'Invalid title data from TMDB'}), 400
 
-        # Extract genres
-        genres = ', '.join(
-            [genre['name'] for genre in movie_data.get('genres', [])])
+        genre_list = [genre['name'] for genre in item_data.get('genres', [])]
+        countries = item_data.get('origin_country') or [c.get('iso_3166_1') for c in (item_data.get('production_countries') or [])]
+        is_jp_anime = ('JP' in (countries or [])) and ('Animation' in genre_list)
+        if is_jp_anime and 'Anime' not in genre_list:
+            genre_list.insert(0, 'Anime')
+        genres = ', '.join(genre_list) or ('TV Show' if is_tv else 'Movie')
 
-        # Create new movie
+        date_str = item_data.get('first_air_date') if is_tv else item_data.get('release_date')
+        stored_type = 'anime' if (is_jp_anime and is_tv) else ('tv' if is_tv else 'movie')
+        if is_jp_anime and not is_tv and 'Movie' not in genres:
+            genres = f'{genres}, Movie'
+
         movie = Movie(
-            title=movie_data['title'],
-            year=int(movie_data['release_date'][:4])
-            if movie_data.get('release_date') else 2024,
-            genre=genres or 'Unknown',
-            description=movie_data.get('overview', 'No description available'),
-            poster_url=
-            f"https://image.tmdb.org/t/p/w500{movie_data['poster_path']}"
-            if movie_data.get('poster_path') else None,
+            title=title,
+            year=int(date_str[:4]) if date_str else 2025,
+            genre=genres,
+            description=item_data.get('overview') or 'No description available',
+            poster_url=f"https://image.tmdb.org/t/p/w500{item_data['poster_path']}" if item_data.get('poster_path') else None,
             tmdb_id=tmdb_id,
-            rating=movie_data.get('vote_average', 0.0))
+            rating=item_data.get('vote_average', 0.0),
+            media_type=stored_type,
+        )
 
         db.session.add(movie)
         db.session.commit()
 
         return jsonify({
             'success': True,
-            'message': 'Movie added successfully'
+            'message': f'{title} added successfully as {stored_type.upper()}'
         })
 
     except Exception as e:
+        db.session.rollback()
         return jsonify({'error': str(e)}), 500
 
 

@@ -134,18 +134,20 @@ function searchTMDB() {
 
         if (data.results && data.results.length > 0) {
             let html = '';
-            data.results.slice(0, 5).forEach(movie => {
+            data.results.slice(0, 8).forEach(movie => {
+                const badge = movie.media_type === 'tv' ? 'TV Series' : 'Movie';
                 html += `
                     <div class="tmdb-item">
                         <strong>${movie.title}</strong> <span style="color: var(--text-secondary);">(${movie.release_date ? movie.release_date.substring(0, 4) : 'Unknown'})</span>
+                        <span class="meta-pill" style="margin-left: 6px; padding: 2px 8px; font-size: 0.68rem;">${badge}</span>
                         <small>${movie.overview ? movie.overview.substring(0, 110) + '...' : 'No description'}</small>
-                        <button onclick="addFromTMDB(${movie.id})" class="btn btn-sm">Add to Library</button>
+                        <button onclick="addFromTMDB(${movie.id}, '${movie.media_type || 'movie'}')" class="btn btn-sm">Add to Library</button>
                     </div>
                 `;
             });
             resultsDiv.innerHTML = html;
         } else {
-            resultsDiv.innerHTML = '<p style="color: var(--text-secondary); font-size: 0.9rem;">No movies found.</p>';
+            resultsDiv.innerHTML = '<p style="color: var(--text-secondary); font-size: 0.9rem;">No titles found.</p>';
         }
     })
     .catch(error => {
@@ -177,21 +179,21 @@ function syncPopular(category = 'popular') {
     .finally(() => { btn.disabled = false; });
 }
 
-function addFromTMDB(tmdbId) {
+function addFromTMDB(tmdbId, mediaType = 'movie') {
     fetch('/admin/add_from_tmdb', {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
             'X-CSRFToken': getCSRFToken()
         },
-        body: JSON.stringify({tmdb_id: tmdbId})
+        body: JSON.stringify({tmdb_id: tmdbId, media_type: mediaType})
     })
     .then(response => response.json())
     .then(data => {
         if (data.error) {
             alert('Error: ' + data.error);
         } else {
-            alert('Movie added successfully!');
+            alert(data.message || 'Title added successfully!');
             location.reload();
         }
     })
