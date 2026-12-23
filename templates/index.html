@@ -115,11 +115,45 @@
         background: #fff;
     }
 
+    .filter-panel {
+        background: rgba(20, 20, 22, 0.72);
+        backdrop-filter: blur(24px);
+        -webkit-backdrop-filter: blur(24px);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 18px;
+        padding: 16px 18px;
+        margin-bottom: 28px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .filter-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .filter-label {
+        color: var(--text-tertiary);
+        font-size: 0.72rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        margin-right: 4px;
+    }
+
+    .filter-divider {
+        height: 1px;
+        background: rgba(255, 255, 255, 0.07);
+    }
+
     .genre-chips {
         display: flex;
         flex-wrap: wrap;
         gap: 8px;
-        margin-bottom: 18px;
+        margin-bottom: 0;
     }
 
     .genre-chip {
@@ -190,24 +224,28 @@
 {% endif %}
 
 {% if genres %}
-    <div class="genre-chips" style="align-items: center;">
-        <a href="{{ url_for('index') }}" class="genre-chip {% if not active_genre %}active{% endif %}">All</a>
-        {% for g in genres %}
-            <a href="{{ url_for('index', genre=g) }}" class="genre-chip {% if active_genre == g %}active{% endif %}">{{ g }}</a>
-        {% endfor %}
-        <a href="{{ url_for('surprise', genre=active_genre) }}" class="btn btn-sm" style="margin-left: auto;">🎲 Surprise Me</a>
-    </div>
-    <div class="genre-chips" style="margin-top: -8px; margin-bottom: 22px;">
-        <span style="color: var(--text-tertiary); font-size: 0.78rem; padding: 6px 4px; font-weight: 600;">MOOD:</span>
-        <a href="{{ url_for('index', genre='Sci-Fi') }}" class="genre-chip" style="padding: 5px 12px; font-size: 0.78rem;">🧠 Mind-Bending</a>
-        <a href="{{ url_for('index', genre='Thriller') }}" class="genre-chip" style="padding: 5px 12px; font-size: 0.78rem;">⚡ Edge of Your Seat</a>
-        <a href="{{ url_for('index', genre='Animation') }}" class="genre-chip" style="padding: 5px 12px; font-size: 0.78rem;">✨ Feel-Good</a>
-        <a href="{{ url_for('index', genre='Adventure') }}" class="genre-chip" style="padding: 5px 12px; font-size: 0.78rem;">🌍 Epic</a>
-        <span style="color: var(--text-tertiary); font-size: 0.78rem; padding: 6px 4px 6px 12px; font-weight: 600;">DECADE:</span>
-        {% for d in ['2020s', '2010s', '2000s', '1990s'] %}
-            <a href="{{ url_for('index', decade=d) }}" class="genre-chip {% if active_decade == d %}active{% endif %}" style="padding: 5px 12px; font-size: 0.78rem;">{{ d }}</a>
-        {% endfor %}
-    </div>
+    <section class="filter-panel">
+        <div class="filter-row">
+            <span class="filter-label">Genre</span>
+            <a href="{{ url_for('index') }}" class="genre-chip {% if not active_genre and not active_decade %}active{% endif %}">All</a>
+            {% for g in genres %}
+                <a href="{{ url_for('index', genre=g, sort=sort_by) }}" class="genre-chip {% if active_genre == g %}active{% endif %}">{{ g }}</a>
+            {% endfor %}
+            <a href="{{ url_for('surprise', genre=active_genre) }}" class="btn btn-sm" style="margin-left: auto;">🎲 Surprise Me</a>
+        </div>
+        <div class="filter-divider"></div>
+        <div class="filter-row">
+            <span class="filter-label">Mood</span>
+            <a href="{{ url_for('index', genre='Sci-Fi') }}" class="genre-chip" style="padding: 5px 12px; font-size: 0.78rem;">🧠 Mind-Bending</a>
+            <a href="{{ url_for('index', genre='Thriller') }}" class="genre-chip" style="padding: 5px 12px; font-size: 0.78rem;">⚡ Thrilling</a>
+            <a href="{{ url_for('index', genre='Animation') }}" class="genre-chip" style="padding: 5px 12px; font-size: 0.78rem;">✨ Feel-Good</a>
+            <a href="{{ url_for('index', genre='Adventure') }}" class="genre-chip" style="padding: 5px 12px; font-size: 0.78rem;">🌍 Epic</a>
+            <span class="filter-label" style="margin-left: 14px;">Decade</span>
+            {% for d in ['2020s', '2010s', '2000s', '1990s'] %}
+                <a href="{{ url_for('index', decade=d, sort=sort_by) }}" class="genre-chip {% if active_decade == d %}active{% endif %}" style="padding: 5px 12px; font-size: 0.78rem;">{{ d }}</a>
+            {% endfor %}
+        </div>
+    </section>
 {% endif %}
 
 {% if continue_watching and not search_query and not active_genre and movies.page == 1 %}
@@ -333,8 +371,10 @@
     {% endif %}
 
     {% if genre_rows %}
+        {% set ns = namespace(shown=0) %}
         {% for g, items in genre_rows.items() %}
-            {% if items|length >= 2 %}
+            {% if items|length >= 2 and ns.shown < 4 %}
+                {% set ns.shown = ns.shown + 1 %}
                 <div class="section-header">
                     <h2 class="section-title">{{ g }}</h2>
                     <a href="{{ url_for('index', genre=g) }}" class="section-subtitle" style="color: var(--accent-blue);">See All →</a>
