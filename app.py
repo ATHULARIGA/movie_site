@@ -775,17 +775,30 @@ def sync_tmdb_popular():
         return jsonify({'error': 'TMDB API key not configured'}), 500
 
     category = request.args.get('category', 'popular')
-    is_tv = category == 'tv'
-    endpoint = 'tv/popular' if is_tv else ('movie/top_rated' if category == 'top_rated' else 'movie/popular')
+    is_anime = category == 'anime'
+    is_tv = category in ('tv', 'anime')
+    if is_anime:
+        endpoint = 'discover/tv'
+        extra_params = {'with_genres': '16', 'with_origin_country': 'JP', 'sort_by': 'popularity.desc'}
+    elif category == 'tv':
+        endpoint = 'tv/popular'
+        extra_params = {}
+    elif category == 'top_rated':
+        endpoint = 'movie/top_rated'
+        extra_params = {}
+    else:
+        endpoint = 'movie/popular'
+        extra_params = {}
 
     try:
         added = 0
         for page_num in range(1, 6):
             if added >= 10:
                 break
+            req_params = {'api_key': tmdb_api_key, 'page': page_num, **extra_params}
             res = requests.get(
                 f'https://api.themoviedb.org/3/{endpoint}',
-                params={'api_key': tmdb_api_key, 'page': page_num},
+                params=req_params,
                 timeout=10,
             )
             res.raise_for_status()
@@ -805,6 +818,8 @@ def sync_tmdb_popular():
                     timeout=10,
                 ).json()
                 genres = ', '.join([g['name'] for g in detail.get('genres', [])]) or ('TV Show' if is_tv else 'Movie')
+                if is_anime and 'Anime' not in genres:
+                    genres = f'Anime, {genres}'
                 date_str = detail.get('first_air_date') if is_tv else detail.get('release_date')
                 title = detail.get('name') if is_tv else detail.get('title')
                 movie = Movie(
@@ -815,7 +830,7 @@ def sync_tmdb_popular():
                     poster_url=f"https://image.tmdb.org/t/p/w500{detail['poster_path']}" if detail.get('poster_path') else None,
                     tmdb_id=tmdb_id,
                     rating=detail.get('vote_average', 0.0),
-                    media_type='tv' if is_tv else 'movie',
+                    media_type='anime' if is_anime else ('tv' if is_tv else 'movie'),
                 )
                 db.session.add(movie)
                 added += 1
