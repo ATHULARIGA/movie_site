@@ -134,6 +134,17 @@ def ensure_schema():
             for m in seed_movies:
                 db.session.add(Movie(**m))
             db.session.commit()
+        if Movie.query.filter_by(media_type='anime').count() == 0:
+            anime_seed = [
+                {'title': 'Attack on Titan', 'year': 2013, 'genre': 'Anime, Action, Drama', 'description': 'After his hometown is destroyed and his mother is killed, young Eren Jaeger vows to cleanse the earth of the giant humanoid Titans.', 'tmdb_id': 1429, 'rating': 8.7, 'media_type': 'anime', 'poster_url': 'https://image.tmdb.org/t/p/w500/hTP1DtLGFamjfu8WqjnuQdP1n4i.jpg'},
+                {'title': 'Demon Slayer: Kimetsu no Yaiba', 'year': 2019, 'genre': 'Anime, Action, Fantasy', 'description': 'It is the Taisho Period in Japan. Tanjiro, a kindhearted boy who sells charcoal for a living, finds his family slaughtered by a demon.', 'tmdb_id': 85937, 'rating': 8.7, 'media_type': 'anime', 'poster_url': 'https://image.tmdb.org/t/p/w500/xUfRZu2mi8jH6SzQEJGP6tjBuYj.jpg'},
+                {'title': 'Death Note', 'year': 2006, 'genre': 'Anime, Mystery, Thriller', 'description': 'Light Yagami is an ace student with great prospects—and he’s bored out of his mind. Until he finds the Death Note.', 'tmdb_id': 13916, 'rating': 8.6, 'media_type': 'anime', 'poster_url': 'https://image.tmdb.org/t/p/w500/tCZFfYTIwrR7n94J6G14Y4hAFU6.jpg'},
+                {'title': 'Jujutsu Kaisen', 'year': 2020, 'genre': 'Anime, Action, Fantasy', 'description': 'Yuji Itadori is a boy with tremendous physical strength, though he lives a completely ordinary high school life.', 'tmdb_id': 95479, 'rating': 8.6, 'media_type': 'anime', 'poster_url': 'https://image.tmdb.org/t/p/w500/hFWP5HkbVEe40hrXgtCeQxoccHE.jpg'},
+            ]
+            for a in anime_seed:
+                if not Movie.query.filter_by(tmdb_id=a['tmdb_id']).first():
+                    db.session.add(Movie(**a))
+            db.session.commit()
     except Exception:
         db.session.rollback()
 
