@@ -554,6 +554,36 @@
             color: #F5F5F7;
         }
 
+        /* Japanese Anime Mode Theme */
+        body.anime-theme {
+            --bg-primary: #0b0910;
+            --bg-elevated: #17131e;
+            --bg-surface: rgba(23, 19, 30, 0.78);
+            --border-subtle: rgba(255, 117, 143, 0.18);
+            --accent-white: #ff4d6d;
+            --accent-blue: #ff758f;
+            background: radial-gradient(ellipse at top, rgba(255, 77, 109, 0.12) 0%, rgba(11, 9, 16, 1) 55%), #0b0910;
+            font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif;
+        }
+        body.anime-theme .btn:not(.btn-glass) {
+            background: linear-gradient(135deg, #ff4d6d, #ff758f);
+            color: #ffffff;
+        }
+        body.anime-theme .mode-switch a.active,
+        body.anime-theme .genre-chip.active {
+            background: #ff4d6d;
+            border-color: #ff4d6d;
+            color: #ffffff;
+        }
+        body.anime-theme .movie-card:hover .movie-poster-wrap {
+            border-color: rgba(255, 117, 143, 0.5);
+            box-shadow: 0 0 24px rgba(255, 77, 109, 0.28);
+        }
+        body.anime-theme .tv-nav {
+            background: rgba(16, 12, 22, 0.78);
+            border-bottom-color: rgba(255, 117, 143, 0.16);
+        }
+
         @media (max-width: 720px) {
             .container { padding: 0 18px; }
             .tv-nav-inner { height: 56px; gap: 10px; }
@@ -565,7 +595,7 @@
     </style>
     {% block extra_styles %}{% endblock %}
 </head>
-<body>
+<body class="{% if request.args.get('mode') == 'anime' or request.args.get('type') == 'anime' %}anime-theme{% endif %}">
     <nav class="tv-nav">
         <div class="container tv-nav-inner">
             <div class="mode-switch" role="tablist" aria-label="Switch mode">
