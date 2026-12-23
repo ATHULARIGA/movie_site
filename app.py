@@ -23,12 +23,19 @@ if not secret_key:
     )
 app.config['SECRET_KEY'] = secret_key
 
+from urllib.parse import urlparse, parse_qs, urlencode, urlunparse
+
 # Use DATABASE_URL or POSTGRES_URL (Supabase/Neon on Vercel) if provided, else SQLite
 database_url = os.getenv('DATABASE_URL') or os.getenv('POSTGRES_URL') or 'sqlite:///movies.db'
 if database_url.startswith('postgres://'):
     database_url = database_url.replace('postgres://', 'postgresql+psycopg2://', 1)
 elif database_url.startswith('postgresql://'):
     database_url = database_url.replace('postgresql://', 'postgresql+psycopg2://', 1)
+if database_url.startswith('postgresql+psycopg2://'):
+    parsed = urlparse(database_url)
+    qs = parse_qs(parsed.query)
+    qs.pop('supa', None)
+    database_url = urlunparse(parsed._replace(query=urlencode(qs, doseq=True)))
 app.config['SQLALCHEMY_DATABASE_URI'] = database_url
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 
