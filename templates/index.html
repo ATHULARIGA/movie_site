@@ -208,6 +208,44 @@
         border-color: #fff;
     }
 
+    .top10-card {
+        flex: 0 0 auto;
+        display: flex;
+        align-items: flex-end;
+        scroll-snap-align: start;
+        padding-right: 10px;
+    }
+
+    .top10-rank {
+        font-size: clamp(78px, 8vw, 108px);
+        font-weight: 900;
+        line-height: 0.78;
+        letter-spacing: -0.05em;
+        background: linear-gradient(to bottom, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.08));
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+        user-select: none;
+        margin-right: -14px;
+        z-index: 0;
+        transition: transform 0.25s ease;
+    }
+
+    .top10-card:hover .top10-rank {
+        transform: translateX(-4px);
+    }
+
+    .top10-poster {
+        position: relative;
+        z-index: 1;
+        width: 162px;
+    }
+
+    .top10-poster .movie-poster-wrap {
+        aspect-ratio: 2 / 3 !important;
+        border-radius: 14px;
+    }
+
     @media (max-width: 720px) {
         .hero-carousel { min-height: 360px; }
         .hero-content { padding: 28px 22px; }
@@ -387,21 +425,24 @@
 
     {% if top_rated and not search_query and not active_genre and movies.page == 1 %}
         <div class="section-header">
-            <h2 class="section-title">Top Rated</h2>
+            <h2 class="section-title">Top 10 on CineStream TV</h2>
         </div>
         <div class="carousel-row">
-            {% for movie in top_rated %}
-                <a href="{{ url_for('movie_detail', id=movie.id) }}" class="movie-card">
-                    <div class="movie-poster-wrap">
-                        {% if movie.poster_url %}
-                            <img src="{{ movie.poster_url }}" alt="{{ movie.title }}" loading="lazy">
-                        {% else %}
-                            <div class="movie-poster-fallback">No Poster</div>
-                        {% endif %}
-                    </div>
-                    <div class="movie-card-info">
-                        <div class="movie-card-title">{{ movie.title }}</div>
-                        <div class="movie-card-meta">{{ movie.year }} · ★ {{ "%.1f"|format(movie.rating) }}</div>
+            {% for movie in top_rated[:10] %}
+                <a href="{{ url_for('movie_detail', id=movie.id) }}" class="top10-card">
+                    <span class="top10-rank">{{ loop.index }}</span>
+                    <div class="top10-poster">
+                        <div class="movie-poster-wrap">
+                            {% if movie.poster_url %}
+                                <img src="{{ movie.poster_url }}" alt="{{ movie.title }}" loading="lazy">
+                            {% else %}
+                                <div class="movie-poster-fallback">No Poster</div>
+                            {% endif %}
+                        </div>
+                        <div class="movie-card-info">
+                            <div class="movie-card-title">{{ movie.title }}</div>
+                            <div class="movie-card-meta">{{ movie.year }} · ★ {{ "%.1f"|format(movie.rating) }}</div>
+                        </div>
                     </div>
                 </a>
             {% endfor %}
