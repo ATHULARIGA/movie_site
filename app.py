@@ -199,7 +199,9 @@ def index():
         query = query.filter(Movie.title.contains(search_query))
     if active_genre:
         query = query.filter(Movie.genre.contains(active_genre))
-    if active_type in ('movie', 'tv'):
+    if active_type == 'anime':
+        query = query.filter((Movie.genre.contains('Anime')) | (Movie.genre.contains('Animation')))
+    elif active_type in ('movie', 'tv'):
         query = query.filter(Movie.media_type == active_type)
     if active_decade == '2020s':
         query = query.filter(Movie.year >= 2020)

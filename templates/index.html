@@ -306,6 +306,7 @@
             <a href="{{ url_for('index') }}" class="genre-chip {% if not active_type %}active{% endif %}" style="padding: 5px 14px; font-size: 0.8rem;">All</a>
             <a href="{{ url_for('index', type='movie', genre=active_genre, sort=sort_by) }}" class="genre-chip {% if active_type == 'movie' %}active{% endif %}" style="padding: 5px 14px; font-size: 0.8rem;">Movies</a>
             <a href="{{ url_for('index', type='tv', genre=active_genre, sort=sort_by) }}" class="genre-chip {% if active_type == 'tv' %}active{% endif %}" style="padding: 5px 14px; font-size: 0.8rem;">TV Series</a>
+            <a href="{{ url_for('index', type='anime', genre=active_genre, sort=sort_by) }}" class="genre-chip {% if active_type == 'anime' %}active{% endif %}" style="padding: 5px 14px; font-size: 0.8rem;">Anime</a>
         </div>
         <div class="filter-divider"></div>
         <div class="filter-row">
@@ -381,6 +382,8 @@
     <h2 class="section-title">
         {% if search_query %}
             Results for “{{ search_query }}”
+        {% elif active_type == 'anime' %}
+            Anime
         {% elif active_type == 'tv' %}
             TV Series
         {% elif active_type == 'movie' %}
