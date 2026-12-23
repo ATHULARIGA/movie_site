@@ -357,7 +357,7 @@
 {% endif %}
 
 {% if genres %}
-    <section class="filter-panel">
+    <section class="filter-panel glass-panel" style="padding: 10px 14px; border-radius: 16px;">
         <div class="filter-bar-main">
             <div class="genre-rail" aria-label="Genres">
                 <a href="{{ url_for('index', mode=active_mode or None, type=active_type or None, sort=sort_by) }}" class="genre-chip {% if not active_genre and not active_decade %}active{% endif %}">All</a>

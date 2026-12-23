@@ -726,6 +726,22 @@
 
         .movie-card {
             transform-style: preserve-3d;
+            perspective: 900px;
+        }
+        .top10-poster {
+            transform-style: preserve-3d;
+            perspective: 900px;
+        }
+        .top10-card:hover .movie-poster-wrap {
+            border-color: rgba(255, 255, 255, 0.28);
+            box-shadow: 0 0 20px rgba(255, 255, 255, 0.15);
+        }
+        .top10-card:hover .movie-poster-wrap img {
+            transform: scale(1.04);
+        }
+        .top10-card:hover .movie-poster-wrap::after {
+            opacity: 1;
+            transform: translate(-50%, -50%) scale(1);
         }
         .nav-search-item {
             display: flex;
@@ -1353,8 +1369,8 @@
                 });
 
                 if (isFinePointer) {
-                    /* Soft cursor spotlight on glass panels */
-                    document.querySelectorAll('.glass-panel').forEach(panel => {
+                    /* Soft cursor spotlight on glass & home panels */
+                    document.querySelectorAll('.glass-panel, .filter-panel').forEach(panel => {
                         panel.addEventListener('mousemove', (e) => {
                             const r = panel.getBoundingClientRect();
                             panel.style.setProperty('--mx', (e.clientX - r.left) + 'px');
@@ -1393,8 +1409,8 @@
                         });
                     });
 
-                    /* Buttery 3D tilt + specular glare on movie & circle cards */
-                    document.querySelectorAll('.movie-card .movie-poster-wrap').forEach(wrap => {
+                    /* Buttery 3D tilt + specular glare on all poster cards (including Top 10) */
+                    document.querySelectorAll('.movie-poster-wrap').forEach(wrap => {
                         const glare = document.createElement('span');
                         glare.className = 'poster-glare';
                         wrap.appendChild(glare);
@@ -1409,8 +1425,9 @@
                             anime.remove(wrap);
                             anime({
                                 targets: wrap,
-                                rotateY: (px - 0.5) * 9,
-                                rotateX: -(py - 0.5) * 9,
+                                rotateY: (px - 0.5) * 10,
+                                rotateX: -(py - 0.5) * 10,
+                                scale: 1.03,
                                 duration: 150,
                                 easing: 'easeOutQuad'
                             });
@@ -1422,6 +1439,7 @@
                                 targets: wrap,
                                 rotateY: 0,
                                 rotateX: 0,
+                                scale: 1,
                                 duration: 520,
                                 easing: 'spring(1, 78, 12, 0)'
                             });
