@@ -203,6 +203,10 @@
         <a href="{{ url_for('index', genre='Thriller') }}" class="genre-chip" style="padding: 5px 12px; font-size: 0.78rem;">⚡ Edge of Your Seat</a>
         <a href="{{ url_for('index', genre='Animation') }}" class="genre-chip" style="padding: 5px 12px; font-size: 0.78rem;">✨ Feel-Good</a>
         <a href="{{ url_for('index', genre='Adventure') }}" class="genre-chip" style="padding: 5px 12px; font-size: 0.78rem;">🌍 Epic</a>
+        <span style="color: var(--text-tertiary); font-size: 0.78rem; padding: 6px 4px 6px 12px; font-weight: 600;">DECADE:</span>
+        {% for d in ['2020s', '2010s', '2000s', '1990s'] %}
+            <a href="{{ url_for('index', decade=d) }}" class="genre-chip {% if active_decade == d %}active{% endif %}" style="padding: 5px 12px; font-size: 0.78rem;">{{ d }}</a>
+        {% endfor %}
     </div>
 {% endif %}
 

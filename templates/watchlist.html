@@ -3,9 +3,14 @@
 {% block title %}My List — CineStream TV{% endblock %}
 
 {% block content %}
-<div class="section-header" style="margin-top: 8px;">
-    <h1 class="section-title" style="font-size: 2rem;">My List</h1>
-    <span class="section-subtitle">{{ movies|length }} saved title{% if movies|length != 1 %}s{% endif %}</span>
+<div class="section-header" style="margin-top: 8px; flex-wrap: wrap; gap: 12px;">
+    <h1 class="section-title" style="font-size: 2rem;">{% if list_owner %}{{ list_owner }}'s List{% else %}My List{% endif %}</h1>
+    <div style="display: flex; align-items: center; gap: 12px;">
+        <span class="section-subtitle">{{ movies|length }} saved title{% if movies|length != 1 %}s{% endif %}</span>
+        {% if current_user.is_authenticated and not list_owner %}
+            <button type="button" class="btn btn-glass btn-sm" onclick="navigator.clipboard.writeText(location.origin + '{{ url_for('shared_watchlist', username=current_user.username) }}').then(() => { this.textContent = '✓ Share Link Copied'; setTimeout(() => this.textContent = 'Share List', 1800); })">Share List</button>
+        {% endif %}
+    </div>
 </div>
 
 {% if movies %}

@@ -209,7 +209,11 @@
                 <div id="theater-overlay" onclick="toggleTheaterMode()" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.94); z-index:900;"></div>
             {% endif %}
 
-            <div class="player-shell" id="player-shell">
+            <div style="position: relative; margin-top: 24px;">
+                {% if movie.poster_url %}
+                    <img src="{{ movie.poster_url }}" alt="" aria-hidden="true" style="position:absolute; inset:-18px; width:calc(100% + 36px); height:calc(100% + 36px); object-fit:cover; filter:blur(48px) saturate(180%) opacity(0.38); border-radius:28px; pointer-events:none; z-index:0;">
+                {% endif %}
+                <div class="player-shell" id="player-shell" style="position: relative; z-index: 1; margin-top: 0;">
                 {% if movie.tmdb_id %}
                     {% if movie.media_type == 'tv' %}
                         <iframe id="stream-player" src="https://vidsrc.to/embed/tv/{{ movie.tmdb_id }}/{{ season }}/{{ episode }}" allowfullscreen></iframe>
@@ -222,6 +226,7 @@
                         <p>This title was added manually and doesn't have streaming data yet.</p>
                     </div>
                 {% endif %}
+                </div>
             </div>
             {% if movie.tmdb_id %}
             <script>

@@ -178,6 +178,7 @@ def index():
     page = request.args.get('page', 1, type=int)
     search_query = request.args.get('search', '').strip()
     active_genre = request.args.get('genre', '').strip()
+    active_decade = request.args.get('decade', '').strip()
     sort_by = request.args.get('sort', 'newest').strip()
 
     all_movies = Movie.query.order_by(Movie.year.desc(), Movie.id.desc()).all()
@@ -197,6 +198,14 @@ def index():
         query = query.filter(Movie.title.contains(search_query))
     if active_genre:
         query = query.filter(Movie.genre.contains(active_genre))
+    if active_decade == '2020s':
+        query = query.filter(Movie.year >= 2020)
+    elif active_decade == '2010s':
+        query = query.filter(Movie.year >= 2010, Movie.year < 2020)
+    elif active_decade == '2000s':
+        query = query.filter(Movie.year >= 2000, Movie.year < 2010)
+    elif active_decade == '1990s':
+        query = query.filter(Movie.year >= 1990, Movie.year < 2000)
 
     if sort_by == 'rating':
         query = query.order_by(Movie.rating.desc(), Movie.year.desc())
@@ -256,6 +265,7 @@ def index():
         search_form=search_form,
         search_query=search_query,
         active_genre=active_genre,
+        active_decade=active_decade,
         sort_by=sort_by,
         genres=genres,
         featured_movies=featured_movies,
@@ -466,6 +476,37 @@ def profile():
         top_genre=top_genre,
         explored_genres=len(genre_counts),
     )
+
+
+@app.route('/list/<username>')
+def shared_watchlist(username):
+    owner = User.query.filter_by(username=username).first_or_404()
+    items = (
+        Watchlist.query.filter_by(user_id=owner.id)
+        .order_by(Watchlist.created_at.desc())
+        .all()
+    )
+    movies = [item.movie for item in items if item.movie]
+    return render_template('watchlist.html', movies=movies, list_owner=owner.username)
+
+
+@app.route('/manifest.json')
+def manifest():
+    return jsonify({
+        'name': 'CineStream TV',
+        'short_name': 'CineStream',
+        'start_url': '/',
+        'display': 'standalone',
+        'background_color': '#000000',
+        'theme_color': '#000000',
+        'icons': [
+            {
+                'src': "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect width='192' height='192' rx='40' fill='%23000'/><text x='50%25' y='56%25' text-anchor='middle' fill='%23fff' font-family='system-ui,sans-serif' font-weight='800' font-size='84'>tv</text></svg>",
+                'sizes': '192x192',
+                'type': 'image/svg+xml',
+            }
+        ],
+    })
 
 
 @app.route('/favicon.ico')

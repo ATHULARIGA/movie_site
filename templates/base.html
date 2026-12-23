@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="theme-color" content="#000000">
+    <link rel="manifest" href="/manifest.json">
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%23000'/><text x='50%25' y='56%25' text-anchor='middle' fill='%23fff' font-family='system-ui,sans-serif' font-weight='800' font-size='28'>tv</text></svg>">
     <title>{% block title %}CineStream TV{% endblock %}</title>
     <style>
@@ -596,6 +598,30 @@
             });
             document.addEventListener('click', (e) => {
                 if (!e.target.closest('.nav-search-wrap')) dropdown.classList.remove('open');
+            });
+            document.addEventListener('keydown', (e) => {
+                const tag = (e.target.tagName || '').toLowerCase();
+                if (tag === 'input' || tag === 'textarea' || tag === 'select') {
+                    if (e.key === 'Escape') {
+                        dropdown.classList.remove('open');
+                        e.target.blur();
+                    }
+                    return;
+                }
+                if (e.key === '/') {
+                    e.preventDefault();
+                    input.focus();
+                } else if (e.key === 'r' || e.key === 'R') {
+                    window.location.href = '/surprise';
+                } else if (e.key === 'l' || e.key === 'L') {
+                    if (typeof toggleTheaterMode === 'function') toggleTheaterMode();
+                } else if (e.key === 'Escape') {
+                    dropdown.classList.remove('open');
+                    const overlay = document.getElementById('theater-overlay');
+                    if (overlay && overlay.style.display === 'block' && typeof toggleTheaterMode === 'function') {
+                        toggleTheaterMode();
+                    }
+                }
             });
         })();
     </script>
