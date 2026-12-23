@@ -250,8 +250,11 @@ def index():
 
     movies = query.paginate(page=page, per_page=12, error_out=False)
 
-    # Featured hero carousel (top 5 recent movies)
-    featured_movies = all_movies[:5]
+    # Featured hero carousel (top 5 recent in current mode)
+    if active_mode == 'anime' or active_type == 'anime':
+        featured_movies = [m for m in all_movies if m.media_type == 'anime' or 'Anime' in (m.genre or '')][:5]
+    else:
+        featured_movies = [m for m in all_movies if m.media_type != 'anime' and 'Anime' not in (m.genre or '')][:5]
 
     # Horizontal carousels for home view (when not filtering/searching)
     genre_rows = {}
