@@ -503,12 +503,12 @@
             color: var(--text-secondary);
         }
 
-        /* Horizontal Carousel Row */
+        /* Horizontal Carousel Row — Apple TV+ 16:9 Rails */
         .carousel-row {
             display: flex;
-            gap: 18px;
+            gap: 22px;
             overflow-x: auto;
-            padding-bottom: 12px;
+            padding-bottom: 14px;
             scroll-snap-type: x mandatory;
             scrollbar-width: thin;
             scrollbar-color: rgba(255,255,255,0.2) transparent;
@@ -519,8 +519,12 @@
             border-radius: 999px;
         }
         .carousel-row .movie-card {
-            flex: 0 0 185px;
+            flex: 0 0 280px;
             scroll-snap-align: start;
+        }
+        .carousel-row .movie-poster-wrap {
+            aspect-ratio: 16 / 9;
+            border-radius: 14px;
         }
 
         @media (max-width: 720px) {
