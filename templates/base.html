@@ -36,8 +36,31 @@
             font-family: var(--font-sans);
             line-height: 1.5;
             -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            text-rendering: optimizeLegibility;
+            scroll-behavior: smooth;
             min-height: 100vh;
         }
+
+        ::selection {
+            background: rgba(10, 132, 255, 0.35);
+            color: #fff;
+        }
+
+        @keyframes tvFadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        main .container {
+            animation: tvFadeIn 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+
+        /* Subtle Apple scrollbar */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.14); border-radius: 999px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.24); }
 
         a { color: inherit; text-decoration: none; }
 
