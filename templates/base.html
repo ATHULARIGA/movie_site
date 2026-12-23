@@ -940,52 +940,71 @@
             color: #F5F5F7;
         }
 
-        /* Japanese Anime Mode Theme */
+        /* Japanese Anime Mode — KAGE Night Shrine Editorial Theme */
         body.anime-theme {
-            --bg-primary: #0b0910;
-            --bg-elevated: #17131e;
-            --bg-surface: rgba(23, 19, 30, 0.78);
-            --border-subtle: rgba(255, 117, 143, 0.18);
-            --accent-white: #ff4d6d;
-            --accent-blue: #ff758f;
-            background: radial-gradient(ellipse at top, rgba(255, 77, 109, 0.12) 0%, rgba(11, 9, 16, 1) 55%), #0b0910;
+            --bg-primary: #060509;
+            --bg-elevated: #120f17;
+            --bg-surface: rgba(18, 15, 23, 0.8);
+            --border-subtle: rgba(245, 242, 237, 0.14);
+            --text-primary: #f5f2ed;
+            --text-secondary: #a89ea2;
+            --text-tertiary: #756b70;
+            --accent-white: #e63946;
+            --accent-blue: #ff6b81;
+            --accent-gold: #f4c97a;
+            background:
+                radial-gradient(ellipse 90% 55% at 72% -5%, rgba(230, 57, 70, 0.16) 0%, transparent 60%),
+                radial-gradient(ellipse 60% 45% at 10% 35%, rgba(244, 201, 122, 0.05) 0%, transparent 60%),
+                #060509;
             font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif;
         }
         body.anime-theme .btn:not(.btn-glass) {
-            background: linear-gradient(135deg, #ff4d6d, #ff758f);
+            background: linear-gradient(135deg, #e63946, #ff5d73);
             color: #ffffff;
         }
         body.anime-theme .mode-switch a.active,
         body.anime-theme .genre-chip.active {
-            background: #ff4d6d;
-            border-color: #ff4d6d;
+            background: #e63946;
+            border-color: #e63946;
             color: #ffffff;
         }
         body.anime-theme .movie-card:hover .movie-poster-wrap {
-            border-color: rgba(255, 117, 143, 0.7);
-            box-shadow: 0 0 36px rgba(255, 77, 109, 0.45);
+            border-color: rgba(230, 57, 70, 0.72);
+            box-shadow: 0 0 34px rgba(230, 57, 70, 0.42);
         }
         body.anime-theme .tv-nav {
-            background: rgba(16, 12, 22, 0.72);
-            border-bottom-color: rgba(255, 117, 143, 0.16);
+            background: rgba(8, 6, 12, 0.74);
+            border-bottom-color: rgba(245, 242, 237, 0.1);
         }
         body.anime-theme .tv-nav.scrolled {
-            background: rgba(16, 12, 22, 0.9);
-            border-bottom-color: rgba(255, 117, 143, 0.28);
+            background: rgba(8, 6, 12, 0.92);
+            border-bottom-color: rgba(230, 57, 70, 0.28);
+        }
+        body.anime-theme .tv-nav-links a {
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            font-size: 0.74rem;
+            font-weight: 600;
         }
         body.anime-theme .mode-switch.thumb-ready a.active {
             background: transparent;
             color: #ffffff;
         }
         body.anime-theme .filter-panel {
-            background: rgba(23, 19, 30, 0.76);
-            border-color: rgba(255, 117, 143, 0.18);
+            background: rgba(16, 13, 21, 0.78);
+            border-color: rgba(245, 242, 237, 0.12);
         }
         body.anime-theme .hero-carousel {
-            border-color: rgba(255, 117, 143, 0.22);
+            border-color: rgba(245, 242, 237, 0.14);
         }
         body.anime-theme .hero-dot.active .hero-dot-fill {
-            background: #ff4d6d;
+            background: #e63946;
+        }
+        body.anime-theme .top10-rank {
+            background: linear-gradient(to bottom, rgba(244, 201, 122, 0.72), rgba(230, 57, 70, 0.18));
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
         }
 
         @media (max-width: 720px) {

@@ -236,13 +236,20 @@ def index():
     sort_by = request.args.get('sort', 'newest').strip()
 
     all_movies = Movie.query.order_by(Movie.year.desc(), Movie.id.desc()).all()
+    is_anime_mode = (active_mode == 'anime' or active_type == 'anime')
+
+    # Scope pool to active mode so genres, hero, and carousels never bleed across modes
+    if is_anime_mode:
+        mode_movies = [m for m in all_movies if m.media_type == 'anime' or 'Anime' in (m.genre or '')]
+    else:
+        mode_movies = [m for m in all_movies if m.media_type != 'anime' and 'Anime' not in (m.genre or '')]
 
     # Collect unique genres for filter chips
     genre_set = set()
-    for m in all_movies:
+    for m in mode_movies:
         for g in (m.genre or '').split(','):
             g_clean = g.strip()
-            if g_clean:
+            if g_clean and (not is_anime_mode or g_clean.lower() not in ('anime', 'movie')):
                 genre_set.add(g_clean)
     genres = sorted(genre_set)
 
@@ -280,17 +287,25 @@ def index():
     movies = query.paginate(page=page, per_page=12, error_out=False)
 
     # Featured hero carousel (top 5 recent in current mode)
-    if active_mode == 'anime' or active_type == 'anime':
-        featured_movies = [m for m in all_movies if m.media_type == 'anime' or 'Anime' in (m.genre or '')][:5]
-    else:
-        featured_movies = [m for m in all_movies if m.media_type != 'anime' and 'Anime' not in (m.genre or '')][:5]
+    featured_movies = mode_movies[:5]
+
+    # Stats for Anime editorial chapter band
+    anime_series_cnt = sum(1 for m in mode_movies if m.media_type == 'anime' or (m.media_type == 'tv'))
+    anime_movies_cnt = sum(1 for m in mode_movies if m.media_type == 'movie' or 'Movie' in (m.genre or ''))
+    rated_vals = [m.rating for m in mode_movies if (m.rating or 0) > 0]
+    anime_stats = {
+        'total': len(mode_movies),
+        'series': anime_series_cnt,
+        'movies': anime_movies_cnt,
+        'avg_rating': round(sum(rated_vals) / len(rated_vals), 1) if rated_vals else 0.0,
+    }
 
     # Horizontal carousels for home view (when not filtering/searching)
     genre_rows = {}
-    top_rated = sorted(all_movies, key=lambda m: m.rating or 0, reverse=True)[:10]
+    top_rated = sorted(mode_movies, key=lambda m: m.rating or 0, reverse=True)[:10]
     if not search_query and not active_genre and page == 1:
         for g in genres:
-            items = [m for m in all_movies if g.lower() in (m.genre or '').lower()]
+            items = [m for m in mode_movies if g.lower() in (m.genre or '').lower()]
             if items:
                 genre_rows[g] = items
 
@@ -333,6 +348,8 @@ def index():
         active_decade=active_decade,
         active_type=active_type,
         active_mode=active_mode,
+        is_anime_mode=is_anime_mode,
+        anime_stats=anime_stats,
         sort_by=sort_by,
         genres=genres,
         featured_movies=featured_movies,
