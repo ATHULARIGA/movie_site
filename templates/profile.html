@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+
+{% block title %}Profile — CineStream TV{% endblock %}
+
+{% block content %}
+<div class="section-header" style="margin-top: 8px;">
+    <h1 class="section-title" style="font-size: 2rem;">{{ current_user.username }}</h1>
+    <span class="section-subtitle">{{ current_user.email }}</span>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; margin-bottom: 28px;">
+    <div class="glass-panel" style="padding: 22px;">
+        <div style="color: var(--text-secondary); font-size: 0.85rem;">My List</div>
+        <div style="font-size: 2rem; font-weight: 700; margin-top: 4px;">{{ watchlist_count }}</div>
+    </div>
+    <div class="glass-panel" style="padding: 22px;">
+        <div style="color: var(--text-secondary); font-size: 0.85rem;">Reviews</div>
+        <div style="font-size: 2rem; font-weight: 700; margin-top: 4px;">{{ review_count }}</div>
+    </div>
+    <div class="glass-panel" style="padding: 22px;">
+        <div style="color: var(--text-secondary); font-size: 0.85rem;">Recently Viewed</div>
+        <div style="font-size: 2rem; font-weight: 700; margin-top: 4px;">{{ history_movies|length }}</div>
+    </div>
+</div>
+
+<div class="glass-panel" style="max-width: 480px; margin-bottom: 32px;">
+    <h2 style="font-size: 1.2rem; margin-bottom: 16px;">Change Password</h2>
+    <form method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="form-group">
+            <label>Current Password</label>
+            <input type="password" name="current_password" required>
+        </div>
+        <div class="form-group">
+            <label>New Password</label>
+            <input type="password" name="new_password" minlength="6" required>
+        </div>
+        <button type="submit" class="btn btn-sm">Update Password</button>
+    </form>
+</div>
+
+{% if history_movies %}
+    <div class="section-header">
+        <h2 class="section-title">Watch History</h2>
+    </div>
+    <div class="carousel-row">
+        {% for movie in history_movies %}
+            <a href="{{ url_for('movie_detail', id=movie.id) }}" class="movie-card">
+                <div class="movie-poster-wrap">
+                    {% if movie.poster_url %}
+                        <img src="{{ movie.poster_url }}" alt="{{ movie.title }}" loading="lazy">
+                    {% else %}
+                        <div class="movie-poster-fallback">No Poster</div>
+                    {% endif %}
+                </div>
+                <div class="movie-card-info">
+                    <div class="movie-card-title">{{ movie.title }}</div>
+                    <div class="movie-card-meta">{{ movie.year }}</div>
+                </div>
+            </a>
+        {% endfor %}
+    </div>
+{% endif %}
+{% endblock %}

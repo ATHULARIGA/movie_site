@@ -342,6 +342,68 @@ def add_review(id):
     return redirect(url_for('movie_detail', id=id))
 
 
+@app.route('/admin/delete_review/<int:id>', methods=['POST'])
+@login_required
+def delete_review(id):
+    if not current_user.is_admin:
+        flash('Access denied')
+        return redirect(url_for('index'))
+    review = Review.query.get_or_404(id)
+    movie_id = review.movie_id
+    db.session.delete(review)
+    db.session.commit()
+    flash('Review deleted.')
+    return redirect(url_for('movie_detail', id=movie_id))
+
+
+@app.route('/profile', methods=['GET', 'POST'])
+@login_required
+def profile():
+    if request.method == 'POST':
+        current_pw = request.form.get('current_password', '')
+        new_pw = request.form.get('new_password', '')
+        if not current_user.check_password(current_pw):
+            flash('Current password is incorrect.')
+        elif len(new_pw) < 6:
+            flash('New password must be at least 6 characters.')
+        else:
+            current_user.set_password(new_pw)
+            db.session.commit()
+            flash('Password updated successfully.')
+        return redirect(url_for('profile'))
+
+    watchlist_count = Watchlist.query.filter_by(user_id=current_user.id).count()
+    review_count = Review.query.filter_by(user_id=current_user.id).count()
+    history_items = (
+        WatchHistory.query.filter_by(user_id=current_user.id)
+        .order_by(WatchHistory.watched_at.desc())
+        .limit(8)
+        .all()
+    )
+    return render_template(
+        'profile.html',
+        watchlist_count=watchlist_count,
+        review_count=review_count,
+        history_movies=[h.movie for h in history_items if h.movie],
+    )
+
+
+@app.route('/favicon.ico')
+def favicon():
+    return '', 204
+
+
+@app.errorhandler(404)
+def page_not_found(e):
+    return render_template('error.html', code=404, message='The page you are looking for could not be found.'), 404
+
+
+@app.errorhandler(500)
+def internal_error(e):
+    db.session.rollback()
+    return render_template('error.html', code=500, message='Something went wrong on our side. Please try again.'), 500
+
+
 @app.route('/login', methods=['GET', 'POST'])
 def login():
     form = LoginForm()
@@ -414,6 +476,55 @@ def add_movie():
         return redirect(url_for('admin'))
 
     return render_template('admin/add_movie.html', form=form)
+
+
+@app.route('/admin/edit_movie/<int:id>', methods=['GET', 'POST'])
+@login_required
+def edit_movie(id):
+    if not current_user.is_admin:
+        flash('Access denied')
+        return redirect(url_for('index'))
+
+    movie = Movie.query.get_or_404(id)
+    form = MovieForm(obj=movie)
+    if form.validate_on_submit():
+        movie.title = form.title.data
+        movie.year = form.year.data
+        movie.genre = form.genre.data
+        movie.description = form.description.data
+        movie.poster_url = form.poster_url.data
+        movie.media_type = form.media_type.data or 'movie'
+        tmdb_raw = request.form.get('tmdb_id', '').strip()
+        if tmdb_raw.isdigit():
+            movie.tmdb_id = int(tmdb_raw)
+        rating_raw = request.form.get('rating', '').strip()
+        try:
+            if rating_raw:
+                movie.rating = float(rating_raw)
+        except ValueError:
+            pass
+        db.session.commit()
+        flash('Title updated successfully.')
+        return redirect(url_for('admin'))
+
+    return render_template('admin/edit_movie.html', form=form, movie=movie)
+
+
+@app.route('/admin/delete_movie/<int:id>', methods=['POST'])
+@login_required
+def delete_movie(id):
+    if not current_user.is_admin:
+        flash('Access denied')
+        return redirect(url_for('index'))
+
+    movie = Movie.query.get_or_404(id)
+    Watchlist.query.filter_by(movie_id=id).delete()
+    WatchHistory.query.filter_by(movie_id=id).delete()
+    Review.query.filter_by(movie_id=id).delete()
+    db.session.delete(movie)
+    db.session.commit()
+    flash('Title deleted.')
+    return redirect(url_for('admin'))
 
 
 @app.route('/admin/fetch_tmdb', methods=['POST'])

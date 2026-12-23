@@ -72,21 +72,28 @@
 {% if movies %}
     <div class="movies-grid">
         {% for movie in movies %}
-            <a href="{{ url_for('movie_detail', id=movie.id) }}" class="movie-card">
-                <div class="movie-poster-wrap">
+            <div class="movie-card">
+                <a href="{{ url_for('movie_detail', id=movie.id) }}" class="movie-poster-wrap">
                     {% if movie.poster_url %}
                         <img src="{{ movie.poster_url }}" alt="{{ movie.title }}" loading="lazy">
                     {% else %}
                         <div class="movie-poster-fallback">No Poster</div>
                     {% endif %}
-                </div>
+                </a>
                 <div class="movie-card-info">
                     <div class="movie-card-title">{{ movie.title }}</div>
                     <div class="movie-card-meta">
                         {{ movie.year }} · {{ movie.genre }}{% if movie.rating > 0 %} · ★ {{ "%.1f"|format(movie.rating) }}{% endif %}
                     </div>
+                    <div style="display: flex; gap: 6px; margin-top: 8px;">
+                        <a href="{{ url_for('edit_movie', id=movie.id) }}" class="btn btn-glass btn-sm" style="padding: 5px 10px; font-size: 0.76rem;">Edit</a>
+                        <form method="POST" action="{{ url_for('delete_movie', id=movie.id) }}" onsubmit="return confirm('Delete {{ movie.title }}?');">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-sm" style="padding: 5px 10px; font-size: 0.76rem; background: rgba(255,69,58,0.2); color: #ff9f99; border: 1px solid rgba(255,69,58,0.35);">Delete</button>
+                        </form>
+                    </div>
                 </div>
-            </a>
+            </div>
         {% endfor %}
     </div>
 {% else %}

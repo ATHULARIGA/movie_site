@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%23000'/><text x='50%25' y='56%25' text-anchor='middle' fill='%23fff' font-family='system-ui,sans-serif' font-weight='800' font-size='28'>tv</text></svg>">
     <title>{% block title %}CineStream TV{% endblock %}</title>
     <style>
         :root {
@@ -504,8 +505,9 @@
                 <li><a href="{{ url_for('search') }}" class="{% if request.endpoint == 'search' %}active{% endif %}">Search</a></li>
                 {% if current_user.is_authenticated %}
                     <li><a href="{{ url_for('watchlist') }}" class="{% if request.endpoint == 'watchlist' %}active{% endif %}">My List</a></li>
+                    <li><a href="{{ url_for('profile') }}" class="{% if request.endpoint == 'profile' %}active{% endif %}">Profile</a></li>
                     {% if current_user.is_admin %}
-                        <li><a href="{{ url_for('admin') }}" class="{% if request.endpoint in ['admin', 'add_movie'] %}active{% endif %}">Admin</a></li>
+                        <li><a href="{{ url_for('admin') }}" class="{% if request.endpoint in ['admin', 'add_movie', 'edit_movie'] %}active{% endif %}">Admin</a></li>
                     {% endif %}
                     <li><a href="{{ url_for('logout') }}">Sign Out</a></li>
                 {% else %}
