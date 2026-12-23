@@ -23,8 +23,8 @@ if not secret_key:
     )
 app.config['SECRET_KEY'] = secret_key
 
-# Use DATABASE_URL (Postgres on Vercel/Neon/Supabase) if provided, else SQLite
-database_url = os.getenv('DATABASE_URL', 'sqlite:///movies.db')
+# Use DATABASE_URL or POSTGRES_URL (Supabase/Neon on Vercel) if provided, else SQLite
+database_url = os.getenv('DATABASE_URL') or os.getenv('POSTGRES_URL') or 'sqlite:///movies.db'
 if database_url.startswith('postgres://'):
     database_url = database_url.replace('postgres://', 'postgresql://', 1)
 app.config['SQLALCHEMY_DATABASE_URI'] = database_url
