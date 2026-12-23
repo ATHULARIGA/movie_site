@@ -162,7 +162,7 @@ class MovieForm(FlaskForm):
     genre = StringField('Genre', validators=[DataRequired()])
     description = TextAreaField('Description', validators=[DataRequired()])
     poster_url = StringField('Poster URL')
-    media_type = SelectField('Type', choices=[('movie', 'Movie'), ('tv', 'TV Show')], default='movie')
+    media_type = SelectField('Type', choices=[('movie', 'Movie'), ('tv', 'TV Show'), ('anime', 'Anime')], default='movie')
     submit = SubmitField('Add Movie')
 
 
@@ -200,7 +200,7 @@ def index():
     if active_genre:
         query = query.filter(Movie.genre.contains(active_genre))
     if active_type == 'anime':
-        query = query.filter((Movie.genre.contains('Anime')) | (Movie.genre.contains('Animation')))
+        query = query.filter((Movie.media_type == 'anime') | (Movie.genre.contains('Anime')))
     elif active_type in ('movie', 'tv'):
         query = query.filter(Movie.media_type == active_type)
     if active_decade == '2020s':
