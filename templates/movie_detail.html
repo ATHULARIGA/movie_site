@@ -70,6 +70,30 @@
         max-width: 720px;
     }
 
+    .detail-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-top: 20px;
+    }
+
+    .tv-picker {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        margin-top: 18px;
+        flex-wrap: wrap;
+    }
+
+    .tv-picker input {
+        width: 80px;
+        padding: 8px 12px;
+        border-radius: var(--radius-sm);
+        border: 1px solid var(--border-subtle);
+        background: rgba(255, 255, 255, 0.08);
+        color: var(--text-primary);
+    }
+
     .player-shell {
         border-radius: 20px;
         overflow: hidden;
@@ -98,6 +122,14 @@
         margin-bottom: 10px;
     }
 
+    .review-card {
+        padding: 16px;
+        border-radius: 14px;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        margin-top: 12px;
+    }
+
     @media (max-width: 820px) {
         .detail-hero { padding: 24px; }
         .detail-grid { grid-template-columns: 1fr; gap: 24px; }
@@ -123,38 +155,125 @@
             {% else %}
                 <div class="detail-poster-fallback">No Poster Available</div>
             {% endif %}
+            <div class="detail-actions">
+                {% if current_user.is_authenticated %}
+                    <form method="POST" action="{{ url_for('toggle_watchlist', id=movie.id) }}" style="width: 100%;">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn {% if is_watchlisted %}btn-glass{% endif %}" style="width: 100%;">
+                            {% if is_watchlisted %}✓ In My List{% else %}+ Add to My List{% endif %}
+                        </button>
+                    </form>
+                {% else %}
+                    <a href="{{ url_for('login') }}" class="btn btn-glass" style="width: 100%;">+ Sign In for My List</a>
+                {% endif %}
+            </div>
         </div>
         <div>
             <h1 class="detail-title">{{ movie.title }}</h1>
             <div class="meta-pills">
                 <span class="meta-pill">{{ movie.year }}</span>
                 <span class="meta-pill">{{ movie.genre }}</span>
+                {% if movie.media_type == 'tv' %}
+                    <span class="meta-pill">TV Series</span>
+                {% endif %}
                 {% if movie.rating > 0 %}
                     <span class="meta-pill">★ {{ "%.1f"|format(movie.rating) }} / 10</span>
+                {% endif %}
+                {% if avg_rating > 0 %}
+                    <span class="meta-pill">Users: ★ {{ avg_rating }} / 5</span>
                 {% endif %}
             </div>
             <p class="detail-desc">{{ movie.description }}</p>
 
+            {% if movie.media_type == 'tv' and movie.tmdb_id %}
+                <form method="GET" class="tv-picker">
+                    <label style="color: var(--text-secondary); font-size: 0.88rem;">Season</label>
+                    <input type="number" name="season" min="1" value="{{ season }}">
+                    <label style="color: var(--text-secondary); font-size: 0.88rem;">Episode</label>
+                    <input type="number" name="episode" min="1" value="{{ episode }}">
+                    <button type="submit" class="btn btn-sm">Load Episode</button>
+                </form>
+            {% endif %}
+
             <div class="player-shell">
                 {% if movie.tmdb_id %}
-                    <iframe
-                        src="https://vidsrc.to/embed/movie/{{ movie.tmdb_id }}"
-                        allowfullscreen>
-                    </iframe>
+                    {% if movie.media_type == 'tv' %}
+                        <iframe src="https://vidsrc.to/embed/tv/{{ movie.tmdb_id }}/{{ season }}/{{ episode }}" allowfullscreen></iframe>
+                    {% else %}
+                        <iframe src="https://vidsrc.to/embed/movie/{{ movie.tmdb_id }}" allowfullscreen></iframe>
+                    {% endif %}
                 {% else %}
                     <div class="player-unavailable">
                         <h4>Streaming Not Available</h4>
-                        <p>This movie was added manually and doesn't have streaming data yet.</p>
-                        <p style="margin-top: 6px;">Only movies imported from TMDB can be streamed.</p>
-                        {% if current_user.is_authenticated and current_user.is_admin %}
-                            <p style="margin-top: 14px;">
-                                <a href="{{ url_for('admin') }}" class="btn btn-sm">Open Admin Panel</a>
-                            </p>
-                        {% endif %}
+                        <p>This title was added manually and doesn't have streaming data yet.</p>
                     </div>
                 {% endif %}
             </div>
         </div>
     </div>
+</section>
+
+{% if related_movies %}
+    <div class="section-header">
+        <h2 class="section-title">More Like This</h2>
+    </div>
+    <div class="carousel-row">
+        {% for item in related_movies %}
+            <a href="{{ url_for('movie_detail', id=item.id) }}" class="movie-card">
+                <div class="movie-poster-wrap">
+                    {% if item.poster_url %}
+                        <img src="{{ item.poster_url }}" alt="{{ item.title }}" loading="lazy">
+                    {% else %}
+                        <div class="movie-poster-fallback">No Poster</div>
+                    {% endif %}
+                </div>
+                <div class="movie-card-info">
+                    <div class="movie-card-title">{{ item.title }}</div>
+                    <div class="movie-card-meta">{{ item.year }}{% if item.rating > 0 %} · ★ {{ "%.1f"|format(item.rating) }}{% endif %}</div>
+                </div>
+            </a>
+        {% endfor %}
+    </div>
+{% endif %}
+
+<section class="glass-panel" style="margin-top: 32px;">
+    <h2 class="section-title" style="margin-bottom: 16px;">Ratings & Reviews</h2>
+    {% if current_user.is_authenticated %}
+        <form method="POST" action="{{ url_for('add_review', id=movie.id) }}" style="margin-bottom: 20px;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div style="display: flex; gap: 12px; align-items: center; margin-bottom: 12px; flex-wrap: wrap;">
+                <label style="color: var(--text-secondary); font-size: 0.9rem;">Your Rating:</label>
+                <select name="rating" style="padding: 8px 14px; border-radius: 10px; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.08); color: var(--text-primary);">
+                    {% for s in [5, 4, 3, 2, 1] %}
+                        <option value="{{ s }}" {% if user_review and user_review.rating == s %}selected{% endif %}>{{ '★' * s }} ({{ s }}/5)</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <textarea name="comment" rows="3" placeholder="Share your thoughts...">{{ user_review.comment if user_review else '' }}</textarea>
+            </div>
+            <button type="submit" class="btn btn-sm">{% if user_review %}Update Review{% else %}Post Review{% endif %}</button>
+        </form>
+    {% else %}
+        <p style="color: var(--text-secondary); margin-bottom: 16px;">
+            <a href="{{ url_for('login') }}" style="color: var(--accent-blue);">Sign in</a> to leave a rating or review.
+        </p>
+    {% endif %}
+
+    {% if reviews %}
+        {% for r in reviews %}
+            <div class="review-card">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                    <strong>{{ r.user.username }}</strong>
+                    <span style="color: #ffd60a; font-size: 0.9rem;">{{ '★' * r.rating }}{{ '☆' * (5 - r.rating) }}</span>
+                </div>
+                {% if r.comment %}
+                    <p style="color: var(--text-secondary); font-size: 0.92rem;">{{ r.comment }}</p>
+                {% endif %}
+            </div>
+        {% endfor %}
+    {% else %}
+        <p style="color: var(--text-tertiary); font-size: 0.9rem;">No reviews yet. Be the first to review!</p>
+    {% endif %}
 </section>
 {% endblock %}

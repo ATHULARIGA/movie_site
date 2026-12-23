@@ -27,6 +27,10 @@
             {{ form.poster_url.label(class="form-label") }}
             {{ form.poster_url(class="form-control", placeholder="https://...") }}
         </div>
+        <div class="form-group">
+            {{ form.media_type.label(class="form-label") }}
+            {{ form.media_type(class="form-control") }}
+        </div>
         <div style="display: flex; gap: 12px; margin-top: 24px;">
             {{ form.submit(class="btn") }}
             <a href="{{ url_for('admin') }}" class="btn btn-glass">Cancel</a>

@@ -393,11 +393,97 @@
             text-align: center;
         }
 
+        /* Live Search in Nav */
+        .nav-search-wrap {
+            position: relative;
+            width: 220px;
+        }
+        .nav-search-input {
+            width: 100%;
+            padding: 7px 14px;
+            border-radius: var(--radius-pill);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            background: rgba(255, 255, 255, 0.08);
+            color: var(--text-primary);
+            font-family: var(--font-sans);
+            font-size: 0.85rem;
+            outline: none;
+            transition: background 0.2s ease, border-color 0.2s ease;
+        }
+        .nav-search-input:focus {
+            background: rgba(255, 255, 255, 0.14);
+            border-color: rgba(255, 255, 255, 0.35);
+        }
+        .nav-search-dropdown {
+            position: absolute;
+            top: calc(100% + 8px);
+            right: 0;
+            width: 300px;
+            background: rgba(20, 20, 22, 0.96);
+            backdrop-filter: blur(28px);
+            -webkit-backdrop-filter: blur(28px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 14px;
+            box-shadow: 0 18px 44px rgba(0, 0, 0, 0.75);
+            overflow: hidden;
+            display: none;
+            z-index: 200;
+        }
+        .nav-search-dropdown.open { display: block; }
+        .nav-search-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 14px;
+            transition: background 0.15s ease;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+        }
+        .nav-search-item:last-child { border-bottom: none; }
+        .nav-search-item:hover { background: rgba(255, 255, 255, 0.08); }
+        .nav-search-item img {
+            width: 36px;
+            height: 54px;
+            object-fit: cover;
+            border-radius: 6px;
+            background: #1c1c1e;
+        }
+        .nav-search-item-title {
+            font-size: 0.88rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+        .nav-search-item-meta {
+            font-size: 0.76rem;
+            color: var(--text-secondary);
+        }
+
+        /* Horizontal Carousel Row */
+        .carousel-row {
+            display: flex;
+            gap: 18px;
+            overflow-x: auto;
+            padding-bottom: 12px;
+            scroll-snap-type: x mandatory;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(255,255,255,0.2) transparent;
+        }
+        .carousel-row::-webkit-scrollbar { height: 6px; }
+        .carousel-row::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.18);
+            border-radius: 999px;
+        }
+        .carousel-row .movie-card {
+            flex: 0 0 185px;
+            scroll-snap-align: start;
+        }
+
         @media (max-width: 720px) {
             .container { padding: 0 18px; }
-            .tv-nav-inner { height: 56px; }
+            .tv-nav-inner { height: 56px; gap: 10px; }
+            .nav-search-wrap { display: none; }
             .tv-nav-links a { padding: 6px 10px; font-size: 0.82rem; }
             .movies-grid { grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 18px 14px; }
+            .carousel-row .movie-card { flex: 0 0 145px; }
         }
     </style>
     {% block extra_styles %}{% endblock %}
@@ -409,14 +495,19 @@
                 <span>CineStream</span>
                 <span class="tv-brand-badge">tv</span>
             </a>
+            <div class="nav-search-wrap">
+                <input type="text" id="live-search-input" class="nav-search-input" placeholder="Search titles..." autocomplete="off">
+                <div id="live-search-dropdown" class="nav-search-dropdown"></div>
+            </div>
             <ul class="tv-nav-links">
                 <li><a href="{{ url_for('index') }}" class="{% if request.endpoint == 'index' %}active{% endif %}">Home</a></li>
                 <li><a href="{{ url_for('search') }}" class="{% if request.endpoint == 'search' %}active{% endif %}">Search</a></li>
                 {% if current_user.is_authenticated %}
+                    <li><a href="{{ url_for('watchlist') }}" class="{% if request.endpoint == 'watchlist' %}active{% endif %}">My List</a></li>
                     {% if current_user.is_admin %}
                         <li><a href="{{ url_for('admin') }}" class="{% if request.endpoint in ['admin', 'add_movie'] %}active{% endif %}">Admin</a></li>
                     {% endif %}
-                    <li><a href="{{ url_for('logout') }}">Sign Out ({{ current_user.username }})</a></li>
+                    <li><a href="{{ url_for('logout') }}">Sign Out</a></li>
                 {% else %}
                     <li><a href="{{ url_for('login') }}" class="{% if request.endpoint == 'login' %}active{% endif %}">Sign In</a></li>
                     <li><a href="{{ url_for('register') }}" class="nav-pill-primary">Register</a></li>
@@ -444,5 +535,47 @@
             CineStream TV
         </div>
     </footer>
+
+    <script>
+        (function () {
+            const input = document.getElementById('live-search-input');
+            const dropdown = document.getElementById('live-search-dropdown');
+            if (!input || !dropdown) return;
+            let timer;
+            input.addEventListener('input', function () {
+                clearTimeout(timer);
+                const q = input.value.trim();
+                if (q.length < 2) {
+                    dropdown.classList.remove('open');
+                    dropdown.innerHTML = '';
+                    return;
+                }
+                timer = setTimeout(() => {
+                    fetch('/api/search?q=' + encodeURIComponent(q))
+                        .then(r => r.json())
+                        .then(items => {
+                            if (!items.length) {
+                                dropdown.innerHTML = '<div style="padding:12px 14px;color:var(--text-secondary);font-size:0.85rem;">No matches</div>';
+                            } else {
+                                dropdown.innerHTML = items.map(m => `
+                                    <a href="${m.url}" class="nav-search-item">
+                                        ${m.poster_url ? `<img src="${m.poster_url}" alt="">` : '<div style="width:36px;height:54px;border-radius:6px;background:#1c1c1e;"></div>'}
+                                        <div>
+                                            <div class="nav-search-item-title">${m.title}</div>
+                                            <div class="nav-search-item-meta">${m.year} · ${m.genre}</div>
+                                        </div>
+                                    </a>
+                                `).join('');
+                            }
+                            dropdown.classList.add('open');
+                        })
+                        .catch(() => dropdown.classList.remove('open'));
+                }, 180);
+            });
+            document.addEventListener('click', (e) => {
+                if (!e.target.closest('.nav-search-wrap')) dropdown.classList.remove('open');
+            });
+        })();
+    </script>
 </body>
 </html>

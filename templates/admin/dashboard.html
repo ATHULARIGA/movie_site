@@ -47,7 +47,11 @@
         <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 18px;">
             Create a catalog entry with custom metadata and poster URL.
         </p>
-        <a href="{{ url_for('add_movie') }}" class="btn">+ Add New Movie</a>
+        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+            <a href="{{ url_for('add_movie') }}" class="btn">+ Add New Movie</a>
+            <button onclick="syncPopular()" class="btn btn-glass" id="sync-btn">↻ Sync Popular from TMDB</button>
+        </div>
+        <div id="sync-status" style="margin-top: 10px; font-size: 0.86rem; color: var(--text-secondary);"></div>
     </div>
 
     <div class="glass-panel">
@@ -137,6 +141,30 @@ function searchTMDB() {
     .catch(error => {
         document.getElementById('tmdb-results').innerHTML = `<div class="alert alert-error" style="margin-bottom:0;">Error: ${error.message}</div>`;
     });
+}
+
+function syncPopular() {
+    const btn = document.getElementById('sync-btn');
+    const status = document.getElementById('sync-status');
+    btn.disabled = true;
+    status.textContent = 'Syncing popular movies from TMDB...';
+    fetch('/admin/sync_tmdb_popular', {
+        method: 'POST',
+        headers: { 'X-CSRFToken': getCSRFToken() }
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.error) {
+            status.innerHTML = `<span style="color:#ff9f99;">Error: ${data.error}</span>`;
+        } else {
+            status.innerHTML = `<span style="color:#82f0a0;">Added ${data.added} new movies! Reloading...</span>`;
+            setTimeout(() => location.reload(), 1200);
+        }
+    })
+    .catch(err => {
+        status.innerHTML = `<span style="color:#ff9f99;">Error: ${err.message}</span>`;
+    })
+    .finally(() => { btn.disabled = false; });
 }
 
 function addFromTMDB(tmdbId) {

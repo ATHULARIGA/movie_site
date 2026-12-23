@@ -4,17 +4,30 @@
 
 {% block extra_styles %}
 <style>
-    .hero-banner {
+    .hero-carousel {
         position: relative;
         border-radius: 24px;
         overflow: hidden;
-        min-height: 440px;
-        display: flex;
-        align-items: flex-end;
+        min-height: 450px;
         background: #111113;
         border: 1px solid rgba(255, 255, 255, 0.1);
         box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
-        margin-bottom: 28px;
+        margin-bottom: 24px;
+    }
+
+    .hero-slide {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: flex-end;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.65s ease;
+    }
+
+    .hero-slide.active {
+        opacity: 1;
+        pointer-events: auto;
     }
 
     .hero-bg {
@@ -77,77 +90,145 @@
         gap: 12px;
     }
 
-    .search-bar {
+    .hero-dots {
+        position: absolute;
+        right: 28px;
+        bottom: 24px;
+        z-index: 5;
         display: flex;
-        gap: 10px;
-        max-width: 520px;
-        margin-bottom: 8px;
+        gap: 8px;
     }
 
-    .search-bar input {
-        flex: 1;
-        padding: 12px 20px;
+    .hero-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 999px;
+        border: none;
+        background: rgba(255, 255, 255, 0.35);
+        cursor: pointer;
+        padding: 0;
+        transition: width 0.25s ease, background 0.25s ease;
+    }
+
+    .hero-dot.active {
+        width: 24px;
+        background: #fff;
+    }
+
+    .genre-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 18px;
+    }
+
+    .genre-chip {
+        padding: 7px 16px;
         border-radius: var(--radius-pill);
-        border: 1px solid var(--border-subtle);
-        background: rgba(28, 28, 30, 0.8);
-        color: var(--text-primary);
-        font-family: var(--font-sans);
-        font-size: 0.95rem;
-        outline: none;
-        transition: border-color 0.2s ease, background 0.2s ease;
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: var(--text-secondary);
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        transition: all 0.2s ease;
     }
 
-    .search-bar input:focus {
-        border-color: rgba(255, 255, 255, 0.4);
-        background: rgba(44, 44, 46, 0.9);
+    .genre-chip:hover {
+        color: var(--text-primary);
+        background: rgba(255, 255, 255, 0.16);
+    }
+
+    .genre-chip.active {
+        color: #000;
+        background: #fff;
+        border-color: #fff;
     }
 
     @media (max-width: 720px) {
-        .hero-banner { min-height: 360px; }
+        .hero-carousel { min-height: 360px; }
         .hero-content { padding: 28px 22px; }
-        .search-bar { max-width: 100%; }
+        .hero-dots { right: 18px; bottom: 16px; }
     }
 </style>
 {% endblock %}
 
 {% block content %}
-{% if movies.items and not search_query and movies.page == 1 %}
-    {% set featured = movies.items[0] %}
-    <section class="hero-banner">
-        {% if featured.poster_url %}
-            <img src="{{ featured.poster_url }}" alt="{{ featured.title }}" class="hero-bg">
-        {% endif %}
-        <div class="hero-gradient"></div>
-        <div class="hero-content">
-            <div class="hero-eyebrow">Featured on CineStream TV</div>
-            <h1 class="hero-title">{{ featured.title }}</h1>
-            <div class="meta-pills">
-                <span class="meta-pill">{{ featured.year }}</span>
-                <span class="meta-pill">{{ featured.genre }}</span>
-                {% if featured.rating > 0 %}
-                    <span class="meta-pill">★ {{ "%.1f"|format(featured.rating) }}</span>
+{% if featured_movies and not search_query and not active_genre and movies.page == 1 %}
+    <section class="hero-carousel" id="hero-carousel">
+        {% for featured in featured_movies %}
+            <div class="hero-slide {% if loop.first %}active{% endif %}">
+                {% if featured.poster_url %}
+                    <img src="{{ featured.poster_url }}" alt="{{ featured.title }}" class="hero-bg">
                 {% endif %}
+                <div class="hero-gradient"></div>
+                <div class="hero-content">
+                    <div class="hero-eyebrow">Featured on CineStream TV</div>
+                    <h1 class="hero-title">{{ featured.title }}</h1>
+                    <div class="meta-pills">
+                        <span class="meta-pill">{{ featured.year }}</span>
+                        <span class="meta-pill">{{ featured.genre }}</span>
+                        {% if featured.rating > 0 %}
+                            <span class="meta-pill">★ {{ "%.1f"|format(featured.rating) }}</span>
+                        {% endif %}
+                    </div>
+                    <p class="hero-desc">{{ featured.description }}</p>
+                    <div class="hero-actions">
+                        <a href="{{ url_for('movie_detail', id=featured.id) }}" class="btn">▶ Play</a>
+                        <a href="{{ url_for('movie_detail', id=featured.id) }}" class="btn btn-glass">More Info</a>
+                    </div>
+                </div>
             </div>
-            <p class="hero-desc">{{ featured.description }}</p>
-            <div class="hero-actions">
-                <a href="{{ url_for('movie_detail', id=featured.id) }}" class="btn">▶ Play</a>
-                <a href="{{ url_for('movie_detail', id=featured.id) }}" class="btn btn-glass">More Info</a>
+        {% endfor %}
+        {% if featured_movies|length > 1 %}
+            <div class="hero-dots" id="hero-dots">
+                {% for featured in featured_movies %}
+                    <button class="hero-dot {% if loop.first %}active{% endif %}" aria-label="Slide {{ loop.index }}" data-index="{{ loop.index0 }}"></button>
+                {% endfor %}
             </div>
-        </div>
+        {% endif %}
     </section>
 {% endif %}
 
-<form method="GET" class="search-bar">
-    <input type="text" name="search" placeholder="Search movies on CineStream TV..." value="{{ search_query }}">
-    <button type="submit" class="btn">Search</button>
-</form>
+{% if genres %}
+    <div class="genre-chips">
+        <a href="{{ url_for('index') }}" class="genre-chip {% if not active_genre %}active{% endif %}">All</a>
+        {% for g in genres %}
+            <a href="{{ url_for('index', genre=g) }}" class="genre-chip {% if active_genre == g %}active{% endif %}">{{ g }}</a>
+        {% endfor %}
+    </div>
+{% endif %}
+
+{% if continue_watching and not search_query and not active_genre and movies.page == 1 %}
+    <div class="section-header" style="margin-top: 24px;">
+        <h2 class="section-title">Continue Watching</h2>
+    </div>
+    <div class="carousel-row">
+        {% for movie in continue_watching %}
+            <a href="{{ url_for('movie_detail', id=movie.id) }}" class="movie-card">
+                <div class="movie-poster-wrap">
+                    {% if movie.poster_url %}
+                        <img src="{{ movie.poster_url }}" alt="{{ movie.title }}" loading="lazy">
+                    {% else %}
+                        <div class="movie-poster-fallback">No Poster</div>
+                    {% endif %}
+                </div>
+                <div class="movie-card-info">
+                    <div class="movie-card-title">{{ movie.title }}</div>
+                    <div class="movie-card-meta">{{ movie.year }} · {{ movie.genre }}</div>
+                </div>
+            </a>
+        {% endfor %}
+    </div>
+{% endif %}
 
 <div class="section-header">
     <h2 class="section-title">
         {% if search_query %}
             Results for “{{ search_query }}”
+        {% elif active_genre %}
+            {{ active_genre }}
         {% else %}
-            Watch Now
+            Recent Releases
         {% endif %}
     </h2>
     {% if movies.total %}
@@ -179,27 +260,101 @@
     {% if movies.pages > 1 %}
         <div class="pagination">
             {% if movies.has_prev %}
-                <a href="{{ url_for('index', page=movies.prev_num, search=search_query) }}" class="btn btn-glass btn-sm">← Previous</a>
+                <a href="{{ url_for('index', page=movies.prev_num, search=search_query, genre=active_genre) }}" class="btn btn-glass btn-sm">← Previous</a>
             {% endif %}
             <span>Page {{ movies.page }} of {{ movies.pages }}</span>
             {% if movies.has_next %}
-                <a href="{{ url_for('index', page=movies.next_num, search=search_query) }}" class="btn btn-glass btn-sm">Next →</a>
+                <a href="{{ url_for('index', page=movies.next_num, search=search_query, genre=active_genre) }}" class="btn btn-glass btn-sm">Next →</a>
             {% endif %}
         </div>
+    {% endif %}
+
+    {% if top_rated and not search_query and not active_genre and movies.page == 1 %}
+        <div class="section-header">
+            <h2 class="section-title">Top Rated</h2>
+        </div>
+        <div class="carousel-row">
+            {% for movie in top_rated %}
+                <a href="{{ url_for('movie_detail', id=movie.id) }}" class="movie-card">
+                    <div class="movie-poster-wrap">
+                        {% if movie.poster_url %}
+                            <img src="{{ movie.poster_url }}" alt="{{ movie.title }}" loading="lazy">
+                        {% else %}
+                            <div class="movie-poster-fallback">No Poster</div>
+                        {% endif %}
+                    </div>
+                    <div class="movie-card-info">
+                        <div class="movie-card-title">{{ movie.title }}</div>
+                        <div class="movie-card-meta">{{ movie.year }} · ★ {{ "%.1f"|format(movie.rating) }}</div>
+                    </div>
+                </a>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    {% if genre_rows %}
+        {% for g, items in genre_rows.items() %}
+            {% if items|length >= 2 %}
+                <div class="section-header">
+                    <h2 class="section-title">{{ g }}</h2>
+                    <a href="{{ url_for('index', genre=g) }}" class="section-subtitle" style="color: var(--accent-blue);">See All →</a>
+                </div>
+                <div class="carousel-row">
+                    {% for movie in items %}
+                        <a href="{{ url_for('movie_detail', id=movie.id) }}" class="movie-card">
+                            <div class="movie-poster-wrap">
+                                {% if movie.poster_url %}
+                                    <img src="{{ movie.poster_url }}" alt="{{ movie.title }}" loading="lazy">
+                                {% else %}
+                                    <div class="movie-poster-fallback">No Poster</div>
+                                {% endif %}
+                            </div>
+                            <div class="movie-card-info">
+                                <div class="movie-card-title">{{ movie.title }}</div>
+                                <div class="movie-card-meta">{{ movie.year }}{% if movie.rating > 0 %} · ★ {{ "%.1f"|format(movie.rating) }}{% endif %}</div>
+                            </div>
+                        </a>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endfor %}
     {% endif %}
 {% else %}
     <div class="glass-panel empty-state">
         <h2>No movies found</h2>
-        <p>
-            {% if search_query %}
-                Try a different title or <a href="{{ url_for('index') }}" style="color: var(--accent-blue);">browse all movies</a>.
-            {% else %}
-                No titles have been added yet.
-                {% if current_user.is_authenticated and current_user.is_admin %}
-                    <a href="{{ url_for('admin') }}" style="color: var(--accent-blue);">Add movies in Admin</a>.
-                {% endif %}
-            {% endif %}
-        </p>
+        <p>Try a different filter or <a href="{{ url_for('index') }}" style="color: var(--accent-blue);">browse all movies</a>.</p>
     </div>
 {% endif %}
+
+<script>
+    (function () {
+        const slides = document.querySelectorAll('#hero-carousel .hero-slide');
+        const dots = document.querySelectorAll('#hero-dots .hero-dot');
+        if (slides.length <= 1) return;
+        let current = 0;
+        let timer;
+
+        function goTo(idx) {
+            slides[current].classList.remove('active');
+            dots[current].classList.remove('active');
+            current = idx % slides.length;
+            slides[current].classList.add('active');
+            dots[current].classList.add('active');
+        }
+
+        function start() {
+            timer = setInterval(() => goTo(current + 1), 6000);
+        }
+
+        dots.forEach(dot => {
+            dot.addEventListener('click', () => {
+                clearInterval(timer);
+                goTo(Number(dot.dataset.index));
+                start();
+            });
+        });
+
+        start();
+    })();
+</script>
 {% endblock %}

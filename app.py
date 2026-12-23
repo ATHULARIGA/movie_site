@@ -6,6 +6,8 @@ from flask_wtf.csrf import CSRFProtect
 from wtforms import StringField, PasswordField, SelectField, TextAreaField, IntegerField, SubmitField
 from wtforms.validators import DataRequired, Email, Length
 from werkzeug.security import generate_password_hash, check_password_hash
+from sqlalchemy import text
+from datetime import datetime
 import requests
 import os
 from dotenv import load_dotenv
@@ -20,7 +22,12 @@ if not secret_key:
         'SESSION_SECRET environment variable is required for security. Please set it to a strong, random value.'
     )
 app.config['SECRET_KEY'] = secret_key
-app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///movies.db'
+
+# Use DATABASE_URL (Postgres on Vercel/Neon/Supabase) if provided, else SQLite
+database_url = os.getenv('DATABASE_URL', 'sqlite:///movies.db')
+if database_url.startswith('postgres://'):
+    database_url = database_url.replace('postgres://', 'postgresql://', 1)
+app.config['SQLALCHEMY_DATABASE_URI'] = database_url
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 
 db = SQLAlchemy(app)
@@ -59,6 +66,46 @@ class Movie(db.Model):
     poster_url = db.Column(db.String(500), nullable=True)
     tmdb_id = db.Column(db.Integer, unique=True, nullable=True)
     rating = db.Column(db.Float, default=0.0)
+    media_type = db.Column(db.String(10), default='movie')
+
+
+class Watchlist(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
+    movie_id = db.Column(db.Integer, db.ForeignKey('movie.id'), nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    movie = db.relationship('Movie')
+
+
+class WatchHistory(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
+    movie_id = db.Column(db.Integer, db.ForeignKey('movie.id'), nullable=False)
+    watched_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    movie = db.relationship('Movie')
+
+
+class Review(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
+    movie_id = db.Column(db.Integer, db.ForeignKey('movie.id'), nullable=False)
+    rating = db.Column(db.Integer, nullable=False)  # 1-5
+    comment = db.Column(db.Text, nullable=True)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    user = db.relationship('User')
+
+
+def ensure_schema():
+    """Safely ensure new tables and columns exist (works with existing SQLite DBs)."""
+    try:
+        db.create_all()
+        if db.engine.dialect.name == 'sqlite':
+            cols = [row[1] for row in db.session.execute(text("PRAGMA table_info(movie)")).fetchall()]
+            if 'media_type' not in cols:
+                db.session.execute(text("ALTER TABLE movie ADD COLUMN media_type VARCHAR(10) DEFAULT 'movie'"))
+                db.session.commit()
+    except Exception:
+        db.session.rollback()
 
 
 # Forms
@@ -85,6 +132,7 @@ class MovieForm(FlaskForm):
     genre = StringField('Genre', validators=[DataRequired()])
     description = TextAreaField('Description', validators=[DataRequired()])
     poster_url = StringField('Poster URL')
+    media_type = SelectField('Type', choices=[('movie', 'Movie'), ('tv', 'TV Show')], default='movie')
     submit = SubmitField('Add Movie')
 
 
@@ -98,30 +146,200 @@ class SearchForm(FlaskForm):
 def index():
     search_form = SearchForm()
     page = request.args.get('page', 1, type=int)
-    search_query = request.args.get('search', '')
+    search_query = request.args.get('search', '').strip()
+    active_genre = request.args.get('genre', '').strip()
 
+    all_movies = Movie.query.order_by(Movie.year.desc(), Movie.id.desc()).all()
+
+    # Collect unique genres for filter chips
+    genre_set = set()
+    for m in all_movies:
+        for g in (m.genre or '').split(','):
+            g_clean = g.strip()
+            if g_clean:
+                genre_set.add(g_clean)
+    genres = sorted(genre_set)
+
+    # Query filtered movies
+    query = Movie.query
     if search_query:
-        movies = Movie.query.filter(
-            Movie.title.contains(search_query)).order_by(
-                Movie.year.desc(), Movie.id.desc()).paginate(page=page,
-                                                             per_page=12,
-                                                             error_out=False)
-    else:
-        movies = Movie.query.order_by(
-            Movie.year.desc(), Movie.id.desc()).paginate(page=page,
-                                                         per_page=12,
-                                                         error_out=False)
+        query = query.filter(Movie.title.contains(search_query))
+    if active_genre:
+        query = query.filter(Movie.genre.contains(active_genre))
 
-    return render_template('index.html',
-                           movies=movies,
-                           search_form=search_form,
-                           search_query=search_query)
+    movies = query.order_by(Movie.year.desc(), Movie.id.desc()).paginate(
+        page=page, per_page=12, error_out=False
+    )
+
+    # Featured hero carousel (top 5 recent movies)
+    featured_movies = all_movies[:5]
+
+    # Horizontal carousels for home view (when not filtering/searching)
+    genre_rows = {}
+    top_rated = sorted(all_movies, key=lambda m: m.rating or 0, reverse=True)[:10]
+    if not search_query and not active_genre and page == 1:
+        for g in genres:
+            items = [m for m in all_movies if g.lower() in (m.genre or '').lower()]
+            if items:
+                genre_rows[g] = items
+
+    # Personalized rows for logged-in users
+    continue_watching = []
+    watchlist_ids = set()
+    if current_user.is_authenticated:
+        try:
+            history = (
+                WatchHistory.query.filter_by(user_id=current_user.id)
+                .order_by(WatchHistory.watched_at.desc())
+                .limit(10)
+                .all()
+            )
+            continue_watching = [h.movie for h in history if h.movie]
+            wl = Watchlist.query.filter_by(user_id=current_user.id).all()
+            watchlist_ids = {w.movie_id for w in wl}
+        except Exception:
+            db.session.rollback()
+
+    return render_template(
+        'index.html',
+        movies=movies,
+        search_form=search_form,
+        search_query=search_query,
+        active_genre=active_genre,
+        genres=genres,
+        featured_movies=featured_movies,
+        top_rated=top_rated,
+        genre_rows=genre_rows,
+        continue_watching=continue_watching,
+        watchlist_ids=watchlist_ids,
+    )
+
+
+@app.route('/api/search')
+def api_search():
+    q = request.args.get('q', '').strip()
+    if len(q) < 2:
+        return jsonify([])
+    matches = (
+        Movie.query.filter(Movie.title.contains(q))
+        .order_by(Movie.rating.desc())
+        .limit(6)
+        .all()
+    )
+    return jsonify([
+        {
+            'id': m.id,
+            'title': m.title,
+            'year': m.year,
+            'genre': m.genre,
+            'rating': round(m.rating or 0, 1),
+            'poster_url': m.poster_url,
+            'url': url_for('movie_detail', id=m.id),
+        }
+        for m in matches
+    ])
 
 
 @app.route('/movie/<int:id>')
 def movie_detail(id):
     movie = Movie.query.get_or_404(id)
-    return render_template('movie_detail.html', movie=movie)
+    season = request.args.get('season', 1, type=int)
+    episode = request.args.get('episode', 1, type=int)
+
+    is_watchlisted = False
+    user_review = None
+    if current_user.is_authenticated:
+        try:
+            is_watchlisted = (
+                Watchlist.query.filter_by(user_id=current_user.id, movie_id=movie.id).first() is not None
+            )
+            hist = WatchHistory.query.filter_by(user_id=current_user.id, movie_id=movie.id).first()
+            if hist:
+                hist.watched_at = datetime.utcnow()
+            else:
+                db.session.add(WatchHistory(user_id=current_user.id, movie_id=movie.id))
+            db.session.commit()
+            user_review = Review.query.filter_by(user_id=current_user.id, movie_id=movie.id).first()
+        except Exception:
+            db.session.rollback()
+
+    # Related movies matching primary genre
+    primary_genre = (movie.genre or '').split(',')[0].strip()
+    related_movies = []
+    if primary_genre:
+        related_movies = (
+            Movie.query.filter(Movie.id != movie.id, Movie.genre.contains(primary_genre))
+            .order_by(Movie.rating.desc())
+            .limit(8)
+            .all()
+        )
+    if not related_movies:
+        related_movies = Movie.query.filter(Movie.id != movie.id).order_by(Movie.rating.desc()).limit(8).all()
+
+    reviews = Review.query.filter_by(movie_id=movie.id).order_by(Review.created_at.desc()).all()
+    avg_rating = round(sum(r.rating for r in reviews) / len(reviews), 1) if reviews else 0
+
+    return render_template(
+        'movie_detail.html',
+        movie=movie,
+        is_watchlisted=is_watchlisted,
+        related_movies=related_movies,
+        reviews=reviews,
+        user_review=user_review,
+        avg_rating=avg_rating,
+        season=season,
+        episode=episode,
+    )
+
+
+@app.route('/watchlist')
+@login_required
+def watchlist():
+    items = (
+        Watchlist.query.filter_by(user_id=current_user.id)
+        .order_by(Watchlist.created_at.desc())
+        .all()
+    )
+    movies = [item.movie for item in items if item.movie]
+    return render_template('watchlist.html', movies=movies)
+
+
+@app.route('/movie/<int:id>/watchlist', methods=['POST'])
+@login_required
+def toggle_watchlist(id):
+    Movie.query.get_or_404(id)
+    existing = Watchlist.query.filter_by(user_id=current_user.id, movie_id=id).first()
+    if existing:
+        db.session.delete(existing)
+        db.session.commit()
+        flash('Removed from My List.')
+    else:
+        db.session.add(Watchlist(user_id=current_user.id, movie_id=id))
+        db.session.commit()
+        flash('Added to My List.')
+    return redirect(url_for('movie_detail', id=id))
+
+
+@app.route('/movie/<int:id>/review', methods=['POST'])
+@login_required
+def add_review(id):
+    Movie.query.get_or_404(id)
+    rating = request.form.get('rating', type=int)
+    comment = request.form.get('comment', '').strip()
+    if not rating or rating < 1 or rating > 5:
+        flash('Please select a rating between 1 and 5.')
+        return redirect(url_for('movie_detail', id=id))
+
+    existing = Review.query.filter_by(user_id=current_user.id, movie_id=id).first()
+    if existing:
+        existing.rating = rating
+        existing.comment = comment
+        existing.created_at = datetime.utcnow()
+    else:
+        db.session.add(Review(user_id=current_user.id, movie_id=id, rating=rating, comment=comment))
+    db.session.commit()
+    flash('Review saved.')
+    return redirect(url_for('movie_detail', id=id))
 
 
 @app.route('/login', methods=['GET', 'POST'])
@@ -188,10 +406,11 @@ def add_movie():
                       year=form.year.data,
                       genre=form.genre.data,
                       description=form.description.data,
-                      poster_url=form.poster_url.data)
+                      poster_url=form.poster_url.data,
+                      media_type=form.media_type.data or 'movie')
         db.session.add(movie)
         db.session.commit()
-        flash('Movie added successfully')
+        flash('Title added successfully')
         return redirect(url_for('admin'))
 
     return render_template('admin/add_movie.html', form=form)
@@ -296,6 +515,54 @@ def add_from_tmdb():
         return jsonify({'error': str(e)}), 500
 
 
+@app.route('/admin/sync_tmdb_popular', methods=['POST'])
+@login_required
+def sync_tmdb_popular():
+    if not current_user.is_admin:
+        return jsonify({'error': 'Access denied'}), 403
+
+    tmdb_api_key = os.getenv('TMDB_API_KEY')
+    if not tmdb_api_key:
+        return jsonify({'error': 'TMDB API key not configured'}), 500
+
+    try:
+        res = requests.get(
+            'https://api.themoviedb.org/3/movie/popular',
+            params={'api_key': tmdb_api_key, 'page': 1},
+            timeout=10,
+        )
+        res.raise_for_status()
+        results = res.json().get('results', [])
+        added = 0
+        for item in results[:10]:
+            tmdb_id = item.get('id')
+            if not tmdb_id or Movie.query.filter_by(tmdb_id=tmdb_id).first():
+                continue
+            detail = requests.get(
+                f'https://api.themoviedb.org/3/movie/{tmdb_id}',
+                params={'api_key': tmdb_api_key},
+                timeout=10,
+            ).json()
+            genres = ', '.join([g['name'] for g in detail.get('genres', [])]) or 'Movie'
+            movie = Movie(
+                title=detail.get('title', item.get('title', 'Untitled')),
+                year=int(detail['release_date'][:4]) if detail.get('release_date') else 2025,
+                genre=genres,
+                description=detail.get('overview') or 'No description available.',
+                poster_url=f"https://image.tmdb.org/t/p/w500{detail['poster_path']}" if detail.get('poster_path') else None,
+                tmdb_id=tmdb_id,
+                rating=detail.get('vote_average', 0.0),
+                media_type='movie',
+            )
+            db.session.add(movie)
+            added += 1
+        db.session.commit()
+        return jsonify({'success': True, 'added': added})
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'error': str(e)}), 500
+
+
 @app.route('/search')
 def search():
     query = request.args.get('q', '')
@@ -352,8 +619,10 @@ def create_admin_user():
         print(f"Admin user already exists: {admin.username}")
 
 
+with app.app_context():
+    ensure_schema()
+
 if __name__ == '__main__':
     with app.app_context():
-        db.create_all()
         create_admin_user()
     app.run(host='0.0.0.0', port=5000, debug=True)
