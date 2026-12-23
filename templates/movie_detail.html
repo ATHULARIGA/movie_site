@@ -451,7 +451,7 @@
                 <form method="GET" class="tv-picker">
                     <label style="color: var(--text-secondary); font-size: 0.88rem;">Season</label>
                     {% if tmdb_extras.seasons %}
-                        <select name="season" onchange="this.form.submit()" style="padding: 8px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.08); color: var(--text-primary);">
+                        <select name="season" onchange="const ep = document.getElementById('episode-input'); if (ep) ep.value = 1; this.form.submit();" style="padding: 8px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.08); color: var(--text-primary);">
                             {% for s in tmdb_extras.seasons %}
                                 <option value="{{ s.number }}" {% if s.number == season %}selected{% endif %}>{{ s.name }}</option>
                             {% endfor %}
@@ -460,7 +460,7 @@
                         <input type="number" name="season" min="1" value="{{ season }}">
                     {% endif %}
                     <label style="color: var(--text-secondary); font-size: 0.88rem;">Episode</label>
-                    <input type="number" name="episode" min="1" value="{{ episode }}">
+                    <input type="number" id="episode-input" name="episode" min="1" value="{{ episode }}">
                     <button type="submit" class="btn btn-sm">Load Episode</button>
                 </form>
             {% endif %}
