@@ -358,7 +358,7 @@
             display: flex;
             align-items: baseline;
             justify-content: space-between;
-            margin: 36px 0 18px;
+            margin: 44px 0 18px;
         }
 
         .section-title {
@@ -423,21 +423,30 @@
         .movie-poster-wrap::after {
             content: '▶';
             position: absolute;
-            inset: 0;
+            top: 50%;
+            left: 50%;
+            width: 48px;
+            height: 48px;
+            border-radius: 999px;
+            transform: translate(-50%, -50%) scale(0.88);
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 1.5rem;
+            padding-left: 3px;
+            font-size: 1rem;
             color: #fff;
-            background: rgba(0, 0, 0, 0.35);
-            backdrop-filter: blur(4px);
+            background: rgba(20, 20, 22, 0.72);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.25);
             opacity: 0;
-            transition: opacity 0.22s ease;
+            transition: opacity 0.22s ease, transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
             pointer-events: none;
         }
 
         .movie-card:hover .movie-poster-wrap::after {
             opacity: 1;
+            transform: translate(-50%, -50%) scale(1);
         }
 
         .movie-poster-fallback {
@@ -527,10 +536,95 @@
             text-align: center;
         }
 
+        /* Compact Account Dropdown */
+        .account-menu {
+            position: relative;
+        }
+        .account-trigger {
+            width: 34px;
+            height: 34px;
+            border-radius: 999px;
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            background: rgba(255, 255, 255, 0.1);
+            color: var(--text-primary);
+            font-family: var(--font-sans);
+            font-size: 0.82rem;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            text-transform: uppercase;
+            transition: background 0.2s ease, border-color 0.2s ease;
+        }
+        .account-trigger:hover {
+            background: rgba(255, 255, 255, 0.2);
+            border-color: rgba(255, 255, 255, 0.35);
+        }
+        .account-dropdown {
+            position: absolute;
+            top: calc(100% + 10px);
+            right: 0;
+            min-width: 196px;
+            padding: 6px;
+            border-radius: 16px;
+            background: rgba(24, 24, 26, 0.96);
+            backdrop-filter: blur(28px) saturate(180%);
+            -webkit-backdrop-filter: blur(28px) saturate(180%);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            box-shadow: 0 20px 48px rgba(0, 0, 0, 0.78);
+            display: none;
+            flex-direction: column;
+            gap: 2px;
+            z-index: 220;
+        }
+        .account-dropdown.open {
+            display: flex;
+        }
+        .account-dropdown-header {
+            padding: 8px 12px 10px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            margin-bottom: 4px;
+        }
+        .account-dropdown-name {
+            font-size: 0.88rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+        .account-dropdown-email {
+            font-size: 0.74rem;
+            color: var(--text-secondary);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 170px;
+        }
+        .account-dropdown a {
+            display: flex;
+            align-items: center;
+            padding: 8px 12px;
+            border-radius: 10px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: var(--text-primary);
+            transition: background 0.15s ease;
+        }
+        .account-dropdown a:hover,
+        .account-dropdown a.active {
+            background: rgba(255, 255, 255, 0.1);
+        }
+        .account-dropdown a.danger {
+            color: #ff9f99;
+            margin-top: 4px;
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 0 0 10px 10px;
+            padding-top: 10px;
+        }
+
         /* Live Search in Nav */
         .nav-search-wrap {
             position: relative;
-            width: 220px;
+            width: 240px;
         }
         .nav-search-input {
             width: 100%;
@@ -769,29 +863,42 @@
                 <a href="{{ url_for('index') }}" class="{% if request.args.get('mode') != 'anime' and request.args.get('type') != 'anime' %}active{% endif %}">CineStream TV</a>
                 <a href="{{ url_for('index', mode='anime') }}" class="{% if request.args.get('mode') == 'anime' or request.args.get('type') == 'anime' %}active{% endif %}">Anime</a>
             </div>
-            <div class="nav-search-wrap">
-                <input type="text" id="live-search-input" class="nav-search-input" placeholder="Search titles..." autocomplete="off">
-                <div id="live-search-dropdown" class="nav-search-dropdown"></div>
-            </div>
             <ul class="tv-nav-links">
                 {% set cur_mode = 'anime' if (request.args.get('mode') == 'anime' or request.args.get('type') == 'anime') else None %}
                 <li><a href="{{ url_for('index', mode=cur_mode) }}" class="{% if request.endpoint == 'index' and request.args.get('type') not in ['movie', 'tv'] %}active{% endif %}">Home</a></li>
                 <li><a href="{{ url_for('index', mode=cur_mode, type='movie') }}" class="{% if request.args.get('type') == 'movie' %}active{% endif %}">Movies</a></li>
                 <li><a href="{{ url_for('index', mode=cur_mode, type='tv') }}" class="{% if request.args.get('type') == 'tv' %}active{% endif %}">TV Series</a></li>
-                <li><a href="{{ url_for('search') }}" class="{% if request.endpoint == 'search' %}active{% endif %}">Search</a></li>
                 {% if current_user.is_authenticated %}
                     <li><a href="{{ url_for('watchlist') }}" class="{% if request.endpoint == 'watchlist' %}active{% endif %}">My List</a></li>
                     <li><a href="{{ url_for('circles') }}" class="{% if request.endpoint in ['circles', 'circle_detail'] %}active{% endif %}">Circles</a></li>
-                    <li><a href="{{ url_for('profile') }}" class="{% if request.endpoint == 'profile' %}active{% endif %}">Profile</a></li>
-                    {% if current_user.is_admin %}
-                        <li><a href="{{ url_for('admin') }}" class="{% if request.endpoint in ['admin', 'add_movie', 'edit_movie'] %}active{% endif %}">Admin</a></li>
-                    {% endif %}
-                    <li><a href="{{ url_for('logout') }}">Sign Out</a></li>
-                {% else %}
-                    <li><a href="{{ url_for('login') }}" class="{% if request.endpoint == 'login' %}active{% endif %}">Sign In</a></li>
-                    <li><a href="{{ url_for('register') }}" class="nav-pill-primary">Register</a></li>
                 {% endif %}
             </ul>
+            <div style="display: flex; align-items: center; gap: 12px;">
+                <div class="nav-search-wrap">
+                    <input type="text" id="live-search-input" class="nav-search-input" placeholder="Search titles..." autocomplete="off">
+                    <div id="live-search-dropdown" class="nav-search-dropdown"></div>
+                </div>
+                {% if current_user.is_authenticated %}
+                    <div class="account-menu" id="account-menu">
+                        <button type="button" class="account-trigger" id="account-trigger" aria-label="Account menu" aria-expanded="false">{{ current_user.username[:1] }}</button>
+                        <div class="account-dropdown" id="account-dropdown">
+                            <div class="account-dropdown-header">
+                                <div class="account-dropdown-name">{{ current_user.username }}</div>
+                                <div class="account-dropdown-email">{{ current_user.email }}</div>
+                            </div>
+                            <a href="{{ url_for('search') }}" class="{% if request.endpoint == 'search' %}active{% endif %}">Advanced Search</a>
+                            <a href="{{ url_for('profile') }}" class="{% if request.endpoint == 'profile' %}active{% endif %}">Profile & Stats</a>
+                            {% if current_user.is_admin %}
+                                <a href="{{ url_for('admin') }}" class="{% if request.endpoint in ['admin', 'add_movie', 'edit_movie'] %}active{% endif %}">Admin Studio</a>
+                            {% endif %}
+                            <a href="{{ url_for('logout') }}" class="danger">Sign Out</a>
+                        </div>
+                    </div>
+                {% else %}
+                    <a href="{{ url_for('login') }}" style="font-size: 0.85rem; font-weight: 500; color: var(--text-secondary); padding: 6px 10px;">Sign In</a>
+                    <a href="{{ url_for('register') }}" class="btn btn-sm">Join</a>
+                {% endif %}
+            </div>
         </div>
     </nav>
 
@@ -1122,7 +1229,35 @@
                 }
             }
 
-            /* 9. Live search dropdown with anime.js entrance */
+            /* 9. Account menu dropdown toggle */
+            const accTrigger = document.getElementById('account-trigger');
+            const accDropdown = document.getElementById('account-dropdown');
+            if (accTrigger && accDropdown) {
+                accTrigger.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const open = accDropdown.classList.toggle('open');
+                    accTrigger.setAttribute('aria-expanded', open ? 'true' : 'false');
+                    if (open && hasAnime) {
+                        anime.remove(accDropdown);
+                        anime({
+                            targets: accDropdown,
+                            opacity: [0, 1],
+                            translateY: [-8, 0],
+                            scale: [0.96, 1],
+                            duration: 220,
+                            easing: 'easeOutCubic'
+                        });
+                    }
+                });
+                document.addEventListener('click', (e) => {
+                    if (!e.target.closest('#account-menu')) {
+                        accDropdown.classList.remove('open');
+                        accTrigger.setAttribute('aria-expanded', 'false');
+                    }
+                });
+            }
+
+            /* 10. Live search dropdown with anime.js entrance */
             const input = document.getElementById('live-search-input');
             const dropdown = document.getElementById('live-search-dropdown');
             if (!input || !dropdown) return;

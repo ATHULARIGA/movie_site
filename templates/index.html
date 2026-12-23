@@ -156,16 +156,63 @@
     }
 
     .filter-panel {
-        background: rgba(20, 20, 22, 0.72);
-        backdrop-filter: blur(24px);
-        -webkit-backdrop-filter: blur(24px);
+        background: rgba(20, 20, 22, 0.56);
+        backdrop-filter: blur(22px);
+        -webkit-backdrop-filter: blur(22px);
         border: 1px solid rgba(255, 255, 255, 0.08);
-        border-radius: 18px;
-        padding: 16px 18px;
-        margin-bottom: 28px;
+        border-radius: 16px;
+        padding: 10px 14px;
+        margin-bottom: 30px;
         display: flex;
         flex-direction: column;
+        gap: 10px;
+    }
+
+    .filter-bar-main {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .genre-rail {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        overflow-x: auto;
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+        padding: 2px 0;
+    }
+
+    .genre-rail::-webkit-scrollbar {
+        display: none;
+    }
+
+    .genre-rail .genre-chip {
+        flex: 0 0 auto;
+        padding: 6px 14px;
+        font-size: 0.8rem;
+    }
+
+    .filter-bar-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-shrink: 0;
+    }
+
+    .filter-drawer {
+        display: none;
+        flex-direction: column;
         gap: 12px;
+        padding-top: 10px;
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .filter-drawer.open {
+        display: flex;
     }
 
     .filter-row {
@@ -177,16 +224,16 @@
 
     .filter-label {
         color: var(--text-tertiary);
-        font-size: 0.72rem;
+        font-size: 0.7rem;
         font-weight: 700;
         letter-spacing: 0.08em;
         text-transform: uppercase;
-        margin-right: 4px;
+        margin-right: 2px;
     }
 
     .filter-divider {
         height: 1px;
-        background: rgba(255, 255, 255, 0.07);
+        background: rgba(255, 255, 255, 0.06);
     }
 
     .genre-chips {
@@ -311,33 +358,30 @@
 
 {% if genres %}
     <section class="filter-panel">
-        <div class="filter-row">
-            <span class="filter-label">Type</span>
-            <a href="{{ url_for('index', mode=active_mode or None) }}" class="genre-chip {% if not active_type %}active{% endif %}" style="padding: 5px 14px; font-size: 0.8rem;">All</a>
-            <a href="{{ url_for('index', mode=active_mode or None, type='movie', genre=active_genre, sort=sort_by) }}" class="genre-chip {% if active_type == 'movie' %}active{% endif %}" style="padding: 5px 14px; font-size: 0.8rem;">Movies</a>
-            <a href="{{ url_for('index', mode=active_mode or None, type='tv', genre=active_genre, sort=sort_by) }}" class="genre-chip {% if active_type == 'tv' %}active{% endif %}" style="padding: 5px 14px; font-size: 0.8rem;">TV Series</a>
-            <a href="{{ url_for('index', mode='anime', type='anime', genre=active_genre, sort=sort_by) }}" class="genre-chip {% if active_type == 'anime' %}active{% endif %}" style="padding: 5px 14px; font-size: 0.8rem;">Anime</a>
+        <div class="filter-bar-main">
+            <div class="genre-rail" aria-label="Genres">
+                <a href="{{ url_for('index', mode=active_mode or None, type=active_type or None, sort=sort_by) }}" class="genre-chip {% if not active_genre and not active_decade %}active{% endif %}">All</a>
+                {% for g in genres %}
+                    <a href="{{ url_for('index', mode=active_mode or None, type=active_type or None, genre=g, sort=sort_by) }}" class="genre-chip {% if active_genre == g %}active{% endif %}">{{ g }}</a>
+                {% endfor %}
+            </div>
+            <div class="filter-bar-actions">
+                <button type="button" class="btn btn-glass btn-sm" id="toggle-filters-btn" onclick="toggleFiltersDrawer()">Filters ▾</button>
+                <a href="{{ url_for('surprise', genre=active_genre) }}" class="btn btn-sm" title="Pick a random title (Shortcut: R)">🎲 Surprise</a>
+            </div>
         </div>
-        <div class="filter-divider"></div>
-        <div class="filter-row">
-            <span class="filter-label">Genre</span>
-            <a href="{{ url_for('index') }}" class="genre-chip {% if not active_genre and not active_decade %}active{% endif %}">All</a>
-            {% for g in genres %}
-                <a href="{{ url_for('index', genre=g, sort=sort_by) }}" class="genre-chip {% if active_genre == g %}active{% endif %}">{{ g }}</a>
-            {% endfor %}
-            <a href="{{ url_for('surprise', genre=active_genre) }}" class="btn btn-sm" style="margin-left: auto;">🎲 Surprise Me</a>
-        </div>
-        <div class="filter-divider"></div>
-        <div class="filter-row">
-            <span class="filter-label">Mood</span>
-            <a href="{{ url_for('index', genre='Sci-Fi') }}" class="genre-chip" style="padding: 5px 12px; font-size: 0.78rem;">🧠 Mind-Bending</a>
-            <a href="{{ url_for('index', genre='Thriller') }}" class="genre-chip" style="padding: 5px 12px; font-size: 0.78rem;">⚡ Thrilling</a>
-            <a href="{{ url_for('index', genre='Animation') }}" class="genre-chip" style="padding: 5px 12px; font-size: 0.78rem;">✨ Feel-Good</a>
-            <a href="{{ url_for('index', genre='Adventure') }}" class="genre-chip" style="padding: 5px 12px; font-size: 0.78rem;">🌍 Epic</a>
-            <span class="filter-label" style="margin-left: 14px;">Decade</span>
-            {% for d in ['2020s', '2010s', '2000s', '1990s'] %}
-                <a href="{{ url_for('index', decade=d, sort=sort_by) }}" class="genre-chip {% if active_decade == d %}active{% endif %}" style="padding: 5px 12px; font-size: 0.78rem;">{{ d }}</a>
-            {% endfor %}
+        <div class="filter-drawer {% if active_decade %}open{% endif %}" id="filter-drawer">
+            <div class="filter-row">
+                <span class="filter-label">Mood</span>
+                <a href="{{ url_for('index', mode=active_mode or None, genre='Sci-Fi') }}" class="genre-chip" style="padding: 5px 12px; font-size: 0.78rem;">🧠 Mind-Bending</a>
+                <a href="{{ url_for('index', mode=active_mode or None, genre='Thriller') }}" class="genre-chip" style="padding: 5px 12px; font-size: 0.78rem;">⚡ Thrilling</a>
+                <a href="{{ url_for('index', mode=active_mode or None, genre='Animation') }}" class="genre-chip" style="padding: 5px 12px; font-size: 0.78rem;">✨ Feel-Good</a>
+                <a href="{{ url_for('index', mode=active_mode or None, genre='Adventure') }}" class="genre-chip" style="padding: 5px 12px; font-size: 0.78rem;">🌍 Epic</a>
+                <span class="filter-label" style="margin-left: 14px;">Decade</span>
+                {% for d in ['2020s', '2010s', '2000s', '1990s'] %}
+                    <a href="{{ url_for('index', mode=active_mode or None, type=active_type or None, decade=d, sort=sort_by) }}" class="genre-chip {% if active_decade == d %}active{% endif %}" style="padding: 5px 12px; font-size: 0.78rem;">{{ d }}</a>
+                {% endfor %}
+            </div>
         </div>
     </section>
 {% endif %}
@@ -511,6 +555,24 @@
 
 {% block extra_scripts %}
 <script>
+    function toggleFiltersDrawer() {
+        const drawer = document.getElementById('filter-drawer');
+        const btn = document.getElementById('toggle-filters-btn');
+        if (!drawer || !btn) return;
+        const isOpen = drawer.classList.toggle('open');
+        btn.textContent = isOpen ? 'Filters ▴' : 'Filters ▾';
+        if (isOpen && typeof window.anime === 'function') {
+            anime({
+                targets: drawer.querySelectorAll('.genre-chip'),
+                opacity: [0, 1],
+                translateY: [6, 0],
+                duration: 280,
+                delay: anime.stagger(25),
+                easing: 'easeOutCubic'
+            });
+        }
+    }
+
     (function () {
         const carousel = document.getElementById('hero-carousel');
         const slides = document.querySelectorAll('#hero-carousel .hero-slide');
