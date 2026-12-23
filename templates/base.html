@@ -629,6 +629,7 @@
                 if (!e.target.closest('.nav-search-wrap')) dropdown.classList.remove('open');
             });
             document.addEventListener('keydown', (e) => {
+                if (e.metaKey || e.ctrlKey || e.altKey) return;
                 const tag = (e.target.tagName || '').toLowerCase();
                 if (tag === 'input' || tag === 'textarea' || tag === 'select') {
                     if (e.key === 'Escape') {
