@@ -76,6 +76,7 @@ class Movie(db.Model):
     tmdb_id = db.Column(db.Integer, unique=True, nullable=True)
     rating = db.Column(db.Float, default=0.0)
     media_type = db.Column(db.String(10), default='movie')
+    download_url = db.Column(db.String(500), nullable=True)
 
 
 class Watchlist(db.Model):
@@ -113,8 +114,12 @@ def ensure_schema():
             if 'media_type' not in cols:
                 db.session.execute(text("ALTER TABLE movie ADD COLUMN media_type VARCHAR(10) DEFAULT 'movie'"))
                 db.session.commit()
+            if 'download_url' not in cols:
+                db.session.execute(text("ALTER TABLE movie ADD COLUMN download_url VARCHAR(500)"))
+                db.session.commit()
         elif db.engine.dialect.name == 'postgresql':
             db.session.execute(text('ALTER TABLE "user" ALTER COLUMN password_hash TYPE VARCHAR(256)'))
+            db.session.execute(text('ALTER TABLE movie ADD COLUMN IF NOT EXISTS download_url VARCHAR(500)'))
             db.session.commit()
         if Movie.query.count() == 0:
             seed_movies = [
@@ -186,6 +191,7 @@ class MovieForm(FlaskForm):
     description = TextAreaField('Description', validators=[DataRequired()])
     poster_url = StringField('Poster URL')
     media_type = SelectField('Type', choices=[('movie', 'Movie'), ('tv', 'TV Show'), ('anime', 'Anime')], default='movie')
+    download_url = StringField('Download URL (Optional)')
     submit = SubmitField('Add Movie')
 
 
@@ -422,6 +428,49 @@ def watchlist():
     return render_template('watchlist.html', movies=movies)
 
 
+def _is_safe_http_url(url):
+    if not url:
+        return False
+    parsed = urlparse(url.strip())
+    return parsed.scheme in ('http', 'https') and bool(parsed.netloc)
+
+
+@app.route('/movie/<int:id>/download')
+def download_movie(id):
+    movie = Movie.query.get_or_404(id)
+    if movie.download_url and _is_safe_http_url(movie.download_url):
+        return redirect(movie.download_url.strip())
+    flash('No direct download link is available for this title.')
+    return redirect(url_for('movie_detail', id=id))
+
+
+@app.route('/movie/<int:id>/download_info')
+def download_movie_info(id):
+    import re
+    from flask import Response
+    movie = Movie.query.get_or_404(id)
+    safe_name = re.sub(r'[^a-zA-Z0-9_-]+', '-', movie.title).strip('-') or f'title-{movie.id}'
+    filename = f'{safe_name}-{movie.year}.txt'
+    lines = [
+        f'{movie.title} ({movie.year})',
+        '=' * max(12, len(movie.title) + 7),
+        f'Type: {(movie.media_type or "movie").upper()}',
+        f'Genre: {movie.genre}',
+        f'Rating: {movie.rating:.1f}/10' if (movie.rating or 0) > 0 else 'Rating: N/A',
+    ]
+    if movie.tmdb_id:
+        lines.append(f'TMDB ID: {movie.tmdb_id}')
+    if movie.poster_url:
+        lines.append(f'Poster: {movie.poster_url}')
+    lines.extend(['', 'Synopsis:', movie.description or 'No description available.'])
+    body = '\n'.join(lines) + '\n'
+    return Response(
+        body,
+        mimetype='text/plain; charset=utf-8',
+        headers={'Content-Disposition': f'attachment; filename="{filename}"'},
+    )
+
+
 @app.route('/movie/<int:id>/watchlist', methods=['POST'])
 @login_required
 def toggle_watchlist(id):
@@ -623,12 +672,17 @@ def add_movie():
 
     form = MovieForm()
     if form.validate_on_submit():
+        raw_dl = (form.download_url.data or '').strip()
+        if raw_dl and not _is_safe_http_url(raw_dl):
+            flash('Download URL must start with http:// or https://')
+            return render_template('admin/add_movie.html', form=form)
         movie = Movie(title=form.title.data,
                       year=form.year.data,
                       genre=form.genre.data,
                       description=form.description.data,
                       poster_url=form.poster_url.data,
-                      media_type=form.media_type.data or 'movie')
+                      media_type=form.media_type.data or 'movie',
+                      download_url=raw_dl or None)
         db.session.add(movie)
         db.session.commit()
         flash('Title added successfully')
@@ -647,12 +701,17 @@ def edit_movie(id):
     movie = Movie.query.get_or_404(id)
     form = MovieForm(obj=movie)
     if form.validate_on_submit():
+        raw_dl = (form.download_url.data or '').strip()
+        if raw_dl and not _is_safe_http_url(raw_dl):
+            flash('Download URL must start with http:// or https://')
+            return render_template('admin/edit_movie.html', form=form, movie=movie)
         movie.title = form.title.data
         movie.year = form.year.data
         movie.genre = form.genre.data
         movie.description = form.description.data
         movie.poster_url = form.poster_url.data
         movie.media_type = form.media_type.data or 'movie'
+        movie.download_url = raw_dl or None
         tmdb_raw = request.form.get('tmdb_id', '').strip()
         if tmdb_raw.isdigit():
             movie.tmdb_id = int(tmdb_raw)

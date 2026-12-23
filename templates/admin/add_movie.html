@@ -28,6 +28,10 @@
             {{ form.poster_url(class="form-control", placeholder="https://...") }}
         </div>
         <div class="form-group">
+            {{ form.download_url.label(class="form-label") }}
+            {{ form.download_url(class="form-control", placeholder="https://... (direct MP4 or licensed download link)") }}
+        </div>
+        <div class="form-group">
             {{ form.media_type.label(class="form-label") }}
             {{ form.media_type(class="form-control") }}
         </div>

@@ -134,6 +134,77 @@
         margin-top: 12px;
     }
 
+    .dl-modal-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.72);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        z-index: 980;
+    }
+
+    .dl-modal-backdrop.open {
+        display: flex;
+    }
+
+    .dl-modal {
+        width: 100%;
+        max-width: 440px;
+        background: rgba(28, 28, 30, 0.92);
+        backdrop-filter: blur(28px) saturate(180%);
+        -webkit-backdrop-filter: blur(28px) saturate(180%);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 22px;
+        padding: 28px;
+        box-shadow: 0 28px 70px rgba(0, 0, 0, 0.8);
+    }
+
+    .dl-modal-header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 14px;
+    }
+
+    .dl-modal-close {
+        width: 32px;
+        height: 32px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        background: rgba(255, 255, 255, 0.08);
+        color: var(--text-primary);
+        font-size: 1.15rem;
+        line-height: 1;
+        cursor: pointer;
+        flex-shrink: 0;
+    }
+
+    .dl-modal-close:hover {
+        background: rgba(255, 255, 255, 0.18);
+    }
+
+    .dl-options {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        margin-top: 18px;
+    }
+
+    .dl-note {
+        font-size: 0.86rem;
+        color: var(--text-secondary);
+        line-height: 1.5;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 12px;
+        padding: 12px 14px;
+    }
+
     @media (max-width: 820px) {
         .detail-hero { padding: 24px; }
         .detail-grid { grid-template-columns: 1fr; gap: 24px; }
@@ -171,6 +242,7 @@
                     <a href="{{ url_for('login') }}" class="btn btn-glass" style="width: 100%;">+ Sign In for My List</a>
                 {% endif %}
                 <a href="https://www.youtube.com/results?search_query={{ (movie.title ~ ' ' ~ movie.year ~ ' official trailer')|urlencode }}" target="_blank" rel="noopener" class="btn btn-glass btn-sm" style="width: 100%;">▶ Watch Trailer</a>
+                <button type="button" class="btn btn-glass btn-sm" style="width: 100%;" id="open-download-btn" onclick="openDownloadModal()">↓ Download</button>
                 <button type="button" class="btn btn-glass btn-sm" style="width: 100%;" onclick="navigator.clipboard.writeText(location.href).then(() => { this.textContent = '✓ Link Copied'; setTimeout(() => this.textContent = 'Share / Copy Link', 1800); })">Share / Copy Link</button>
                 {% if current_user.is_authenticated and current_user.is_admin %}
                     <a href="{{ url_for('edit_movie', id=movie.id) }}" class="btn btn-glass btn-sm" style="width: 100%;">Edit Title</a>
@@ -381,10 +453,84 @@
         <p style="color: var(--text-tertiary); font-size: 0.9rem;">No reviews yet. Be the first to review!</p>
     {% endif %}
 </section>
+
+<div class="dl-modal-backdrop" id="download-modal" role="dialog" aria-modal="true" aria-labelledby="download-modal-title">
+    <div class="dl-modal" id="download-modal-card">
+        <div class="dl-modal-header">
+            <div>
+                <h3 id="download-modal-title" style="font-size: 1.25rem; font-weight: 700; letter-spacing: -0.02em;">Download Options</h3>
+                <p style="color: var(--text-secondary); font-size: 0.85rem; margin-top: 2px;">{{ movie.title }} ({{ movie.year }})</p>
+            </div>
+            <button type="button" class="dl-modal-close" aria-label="Close" onclick="closeDownloadModal()">×</button>
+        </div>
+
+        {% if movie.download_url %}
+            <p class="dl-note">A direct download link has been configured for this title.</p>
+            <div class="dl-options">
+                <a href="{{ url_for('download_movie', id=movie.id) }}" target="_blank" rel="noopener" class="btn" style="width: 100%;">↓ Download Video</a>
+                <a href="{{ url_for('download_movie_info', id=movie.id) }}" class="btn btn-glass btn-sm" style="width: 100%;">Save Movie Info (.txt)</a>
+                {% if movie.poster_url %}
+                    <a href="{{ movie.poster_url }}" target="_blank" rel="noopener" class="btn btn-glass btn-sm" style="width: 100%;">Open Poster Artwork</a>
+                {% endif %}
+            </div>
+        {% else %}
+            <p class="dl-note">
+                Direct video download is not available for third-party embedded streams.
+                {% if current_user.is_authenticated and current_user.is_admin %}
+                    <br><strong style="color: var(--text-primary);">Admin:</strong> Add a direct or licensed media link in <a href="{{ url_for('edit_movie', id=movie.id) }}" style="color: var(--accent-blue);">Edit Title</a> to enable video downloads.
+                {% endif %}
+            </p>
+            <div class="dl-options">
+                <a href="{{ url_for('download_movie_info', id=movie.id) }}" class="btn" style="width: 100%;">↓ Save Movie Info (.txt)</a>
+                {% if movie.poster_url %}
+                    <a href="{{ movie.poster_url }}" target="_blank" rel="noopener" class="btn btn-glass btn-sm" style="width: 100%;">Open Poster Artwork</a>
+                {% endif %}
+            </div>
+        {% endif %}
+    </div>
+</div>
 {% endblock %}
 
 {% block extra_scripts %}
 <script>
+    function openDownloadModal() {
+        const backdrop = document.getElementById('download-modal');
+        const card = document.getElementById('download-modal-card');
+        if (!backdrop || !card) return;
+        backdrop.classList.add('open');
+        if (typeof window.anime === 'function') {
+            anime.remove([backdrop, card]);
+            anime({ targets: backdrop, opacity: [0, 1], duration: 240, easing: 'easeOutCubic' });
+            anime({ targets: card, opacity: [0, 1], translateY: [22, 0], scale: [0.95, 1], duration: 360, easing: 'easeOutExpo' });
+        }
+    }
+
+    function closeDownloadModal() {
+        const backdrop = document.getElementById('download-modal');
+        const card = document.getElementById('download-modal-card');
+        if (!backdrop || !card || !backdrop.classList.contains('open')) return;
+        if (typeof window.anime === 'function') {
+            anime.remove([backdrop, card]);
+            anime({ targets: card, opacity: [1, 0], translateY: [0, 16], scale: [1, 0.96], duration: 200, easing: 'easeInCubic' });
+            anime({
+                targets: backdrop,
+                opacity: [1, 0],
+                duration: 220,
+                easing: 'easeInCubic',
+                complete: () => backdrop.classList.remove('open')
+            });
+        } else {
+            backdrop.classList.remove('open');
+        }
+    }
+
+    document.getElementById('download-modal')?.addEventListener('click', (e) => {
+        if (e.target.id === 'download-modal') closeDownloadModal();
+    });
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeDownloadModal();
+    });
+
     (function () {
         const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         if (typeof window.anime !== 'function' || prefersReduced) return;
