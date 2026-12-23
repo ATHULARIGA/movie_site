@@ -527,6 +527,33 @@
             border-radius: 14px;
         }
 
+        .mode-switch {
+            display: inline-flex;
+            align-items: center;
+            padding: 3px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            gap: 2px;
+        }
+        .mode-switch a {
+            padding: 5px 14px;
+            border-radius: 999px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            letter-spacing: -0.01em;
+            color: var(--text-secondary);
+            transition: all 0.2s ease;
+            white-space: nowrap;
+        }
+        .mode-switch a.active {
+            background: #FFFFFF;
+            color: #000000;
+        }
+        .mode-switch a:not(.active):hover {
+            color: #F5F5F7;
+        }
+
         @media (max-width: 720px) {
             .container { padding: 0 18px; }
             .tv-nav-inner { height: 56px; gap: 10px; }
@@ -541,10 +568,10 @@
 <body>
     <nav class="tv-nav">
         <div class="container tv-nav-inner">
-            <a href="{{ url_for('index') }}" class="tv-brand">
-                <span>CineStream</span>
-                <span class="tv-brand-badge">tv</span>
-            </a>
+            <div class="mode-switch" role="tablist" aria-label="Switch mode">
+                <a href="{{ url_for('index') }}" class="{% if request.args.get('type') != 'anime' %}active{% endif %}">CineStream TV</a>
+                <a href="{{ url_for('index', type='anime') }}" class="{% if request.args.get('type') == 'anime' %}active{% endif %}">Anime</a>
+            </div>
             <div class="nav-search-wrap">
                 <input type="text" id="live-search-input" class="nav-search-input" placeholder="Search titles..." autocomplete="off">
                 <div id="live-search-dropdown" class="nav-search-dropdown"></div>
@@ -553,7 +580,6 @@
                 <li><a href="{{ url_for('index') }}" class="{% if request.endpoint == 'index' and not request.args.get('type') %}active{% endif %}">Home</a></li>
                 <li><a href="{{ url_for('index', type='movie') }}" class="{% if request.args.get('type') == 'movie' %}active{% endif %}">Movies</a></li>
                 <li><a href="{{ url_for('index', type='tv') }}" class="{% if request.args.get('type') == 'tv' %}active{% endif %}">TV Series</a></li>
-                <li><a href="{{ url_for('index', type='anime') }}" class="{% if request.args.get('type') == 'anime' %}active{% endif %}">Anime</a></li>
                 <li><a href="{{ url_for('search') }}" class="{% if request.endpoint == 'search' %}active{% endif %}">Search</a></li>
                 {% if current_user.is_authenticated %}
                     <li><a href="{{ url_for('watchlist') }}" class="{% if request.endpoint == 'watchlist' %}active{% endif %}">My List</a></li>
