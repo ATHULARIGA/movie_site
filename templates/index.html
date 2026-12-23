@@ -6,21 +6,25 @@
 <style>
     .hero-carousel {
         position: relative;
-        border-radius: 24px;
+        border-radius: 22px;
         overflow: hidden;
-        min-height: 76vh;
-        max-height: 680px;
-        background: #000000;
+        height: 410px;
+        min-height: 360px;
+        max-height: 430px;
+        background: #0a0a0c;
         border: 1px solid rgba(255, 255, 255, 0.12);
-        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
-        margin-bottom: 36px;
+        box-shadow: 0 20px 52px rgba(0, 0, 0, 0.72);
+        margin-bottom: 20px;
     }
 
     .hero-slide {
         position: absolute;
         inset: 0;
         display: flex;
-        align-items: flex-end;
+        align-items: center;
+        justify-content: space-between;
+        gap: 32px;
+        padding: 32px 44px;
         opacity: 0;
         pointer-events: none;
         transition: opacity 0.65s ease;
@@ -37,18 +41,36 @@
         width: 100%;
         height: 100%;
         object-fit: cover;
-        object-position: center 20%;
-        filter: brightness(0.75);
-        transform: scale(1.02);
+        object-position: center center;
+        filter: blur(22px) brightness(0.42) saturate(145%);
+        transform: scale(1.08);
     }
 
     .hero-gradient {
         position: absolute;
         inset: 0;
         background:
-            linear-gradient(to top, #000000 0%, rgba(0, 0, 0, 0.85) 18%, rgba(0, 0, 0, 0.35) 45%, transparent 75%),
-            linear-gradient(to right, rgba(0, 0, 0, 0.78) 0%, rgba(0, 0, 0, 0.35) 42%, transparent 75%),
-            linear-gradient(to bottom, rgba(0, 0, 0, 0.55) 0%, transparent 22%);
+            linear-gradient(to top, rgba(0, 0, 0, 0.88) 0%, rgba(0, 0, 0, 0.35) 55%, rgba(0, 0, 0, 0.45) 100%),
+            linear-gradient(to right, rgba(0, 0, 0, 0.82) 0%, rgba(0, 0, 0, 0.42) 55%, rgba(0, 0, 0, 0.25) 100%);
+    }
+
+    .hero-side-poster {
+        position: relative;
+        z-index: 2;
+        flex: 0 0 185px;
+        aspect-ratio: 2 / 3;
+        border-radius: 14px;
+        overflow: hidden;
+        box-shadow: 0 18px 42px rgba(0, 0, 0, 0.75);
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        background: var(--bg-elevated);
+    }
+
+    .hero-side-poster img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
     }
 
     .tech-badge {
@@ -82,34 +104,34 @@
     .hero-content {
         position: relative;
         z-index: 2;
-        max-width: 580px;
-        padding: 44px;
+        max-width: 600px;
+        padding: 0;
     }
 
     .hero-eyebrow {
-        font-size: 0.78rem;
+        font-size: 0.72rem;
         font-weight: 700;
-        letter-spacing: 0.1em;
+        letter-spacing: 0.12em;
         text-transform: uppercase;
         color: var(--text-secondary);
-        margin-bottom: 10px;
+        margin-bottom: 8px;
     }
 
     .hero-title {
-        font-size: clamp(2rem, 4vw, 3.1rem);
+        font-size: clamp(1.75rem, 3.2vw, 2.55rem);
         font-weight: 800;
         letter-spacing: -0.03em;
         line-height: 1.08;
-        margin-bottom: 14px;
+        margin-bottom: 12px;
     }
 
     .hero-desc {
-        color: rgba(245, 245, 247, 0.82);
-        font-size: 0.98rem;
-        line-height: 1.55;
-        margin: 14px 0 24px;
+        color: rgba(245, 245, 247, 0.84);
+        font-size: 0.92rem;
+        line-height: 1.5;
+        margin: 12px 0 20px;
         display: -webkit-box;
-        -webkit-line-clamp: 3;
+        -webkit-line-clamp: 2;
         -webkit-box-orient: vertical;
         overflow: hidden;
     }
@@ -304,8 +326,9 @@
     }
 
     @media (max-width: 720px) {
-        .hero-carousel { min-height: 360px; }
-        .hero-content { padding: 28px 22px; }
+        .hero-carousel { height: 340px; min-height: 320px; }
+        .hero-slide { padding: 24px 20px; align-items: flex-end; }
+        .hero-side-poster { display: none; }
         .hero-dots { right: 18px; bottom: 16px; }
     }
 </style>
@@ -344,6 +367,11 @@
                         <a href="{{ url_for('movie_detail', id=featured.id) }}" class="btn btn-circle-glass" title="Details" style="font-size: 0.95rem; font-weight: 700;">i</a>
                     </div>
                 </div>
+                {% if featured.poster_url %}
+                    <a href="{{ url_for('movie_detail', id=featured.id) }}" class="hero-side-poster" aria-label="{{ featured.title }}">
+                        <img src="{{ featured.poster_url }}" alt="{{ featured.title }}">
+                    </a>
+                {% endif %}
             </div>
         {% endfor %}
         {% if featured_movies|length > 1 %}
