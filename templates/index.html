@@ -255,7 +255,7 @@
 {% endblock %}
 
 {% block content %}
-{% if featured_movies and not search_query and not active_genre and movies.page == 1 %}
+{% if featured_movies and not search_query and not active_genre and not active_type and movies.page == 1 %}
     <section class="hero-carousel" id="hero-carousel">
         {% for featured in featured_movies %}
             <div class="hero-slide {% if loop.first %}active{% endif %}">
@@ -301,6 +301,13 @@
 
 {% if genres %}
     <section class="filter-panel">
+        <div class="filter-row">
+            <span class="filter-label">Type</span>
+            <a href="{{ url_for('index') }}" class="genre-chip {% if not active_type %}active{% endif %}" style="padding: 5px 14px; font-size: 0.8rem;">All</a>
+            <a href="{{ url_for('index', type='movie', genre=active_genre, sort=sort_by) }}" class="genre-chip {% if active_type == 'movie' %}active{% endif %}" style="padding: 5px 14px; font-size: 0.8rem;">Movies</a>
+            <a href="{{ url_for('index', type='tv', genre=active_genre, sort=sort_by) }}" class="genre-chip {% if active_type == 'tv' %}active{% endif %}" style="padding: 5px 14px; font-size: 0.8rem;">TV Series</a>
+        </div>
+        <div class="filter-divider"></div>
         <div class="filter-row">
             <span class="filter-label">Genre</span>
             <a href="{{ url_for('index') }}" class="genre-chip {% if not active_genre and not active_decade %}active{% endif %}">All</a>
@@ -374,6 +381,10 @@
     <h2 class="section-title">
         {% if search_query %}
             Results for “{{ search_query }}”
+        {% elif active_type == 'tv' %}
+            TV Series
+        {% elif active_type == 'movie' %}
+            Movies
         {% elif active_genre %}
             {{ active_genre }}
         {% else %}

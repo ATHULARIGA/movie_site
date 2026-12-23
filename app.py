@@ -179,6 +179,7 @@ def index():
     search_query = request.args.get('search', '').strip()
     active_genre = request.args.get('genre', '').strip()
     active_decade = request.args.get('decade', '').strip()
+    active_type = request.args.get('type', '').strip()
     sort_by = request.args.get('sort', 'newest').strip()
 
     all_movies = Movie.query.order_by(Movie.year.desc(), Movie.id.desc()).all()
@@ -198,6 +199,8 @@ def index():
         query = query.filter(Movie.title.contains(search_query))
     if active_genre:
         query = query.filter(Movie.genre.contains(active_genre))
+    if active_type in ('movie', 'tv'):
+        query = query.filter(Movie.media_type == active_type)
     if active_decade == '2020s':
         query = query.filter(Movie.year >= 2020)
     elif active_decade == '2010s':
@@ -266,6 +269,7 @@ def index():
         search_query=search_query,
         active_genre=active_genre,
         active_decade=active_decade,
+        active_type=active_type,
         sort_by=sort_by,
         genres=genres,
         featured_movies=featured_movies,

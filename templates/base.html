@@ -550,7 +550,9 @@
                 <div id="live-search-dropdown" class="nav-search-dropdown"></div>
             </div>
             <ul class="tv-nav-links">
-                <li><a href="{{ url_for('index') }}" class="{% if request.endpoint == 'index' %}active{% endif %}">Home</a></li>
+                <li><a href="{{ url_for('index') }}" class="{% if request.endpoint == 'index' and not request.args.get('type') %}active{% endif %}">Home</a></li>
+                <li><a href="{{ url_for('index', type='movie') }}" class="{% if request.args.get('type') == 'movie' %}active{% endif %}">Movies</a></li>
+                <li><a href="{{ url_for('index', type='tv') }}" class="{% if request.args.get('type') == 'tv' %}active{% endif %}">TV Series</a></li>
                 <li><a href="{{ url_for('search') }}" class="{% if request.endpoint == 'search' %}active{% endif %}">Search</a></li>
                 {% if current_user.is_authenticated %}
                     <li><a href="{{ url_for('watchlist') }}" class="{% if request.endpoint == 'watchlist' %}active{% endif %}">My List</a></li>
