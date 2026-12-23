@@ -47,6 +47,31 @@
             color: #fff;
         }
 
+        /* Global Page Ambient Cursor Spotlight */
+        .cursor-spotlight {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+            background: radial-gradient(
+                620px circle at var(--page-mx, 50vw) var(--page-my, 20vh),
+                rgba(255, 255, 255, 0.055),
+                transparent 58%
+            );
+            opacity: var(--page-glare, 0);
+            transition: opacity 0.35s ease;
+        }
+        body.anime-theme .cursor-spotlight {
+            background: radial-gradient(
+                620px circle at var(--page-mx, 50vw) var(--page-my, 20vh),
+                rgba(255, 77, 109, 0.11),
+                transparent 58%
+            );
+        }
+        @media (pointer: coarse), (prefers-reduced-motion: reduce) {
+            .cursor-spotlight { display: none; }
+        }
+
         /* Scroll Progress Bar */
         .scroll-progress {
             position: fixed;
@@ -962,6 +987,7 @@
     {% block extra_styles %}{% endblock %}
 </head>
 <body class="{% if request.args.get('mode') == 'anime' or request.args.get('type') == 'anime' %}anime-theme{% endif %}">
+    <div class="cursor-spotlight" id="cursor-spotlight" aria-hidden="true"></div>
     <div class="scroll-progress" id="scroll-progress" aria-hidden="true"></div>
     {% if request.args.get('mode') == 'anime' or request.args.get('type') == 'anime' %}
         <div class="sakura-layer" id="sakura-layer" aria-hidden="true"></div>
@@ -1394,8 +1420,38 @@
                 });
 
                 if (isFinePointer) {
-                    /* Soft cursor spotlight on glass panels, filter bar, and top navbar */
-                    document.querySelectorAll('.glass-panel, .filter-panel, .tv-nav').forEach(panel => {
+                    /* Ambient cursor spotlight across the whole page */
+                    const pageSpot = document.getElementById('cursor-spotlight');
+                    if (pageSpot) {
+                        let targetX = window.innerWidth * 0.5;
+                        let targetY = window.innerHeight * 0.2;
+                        let curX = targetX;
+                        let curY = targetY;
+                        let rafId = null;
+                        const tick = () => {
+                            curX += (targetX - curX) * 0.14;
+                            curY += (targetY - curY) * 0.14;
+                            pageSpot.style.setProperty('--page-mx', curX.toFixed(1) + 'px');
+                            pageSpot.style.setProperty('--page-my', curY.toFixed(1) + 'px');
+                            if (Math.abs(targetX - curX) > 0.5 || Math.abs(targetY - curY) > 0.5) {
+                                rafId = requestAnimationFrame(tick);
+                            } else {
+                                rafId = null;
+                            }
+                        };
+                        document.addEventListener('mousemove', (e) => {
+                            targetX = e.clientX;
+                            targetY = e.clientY;
+                            pageSpot.style.setProperty('--page-glare', '1');
+                            if (!rafId) rafId = requestAnimationFrame(tick);
+                        }, { passive: true });
+                        document.addEventListener('mouseleave', () => {
+                            pageSpot.style.setProperty('--page-glare', '0');
+                        });
+                    }
+
+                    /* Soft cursor spotlight on glass panels, filter bar, hero carousel, and top navbar */
+                    document.querySelectorAll('.glass-panel, .filter-panel, .tv-nav, .hero-carousel').forEach(panel => {
                         panel.addEventListener('mousemove', (e) => {
                             const r = panel.getBoundingClientRect();
                             panel.style.setProperty('--mx', (e.clientX - r.left) + 'px');
