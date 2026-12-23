@@ -190,11 +190,19 @@
 {% endif %}
 
 {% if genres %}
-    <div class="genre-chips">
+    <div class="genre-chips" style="align-items: center;">
         <a href="{{ url_for('index') }}" class="genre-chip {% if not active_genre %}active{% endif %}">All</a>
         {% for g in genres %}
             <a href="{{ url_for('index', genre=g) }}" class="genre-chip {% if active_genre == g %}active{% endif %}">{{ g }}</a>
         {% endfor %}
+        <a href="{{ url_for('surprise', genre=active_genre) }}" class="btn btn-sm" style="margin-left: auto;">🎲 Surprise Me</a>
+    </div>
+    <div class="genre-chips" style="margin-top: -8px; margin-bottom: 22px;">
+        <span style="color: var(--text-tertiary); font-size: 0.78rem; padding: 6px 4px; font-weight: 600;">MOOD:</span>
+        <a href="{{ url_for('index', genre='Sci-Fi') }}" class="genre-chip" style="padding: 5px 12px; font-size: 0.78rem;">🧠 Mind-Bending</a>
+        <a href="{{ url_for('index', genre='Thriller') }}" class="genre-chip" style="padding: 5px 12px; font-size: 0.78rem;">⚡ Edge of Your Seat</a>
+        <a href="{{ url_for('index', genre='Animation') }}" class="genre-chip" style="padding: 5px 12px; font-size: 0.78rem;">✨ Feel-Good</a>
+        <a href="{{ url_for('index', genre='Adventure') }}" class="genre-chip" style="padding: 5px 12px; font-size: 0.78rem;">🌍 Epic</a>
     </div>
 {% endif %}
 
@@ -215,6 +223,29 @@
                 <div class="movie-card-info">
                     <div class="movie-card-title">{{ movie.title }}</div>
                     <div class="movie-card-meta">{{ movie.year }} · {{ movie.genre }}</div>
+                </div>
+            </a>
+        {% endfor %}
+    </div>
+{% endif %}
+
+{% if because_you_watched and not search_query and not active_genre and movies.page == 1 %}
+    <div class="section-header" style="margin-top: 24px;">
+        <h2 class="section-title">Because You Watched {{ because_title }}</h2>
+    </div>
+    <div class="carousel-row">
+        {% for movie in because_you_watched %}
+            <a href="{{ url_for('movie_detail', id=movie.id) }}" class="movie-card">
+                <div class="movie-poster-wrap">
+                    {% if movie.poster_url %}
+                        <img src="{{ movie.poster_url }}" alt="{{ movie.title }}" loading="lazy">
+                    {% else %}
+                        <div class="movie-poster-fallback">No Poster</div>
+                    {% endif %}
+                </div>
+                <div class="movie-card-info">
+                    <div class="movie-card-title">{{ movie.title }}</div>
+                    <div class="movie-card-meta">{{ movie.year }}{% if movie.rating > 0 %} · ★ {{ "%.1f"|format(movie.rating) }}{% endif %}</div>
                 </div>
             </a>
         {% endfor %}

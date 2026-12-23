@@ -222,6 +222,8 @@ def index():
 
     # Personalized rows for logged-in users
     continue_watching = []
+    because_you_watched = []
+    because_title = None
     watchlist_ids = set()
     if current_user.is_authenticated:
         try:
@@ -232,6 +234,17 @@ def index():
                 .all()
             )
             continue_watching = [h.movie for h in history if h.movie]
+            if continue_watching:
+                last_m = continue_watching[0]
+                because_title = last_m.title
+                last_genre = (last_m.genre or '').split(',')[0].strip()
+                if last_genre:
+                    because_you_watched = (
+                        Movie.query.filter(Movie.id != last_m.id, Movie.genre.contains(last_genre))
+                        .order_by(Movie.rating.desc())
+                        .limit(8)
+                        .all()
+                    )
             wl = Watchlist.query.filter_by(user_id=current_user.id).all()
             watchlist_ids = {w.movie_id for w in wl}
         except Exception:
@@ -249,8 +262,27 @@ def index():
         top_rated=top_rated,
         genre_rows=genre_rows,
         continue_watching=continue_watching,
+        because_you_watched=because_you_watched,
+        because_title=because_title,
         watchlist_ids=watchlist_ids,
     )
+
+
+@app.route('/surprise')
+def surprise():
+    genre = request.args.get('genre', '').strip()
+    query = Movie.query
+    if genre:
+        query = query.filter(Movie.genre.contains(genre))
+    all_items = query.all()
+    if not all_items:
+        all_items = Movie.query.all()
+    if not all_items:
+        flash('No movies available yet.')
+        return redirect(url_for('index'))
+    import random
+    choice = random.choice(all_items)
+    return redirect(url_for('movie_detail', id=choice.id))
 
 
 @app.route('/api/search')
@@ -418,11 +450,21 @@ def profile():
         .limit(8)
         .all()
     )
+    history_movies = [h.movie for h in history_items if h.movie]
+    genre_counts = {}
+    for hm in history_movies:
+        for g in (hm.genre or '').split(','):
+            g_clean = g.strip()
+            if g_clean:
+                genre_counts[g_clean] = genre_counts.get(g_clean, 0) + 1
+    top_genre = max(genre_counts, key=genre_counts.get) if genre_counts else None
     return render_template(
         'profile.html',
         watchlist_count=watchlist_count,
         review_count=review_count,
-        history_movies=[h.movie for h in history_items if h.movie],
+        history_movies=history_movies,
+        top_genre=top_genre,
+        explored_genres=len(genre_counts),
     )
 
 

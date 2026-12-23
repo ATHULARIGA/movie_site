@@ -201,13 +201,15 @@
             {% endif %}
 
             {% if movie.tmdb_id %}
-                <div style="display: flex; gap: 8px; margin-top: 20px; margin-bottom: -12px;">
+                <div style="display: flex; gap: 8px; margin-top: 20px; margin-bottom: -12px; align-items: center; flex-wrap: wrap;">
                     <button type="button" class="btn btn-sm" id="srv-1" onclick="setPlayerServer(1)">Server 1</button>
                     <button type="button" class="btn btn-glass btn-sm" id="srv-2" onclick="setPlayerServer(2)">Server 2</button>
+                    <button type="button" class="btn btn-glass btn-sm" id="lights-btn" onclick="toggleTheaterMode()" style="margin-left: auto;">🌙 Lights Off</button>
                 </div>
+                <div id="theater-overlay" onclick="toggleTheaterMode()" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.94); z-index:900;"></div>
             {% endif %}
 
-            <div class="player-shell">
+            <div class="player-shell" id="player-shell">
                 {% if movie.tmdb_id %}
                     {% if movie.media_type == 'tv' %}
                         <iframe id="stream-player" src="https://vidsrc.to/embed/tv/{{ movie.tmdb_id }}/{{ season }}/{{ episode }}" allowfullscreen></iframe>
@@ -239,6 +241,16 @@
                         s2.className = 'btn btn-sm';
                         s1.className = 'btn btn-glass btn-sm';
                     }
+                }
+                function toggleTheaterMode() {
+                    const overlay = document.getElementById('theater-overlay');
+                    const shell = document.getElementById('player-shell');
+                    const btn = document.getElementById('lights-btn');
+                    const on = overlay.style.display === 'none';
+                    overlay.style.display = on ? 'block' : 'none';
+                    shell.style.position = on ? 'relative' : '';
+                    shell.style.zIndex = on ? '950' : '';
+                    btn.textContent = on ? '☀ Lights On' : '🌙 Lights Off';
                 }
             </script>
             {% endif %}
