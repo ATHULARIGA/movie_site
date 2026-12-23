@@ -781,6 +781,7 @@
                 <li><a href="{{ url_for('search') }}" class="{% if request.endpoint == 'search' %}active{% endif %}">Search</a></li>
                 {% if current_user.is_authenticated %}
                     <li><a href="{{ url_for('watchlist') }}" class="{% if request.endpoint == 'watchlist' %}active{% endif %}">My List</a></li>
+                    <li><a href="{{ url_for('circles') }}" class="{% if request.endpoint in ['circles', 'circle_detail'] %}active{% endif %}">Circles</a></li>
                     <li><a href="{{ url_for('profile') }}" class="{% if request.endpoint == 'profile' %}active{% endif %}">Profile</a></li>
                     {% if current_user.is_admin %}
                         <li><a href="{{ url_for('admin') }}" class="{% if request.endpoint in ['admin', 'add_movie', 'edit_movie'] %}active{% endif %}">Admin</a></li>

@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+
+{% block title %}Friend Circles — CineStream TV{% endblock %}
+
+{% block extra_styles %}
+<style>
+    .circle-actions-grid {
+        display: grid;
+        grid-template-columns: 1.25fr 1fr;
+        gap: 20px;
+        margin-bottom: 34px;
+    }
+
+    .circles-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+        gap: 20px;
+    }
+
+    .circle-card {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 18px;
+        transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.24s ease, box-shadow 0.24s ease;
+    }
+
+    .circle-card:hover {
+        transform: scale(1.02);
+        border-color: rgba(255, 255, 255, 0.28);
+        box-shadow: 0 0 24px rgba(255, 255, 255, 0.1);
+    }
+
+    .circle-code {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 10px;
+        border-radius: var(--radius-pill);
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.78rem;
+        letter-spacing: 0.08em;
+        color: var(--text-primary);
+    }
+
+    .circle-stats {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        font-size: 0.84rem;
+        color: var(--text-secondary);
+    }
+
+    @media (max-width: 780px) {
+        .circle-actions-grid { grid-template-columns: 1fr; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="section-header" style="margin-top: 8px; flex-wrap: wrap; gap: 10px;">
+    <div>
+        <h1 class="section-title" style="font-size: 2rem;">Friend Circles</h1>
+        <p class="section-subtitle" style="margin-top: 4px;">Create a group with friends so everyone's watchlist appears together.</p>
+    </div>
+</div>
+
+<div class="circle-actions-grid">
+    <div class="glass-panel">
+        <h2 style="font-size: 1.2rem; font-weight: 700; margin-bottom: 6px;">Create a Circle</h2>
+        <p style="color: var(--text-secondary); font-size: 0.88rem; margin-bottom: 18px;">
+            Start a private movie group and invite friends with a code.
+        </p>
+        <form method="POST" action="{{ url_for('create_circle') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="form-group">
+                <label for="circle-name">Circle Name</label>
+                <input id="circle-name" type="text" name="name" placeholder="e.g., Friday Movie Night" maxlength="80" required>
+            </div>
+            <div class="form-group">
+                <label for="circle-desc">Description (optional)</label>
+                <input id="circle-desc" type="text" name="description" placeholder="Sci-fi marathons, weekend binges..." maxlength="240">
+            </div>
+            <button type="submit" class="btn">+ Create Circle</button>
+        </form>
+    </div>
+
+    <div class="glass-panel">
+        <h2 style="font-size: 1.2rem; font-weight: 700; margin-bottom: 6px;">Join with Invite Code</h2>
+        <p style="color: var(--text-secondary); font-size: 0.88rem; margin-bottom: 18px;">
+            Got a code from a friend? Enter it below to share watchlists.
+        </p>
+        <form method="POST" action="{{ url_for('join_circle') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="form-group">
+                <label for="invite-code">Invite Code</label>
+                <input id="invite-code" type="text" name="invite_code" placeholder="e.g., A1B2C3D4" maxlength="12" style="text-transform: uppercase; letter-spacing: 0.1em; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;" required>
+            </div>
+            <button type="submit" class="btn btn-glass">Join Circle</button>
+        </form>
+    </div>
+</div>
+
+<div class="section-header">
+    <h2 class="section-title">Your Circles</h2>
+    <span class="section-subtitle">{{ circle_cards|length }} group{% if circle_cards|length != 1 %}s{% endif %}</span>
+</div>
+
+{% if circle_cards %}
+    <div class="circles-grid">
+        {% for item in circle_cards %}
+            <a href="{{ url_for('circle_detail', id=item.circle.id) }}" class="glass-panel circle-card">
+                <div>
+                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px;">
+                        <h3 style="font-size: 1.25rem; font-weight: 700; letter-spacing: -0.02em;">{{ item.circle.name }}</h3>
+                        {% if item.is_creator %}
+                            <span class="meta-pill" style="font-size: 0.7rem;">Host</span>
+                        {% endif %}
+                    </div>
+                    {% if item.circle.description %}
+                        <p style="color: var(--text-secondary); font-size: 0.9rem; line-height: 1.5;">{{ item.circle.description }}</p>
+                    {% endif %}
+                </div>
+                <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
+                    <div class="circle-stats">
+                        <span>{{ item.member_count }} member{% if item.member_count != 1 %}s{% endif %}</span>
+                        <span>·</span>
+                        <span>{{ item.movie_count }} title{% if item.movie_count != 1 %}s{% endif %}</span>
+                    </div>
+                    <span class="circle-code">{{ item.circle.invite_code }}</span>
+                </div>
+            </a>
+        {% endfor %}
+    </div>
+{% else %}
+    <div class="glass-panel empty-state">
+        <h2>No circles yet</h2>
+        <p>Create your first Friend Circle above or join one using an invite code.</p>
+    </div>
+{% endif %}
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    (function () {
+        if (typeof window.anime !== 'function') return;
+        const cards = document.querySelectorAll('.circle-card');
+        if (cards.length) {
+            anime({
+                targets: cards,
+                opacity: [0, 1],
+                translateY: [20, 0],
+                scale: [0.97, 1],
+                duration: 520,
+                delay: anime.stagger(55),
+                easing: 'easeOutExpo'
+            });
+        }
+    })();
+</script>
+{% endblock %}
