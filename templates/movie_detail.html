@@ -82,20 +82,25 @@
     }
 
     .tv-picker {
-        display: flex;
+        display: inline-flex;
         gap: 10px;
         align-items: center;
         margin-top: 18px;
         flex-wrap: wrap;
+        padding: 8px 12px;
+        border-radius: 14px;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid var(--border-subtle);
     }
 
     .tv-picker input {
-        width: 80px;
-        padding: 8px 12px;
+        width: 78px;
+        padding: 7px 10px;
         border-radius: var(--radius-sm);
         border: 1px solid var(--border-subtle);
         background: rgba(255, 255, 255, 0.08);
         color: var(--text-primary);
+        font-family: var(--font-sans);
     }
 
     .player-shell {

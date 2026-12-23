@@ -856,10 +856,12 @@
         </section>
     {% endif %}
 
-    <div id="chapter-03" class="kage-chapter-bar" style="margin-bottom: -24px;">
-        <span>03 — Afterlight · Top Ranked</span>
-        <span style="letter-spacing: 0.25em;">余光</span>
-    </div>
+    {% if top_rated %}
+        <div id="chapter-03" class="kage-chapter-bar" style="margin-bottom: -24px;">
+            <span>03 — Afterlight · Top Ranked</span>
+            <span style="letter-spacing: 0.25em;">余光</span>
+        </div>
+    {% endif %}
 {% elif featured_movies and not search_query and not active_genre and not active_type and movies.page == 1 %}
     <section class="hero-carousel" id="hero-carousel">
         {% for featured in featured_movies %}
@@ -1046,7 +1048,7 @@
 
     {% if top_rated and not search_query and not active_genre and movies.page == 1 %}
         <div class="section-header">
-            <h2 class="section-title">Top 10 on CineStream TV</h2>
+            <h2 class="section-title">{% if is_anime_mode %}Top 10 Anime{% else %}Top 10 on CineStream TV{% endif %}</h2>
         </div>
         <div class="carousel-row">
             {% for movie in top_rated[:10] %}
@@ -1077,7 +1079,7 @@
                 {% set ns.shown = ns.shown + 1 %}
                 <div class="section-header">
                     <h2 class="section-title">{{ g }}</h2>
-                    <a href="{{ url_for('index', genre=g) }}" class="section-subtitle" style="color: var(--accent-blue);">See All →</a>
+                    <a href="{{ url_for('index', mode=active_mode or None, genre=g) }}" class="section-subtitle" style="color: var(--accent-blue);">See All →</a>
                 </div>
                 <div class="carousel-row">
                     {% for movie in items %}
@@ -1101,8 +1103,8 @@
     {% endif %}
 {% else %}
     <div class="glass-panel empty-state">
-        <h2>No movies found</h2>
-        <p>Try a different filter or <a href="{{ url_for('index') }}" style="color: var(--accent-blue);">browse all movies</a>.</p>
+        <h2>No titles found</h2>
+        <p>Try a different filter or <a href="{{ url_for('index', mode=active_mode or None) }}" style="color: var(--accent-blue);">browse all {% if is_anime_mode %}anime{% else %}titles{% endif %}</a>.</p>
     </div>
 {% endif %}
 

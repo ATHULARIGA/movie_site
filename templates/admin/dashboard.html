@@ -69,7 +69,7 @@
 
 <div class="section-header">
     <h2 class="section-title">Library</h2>
-    <span class="section-subtitle">{{ movies|length }} movie{% if movies|length != 1 %}s{% endif %}</span>
+    <span class="section-subtitle">{{ movies|length }} title{% if movies|length != 1 %}s{% endif %}</span>
 </div>
 
 {% if movies %}
@@ -112,6 +112,10 @@ function getCSRFToken() {
     return token ? token.getAttribute('content') : '';
 }
 
+function escHtml(s) {
+    return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
 function searchTMDB() {
     const query = document.getElementById('tmdb-search').value;
     if (!query) return;
@@ -128,7 +132,7 @@ function searchTMDB() {
     .then(data => {
         const resultsDiv = document.getElementById('tmdb-results');
         if (data.error) {
-            resultsDiv.innerHTML = `<div class="alert alert-error" style="margin-bottom:0;">Error: ${data.error}</div>`;
+            resultsDiv.innerHTML = `<div class="alert alert-error" style="margin-bottom:0;">Error: ${escHtml(data.error)}</div>`;
             return;
         }
 
@@ -136,12 +140,16 @@ function searchTMDB() {
             let html = '';
             data.results.slice(0, 8).forEach(movie => {
                 const badge = movie.media_type === 'tv' ? 'TV Series' : 'Movie';
+                const safeType = movie.media_type === 'tv' ? 'tv' : 'movie';
+                const safeId = Number(movie.id) || 0;
+                const year = movie.release_date ? escHtml(movie.release_date.substring(0, 4)) : 'Unknown';
+                const desc = movie.overview ? escHtml(movie.overview.substring(0, 110)) + '...' : 'No description';
                 html += `
                     <div class="tmdb-item">
-                        <strong>${movie.title}</strong> <span style="color: var(--text-secondary);">(${movie.release_date ? movie.release_date.substring(0, 4) : 'Unknown'})</span>
+                        <strong>${escHtml(movie.title)}</strong> <span style="color: var(--text-secondary);">(${year})</span>
                         <span class="meta-pill" style="margin-left: 6px; padding: 2px 8px; font-size: 0.68rem;">${badge}</span>
-                        <small>${movie.overview ? movie.overview.substring(0, 110) + '...' : 'No description'}</small>
-                        <button onclick="addFromTMDB(${movie.id}, '${movie.media_type || 'movie'}')" class="btn btn-sm">Add to Library</button>
+                        <small>${desc}</small>
+                        <button onclick="addFromTMDB(${safeId}, '${safeType}')" class="btn btn-sm">Add to Library</button>
                     </div>
                 `;
             });
@@ -151,7 +159,7 @@ function searchTMDB() {
         }
     })
     .catch(error => {
-        document.getElementById('tmdb-results').innerHTML = `<div class="alert alert-error" style="margin-bottom:0;">Error: ${error.message}</div>`;
+        document.getElementById('tmdb-results').innerHTML = `<div class="alert alert-error" style="margin-bottom:0;">Error: ${escHtml(error.message)}</div>`;
     });
 }
 
@@ -167,14 +175,14 @@ function syncPopular(category = 'popular') {
     .then(r => r.json())
     .then(data => {
         if (data.error) {
-            status.innerHTML = `<span style="color:#ff9f99;">Error: ${data.error}</span>`;
+            status.innerHTML = `<span style="color:#ff9f99;">Error: ${escHtml(data.error)}</span>`;
         } else {
-            status.innerHTML = `<span style="color:#82f0a0;">Added ${data.added} new movies! Reloading...</span>`;
+            status.innerHTML = `<span style="color:#82f0a0;">Added ${Number(data.added) || 0} new titles! Reloading...</span>`;
             setTimeout(() => location.reload(), 1200);
         }
     })
     .catch(err => {
-        status.innerHTML = `<span style="color:#ff9f99;">Error: ${err.message}</span>`;
+        status.innerHTML = `<span style="color:#ff9f99;">Error: ${escHtml(err.message)}</span>`;
     })
     .finally(() => { btn.disabled = false; });
 }
