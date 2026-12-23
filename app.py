@@ -345,23 +345,6 @@ def index():
     )
 
 
-@app.route('/surprise')
-def surprise():
-    genre = request.args.get('genre', '').strip()
-    query = Movie.query
-    if genre:
-        query = query.filter(Movie.genre.contains(genre))
-    all_items = query.all()
-    if not all_items:
-        all_items = Movie.query.all()
-    if not all_items:
-        flash('No movies available yet.')
-        return redirect(url_for('index'))
-    import random
-    choice = random.choice(all_items)
-    return redirect(url_for('movie_detail', id=choice.id))
-
-
 @app.route('/api/search')
 def api_search():
     q = request.args.get('q', '').strip()

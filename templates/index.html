@@ -367,7 +367,6 @@
             </div>
             <div class="filter-bar-actions">
                 <button type="button" class="btn btn-glass btn-sm" id="toggle-filters-btn" onclick="toggleFiltersDrawer()">Filters ▾</button>
-                <a href="{{ url_for('surprise', genre=active_genre) }}" class="btn btn-sm" title="Pick a random title (Shortcut: R)">🎲 Surprise</a>
             </div>
         </div>
         <div class="filter-drawer {% if active_decade %}open{% endif %}" id="filter-drawer">
