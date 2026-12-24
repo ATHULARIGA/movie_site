@@ -6,6 +6,9 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="theme-color" content="#000000">
     <link rel="manifest" href="/manifest.json">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@600;700&display=swap" rel="stylesheet">
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%23000'/><text x='50%25' y='56%25' text-anchor='middle' fill='%23fff' font-family='system-ui,sans-serif' font-weight='800' font-size='28'>tv</text></svg>">
     <title>{% block title %}CineStream TV{% endblock %}</title>
     <style>
@@ -29,6 +32,19 @@
         }
 
         * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        .jp-brand {
+            font-family: "Noto Serif JP", "Hiragino Mincho ProN", "Yu Mincho", Georgia, serif;
+            font-weight: 700;
+            letter-spacing: 0.1em;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .jp-kanji {
+            font-size: 1.05em;
+            line-height: 1;
+        }
 
         html, body {
             background-color: var(--bg-primary);
@@ -1047,7 +1063,7 @@
             <div class="mode-switch" id="mode-switch" role="tablist" aria-label="Switch mode">
                 <span class="mode-switch-thumb" id="mode-switch-thumb" aria-hidden="true"></span>
                 <a href="{{ url_for('index') }}" class="{% if not on_anime_page %}active{% endif %}">CineStream TV</a>
-                <a href="{{ url_for('anime_home') }}" class="{% if on_anime_page %}active{% endif %}">Anime</a>
+                <a href="{{ url_for('anime_home') }}" class="{% if on_anime_page %}active{% endif %}" title="Anime" aria-label="KAGE Anime"><span class="jp-brand"><span class="jp-kanji">影</span><span>KAGE</span></span></a>
             </div>
             <ul class="tv-nav-links">
                 {% set home_ep = 'anime_home' if on_anime_page else 'index' %}
