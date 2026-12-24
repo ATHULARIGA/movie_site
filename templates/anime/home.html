@@ -533,6 +533,150 @@
         color: #f5f2ed;
     }
 
+    /* Top Trending Sidebar (Re:ANIME-style in crimson/gold Anime palette) */
+    .kage-archive-layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 316px;
+        gap: 24px;
+        align-items: start;
+        margin-top: 10px;
+    }
+
+    .kage-trending-panel {
+        background: rgba(16, 12, 20, 0.86);
+        border: 1px solid rgba(245, 242, 237, 0.12);
+        border-radius: 16px;
+        padding: 18px 16px;
+        position: sticky;
+        top: 78px;
+    }
+
+    .kage-trending-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding-bottom: 12px;
+        margin-bottom: 12px;
+        border-bottom: 1px solid rgba(245, 242, 237, 0.1);
+    }
+
+    .kage-trending-title {
+        font-size: 1.05rem;
+        font-weight: 800;
+        letter-spacing: -0.01em;
+        color: #f5f2ed;
+    }
+
+    .kage-trending-tabs {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .kage-tr-tab {
+        background: none;
+        border: none;
+        padding: 2px 0;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.68rem;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        color: rgba(245, 242, 237, 0.45);
+        cursor: pointer;
+        border-bottom: 2px solid transparent;
+        transition: color 0.18s ease, border-color 0.18s ease;
+    }
+
+    .kage-tr-tab:hover { color: rgba(245, 242, 237, 0.85); }
+    .kage-tr-tab.active { color: #e63946; border-bottom-color: #e63946; }
+
+    .kage-trending-list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .kage-tr-card {
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 12px 12px 14px;
+        border-radius: 10px;
+        overflow: hidden;
+        background: rgba(24, 18, 30, 0.72);
+        border: 1px solid rgba(245, 242, 237, 0.08);
+        transition: border-color 0.2s ease, transform 0.2s ease;
+        min-height: 64px;
+    }
+
+    .kage-tr-card:hover {
+        border-color: rgba(230, 57, 70, 0.55);
+        transform: translateX(3px);
+    }
+
+    .kage-tr-bg {
+        position: absolute;
+        top: 0;
+        right: 0;
+        width: 62%;
+        height: 100%;
+        object-fit: cover;
+        opacity: 0.34;
+        z-index: 0;
+        pointer-events: none;
+        mask-image: linear-gradient(to left, rgba(0, 0, 0, 0.95) 0%, transparent 100%);
+        -webkit-mask-image: linear-gradient(to left, rgba(0, 0, 0, 0.95) 0%, transparent 100%);
+    }
+
+    .kage-tr-rank {
+        position: relative;
+        z-index: 1;
+        width: 24px;
+        text-align: center;
+        font-size: 1.25rem;
+        font-weight: 900;
+        font-style: italic;
+        color: #f5f2ed;
+        flex-shrink: 0;
+    }
+
+    .kage-tr-rank.top { color: #f4c97a; }
+
+    .kage-tr-info {
+        position: relative;
+        z-index: 1;
+        min-width: 0;
+        flex: 1;
+    }
+
+    .kage-tr-name {
+        font-size: 0.86rem;
+        font-weight: 700;
+        color: #f5f2ed;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .kage-tr-meta {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        font-size: 0.72rem;
+        color: rgba(245, 242, 237, 0.65);
+        margin-top: 3px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .kage-tr-score { color: #f4c97a; font-weight: 700; }
+
+    @media (max-width: 1120px) {
+        .kage-archive-layout { grid-template-columns: 1fr; }
+        .kage-trending-panel { position: static; }
+    }
+
     @media (max-width: 820px) {
         .kage-hero { padding: 24px 20px; min-height: 400px; height: 60vh; }
         .kage-kanji-rail { right: 16px; top: 22px; font-size: 0.95rem; }
@@ -700,7 +844,9 @@
     </section>
 {% endif %}
 
-<div class="section-header" style="flex-wrap: wrap; gap: 12px;">
+<div class="kage-archive-layout">
+<div class="kage-archive-main">
+<div class="section-header" style="flex-wrap: wrap; gap: 12px; margin-top: 0;">
     <h2 class="section-title">
         {% if search_query %}
             Results for “{{ search_query }}”
@@ -818,6 +964,37 @@
         <p>Try a different filter or <a href="{{ url_for('anime_home') }}" style="color: var(--accent-blue);">browse all anime</a>.</p>
     </div>
 {% endif %}
+</div>
+
+<aside class="kage-trending-panel" id="kage-trending-panel">
+    <div class="kage-trending-head">
+        <span class="kage-trending-title">Top Trending</span>
+        <div class="kage-trending-tabs" role="tablist" aria-label="Trending period">
+            <button type="button" class="kage-tr-tab active" data-period="day">DAY</button>
+            <button type="button" class="kage-tr-tab" data-period="week">WEEK</button>
+            <button type="button" class="kage-tr-tab" data-period="month">MONTH</button>
+        </div>
+    </div>
+    <div class="kage-trending-list" id="kage-trending-list">
+        {% for movie in (top_rated[:10] if top_rated else []) %}
+            <a href="{{ url_for('movie_detail', id=movie.id) }}" class="kage-tr-card">
+                {% if movie.poster_url %}
+                    <img src="{{ movie.poster_url }}" alt="" class="kage-tr-bg" loading="lazy">
+                {% endif %}
+                <span class="kage-tr-rank {% if loop.index <= 3 %}top{% endif %}">{{ loop.index }}</span>
+                <div class="kage-tr-info">
+                    <div class="kage-tr-name">{{ movie.title }}</div>
+                    <div class="kage-tr-meta">
+                        {% if movie.rating > 0 %}<span class="kage-tr-score">★ {{ "%.1f"|format(movie.rating) }}</span>{% endif %}
+                        <span>{{ (movie.media_type or 'TV')|upper }}</span>
+                        <span>{{ movie.year }}</span>
+                    </div>
+                </div>
+            </a>
+        {% endfor %}
+    </div>
+</aside>
+</div>
 {% endblock %}
 
 {% block extra_scripts %}
@@ -884,6 +1061,66 @@
                 });
             }
         }
+    })();
+
+    /* Live AniList Top Trending (DAY / WEEK / MONTH) */
+    (function () {
+        const list = document.getElementById('kage-trending-list');
+        const tabs = document.querySelectorAll('.kage-tr-tab');
+        if (!list || !tabs.length) return;
+        const cache = {};
+
+        function esc(s) {
+            return String(s || '').replace(/[&<>"']/g, c => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[c]));
+        }
+
+        function render(items) {
+            if (!items || !items.length) return;
+            list.innerHTML = items.map(it => {
+                const rankCls = it.rank <= 3 ? 'kage-tr-rank top' : 'kage-tr-rank';
+                const img = it.image ? `<img src="${esc(it.image)}" alt="" class="kage-tr-bg" loading="lazy">` : '';
+                const score = it.score > 0 ? `<span class="kage-tr-score">★ ${it.score.toFixed(1)}</span>` : '';
+                const eps = it.episodes ? `<span>${it.episodes} ep</span>` : (it.year ? `<span>${esc(it.year)}</span>` : '');
+                return `
+                    <a href="${esc(it.url)}" class="kage-tr-card">
+                        ${img}
+                        <span class="${rankCls}">${it.rank}</span>
+                        <div class="kage-tr-info">
+                            <div class="kage-tr-name">${esc(it.title)}</div>
+                            <div class="kage-tr-meta">
+                                ${score}
+                                <span>${esc(it.format || 'TV')}</span>
+                                ${eps}
+                            </div>
+                        </div>
+                    </a>`;
+            }).join('');
+        }
+
+        function load(period) {
+            if (cache[period]) { render(cache[period]); return; }
+            fetch(`/api/anime/trending?period=${encodeURIComponent(period)}`)
+                .then(r => r.ok ? r.json() : null)
+                .then(data => {
+                    if (data && Array.isArray(data.items) && data.items.length) {
+                        cache[period] = data.items;
+                        render(data.items);
+                    }
+                })
+                .catch(() => {});
+        }
+
+        tabs.forEach(tab => {
+            tab.addEventListener('click', () => {
+                tabs.forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+                load(tab.dataset.period || 'day');
+            });
+        });
+
+        load('day');
     })();
 </script>
 {% endblock %}

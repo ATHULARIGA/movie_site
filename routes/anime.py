@@ -1,10 +1,11 @@
 import time
 import requests
-from flask import render_template, request, jsonify
+from flask import render_template, request, jsonify, url_for
 from flask_login import current_user
 from extensions import db
 from models import Movie, Watchlist, WatchHistory
 from forms import SearchForm
+from services.anilist import fetch_anilist_trending
 
 _FILLER_CACHE: dict[tuple[int, int], tuple[float, dict]] = {}
 _FILLER_TTL = 86400  # 24 hours
@@ -122,10 +123,35 @@ def render_anime_home():
     )
 
 
+def _attach_local_urls(items: list[dict]) -> list[dict]:
+    if not items:
+        return []
+    local_anime = Movie.query.filter((Movie.media_type == 'anime') | (Movie.genre.contains('Anime'))).all()
+    by_title = {(m.title or '').strip().lower(): m for m in local_anime}
+    out = []
+    for item in items:
+        entry = dict(item)
+        match = by_title.get((item.get('title') or '').strip().lower())
+        if match:
+            entry['url'] = url_for('movie_detail', id=match.id)
+        else:
+            entry['url'] = url_for('search', q=item.get('title') or '')
+        out.append(entry)
+    return out
+
+
 def register_anime_routes(app):
     @app.route('/anime')
     def anime_home():
         return render_anime_home()
+
+    @app.route('/api/anime/trending')
+    def api_anime_trending():
+        period = request.args.get('period', 'day').strip().lower()
+        if period not in ('day', 'week', 'month'):
+            period = 'day'
+        items = fetch_anilist_trending(period)
+        return jsonify({'period': period, 'items': _attach_local_urls(items)})
 
     @app.route('/api/anime/fillers/<int:mal_id>/<int:page>')
     def api_anime_fillers(mal_id, page):

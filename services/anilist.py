@@ -90,3 +90,74 @@ def fetch_anilist_by_title(title: str, timeout: int = 5) -> dict | None:
         return result
     except Exception:
         return None
+
+
+_TRENDING_CACHE: dict[str, tuple[float, list[dict]]] = {}
+_TRENDING_TTL = 1800  # 30 minutes
+
+_TRENDING_QUERY = """
+query ($sort: [MediaSort], $status: MediaStatus) {
+  Page(page: 1, perPage: 10) {
+    media(type: ANIME, sort: $sort, status: $status, isAdult: false) {
+      id
+      idMal
+      title { romaji english }
+      format
+      seasonYear
+      episodes
+      nextAiringEpisode { episode }
+      averageScore
+      coverImage { large }
+      bannerImage
+    }
+  }
+}
+"""
+
+
+def fetch_anilist_trending(period: str = 'day', timeout: int = 5) -> list[dict]:
+    """Fetch Top 10 trending anime from public AniList GraphQL API."""
+    period = period if period in ('day', 'week', 'month') else 'day'
+    now = time.time()
+    cached = _TRENDING_CACHE.get(period)
+    if cached and (now - cached[0]) < _TRENDING_TTL:
+        return cached[1]
+
+    if period == 'day':
+        variables = {'sort': ['TRENDING_DESC'], 'status': None}
+    elif period == 'week':
+        variables = {'sort': ['POPULARITY_DESC'], 'status': 'RELEASING'}
+    else:
+        variables = {'sort': ['SCORE_DESC'], 'status': None}
+
+    try:
+        resp = requests.post(
+            ANILIST_URL,
+            json={'query': _TRENDING_QUERY, 'variables': variables},
+            timeout=timeout,
+        )
+        if resp.status_code != 200:
+            return []
+        raw_list = ((resp.json().get('data') or {}).get('Page') or {}).get('media') or []
+        results = []
+        for idx, m in enumerate(raw_list, start=1):
+            t_obj = m.get('title') or {}
+            title = t_obj.get('english') or t_obj.get('romaji') or 'Untitled'
+            next_ep = (m.get('nextAiringEpisode') or {}).get('episode')
+            eps = m.get('episodes') or (next_ep - 1 if isinstance(next_ep, int) and next_ep > 1 else None)
+            score_raw = m.get('averageScore')
+            results.append({
+                'rank': idx,
+                'anilist_id': m.get('id'),
+                'mal_id': m.get('idMal'),
+                'title': title,
+                'format': m.get('format') or 'TV',
+                'year': m.get('seasonYear') or '',
+                'episodes': int(eps) if eps else None,
+                'score': round(score_raw / 10.0, 1) if score_raw else 0.0,
+                'image': m.get('bannerImage') or (m.get('coverImage') or {}).get('large'),
+            })
+        _TRENDING_CACHE[period] = (now, results)
+        return results
+    except Exception:
+        return []
