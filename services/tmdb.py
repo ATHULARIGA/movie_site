@@ -91,6 +91,7 @@ def fetch_tmdb_extras(tmdb_id, is_series: bool, season: int = 1, abs_ep=None) ->
         'cast': [],
         'trailer_key': None,
         'logo_url': None,
+        'backdrop_url': None,
         'runtime': None,
         'seasons': [],
         'episodes': [],
@@ -161,13 +162,16 @@ def fetch_tmdb_extras(tmdb_id, is_series: bool, season: int = 1, abs_ep=None) ->
                 h, m = divmod(int(rt), 60)
                 extras['runtime'] = f'{h}h {m}m' if h else f'{m}m'
 
+        if data.get('backdrop_path'):
+            extras['backdrop_url'] = f"https://image.tmdb.org/t/p/w1280{data['backdrop_path']}"
+
         for lg in ((data.get('images') or {}).get('logos') or []):
             if lg.get('file_path'):
                 extras['logo_url'] = f"https://image.tmdb.org/t/p/w500{lg['file_path']}"
                 break
 
         videos = (data.get('videos') or {}).get('results') or []
-        for vtype in ('Trailer', 'Teaser'):
+        for vtype in ('Trailer', 'Teaser', 'Clip'):
             for v in videos:
                 if v.get('site') == 'YouTube' and v.get('type') == vtype and v.get('key'):
                     extras['trailer_key'] = v['key']

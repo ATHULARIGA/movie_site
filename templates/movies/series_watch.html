@@ -26,9 +26,17 @@
         height: 100%;
         object-fit: cover;
         object-position: center 22%;
-        filter: brightness(0.68) saturate(118%);
-        transform: scale(1.03);
+        filter: brightness(0.76) saturate(118%);
+        transform: scale(1.02);
         z-index: 0;
+        pointer-events: none;
+    }
+
+    .sv-hero-video-wrap {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+        z-index: 1;
         pointer-events: none;
     }
 
@@ -36,28 +44,28 @@
         position: absolute;
         top: 50%;
         left: 50%;
-        width: 120%;
-        height: 140%;
-        transform: translate(-50%, -50%);
+        width: max(100%, 960px);
+        height: max(100%, 540px);
+        min-width: 100%;
+        min-height: 100%;
+        transform: translate(-50%, -50%) scale(1.25);
         border: none;
         pointer-events: none;
-        z-index: 0;
-        opacity: 0.65;
     }
 
     .sv-hero-vignette {
         position: absolute;
         inset: 0;
         background:
-            linear-gradient(to top, #000000 0%, rgba(0, 0, 0, 0.88) 22%, rgba(0, 0, 0, 0.38) 58%, rgba(0, 0, 0, 0.45) 100%),
-            linear-gradient(to right, rgba(0, 0, 0, 0.92) 0%, rgba(0, 0, 0, 0.56) 44%, transparent 78%);
-        z-index: 1;
+            linear-gradient(to top, #000000 0%, rgba(0, 0, 0, 0.72) 20%, rgba(0, 0, 0, 0.18) 54%, rgba(0, 0, 0, 0.32) 100%),
+            linear-gradient(to right, rgba(0, 0, 0, 0.86) 0%, rgba(0, 0, 0, 0.42) 38%, transparent 66%);
+        z-index: 2;
         pointer-events: none;
     }
 
     .sv-hero-inner {
         position: relative;
-        z-index: 2;
+        z-index: 3;
         max-width: 560px;
     }
 
@@ -393,16 +401,20 @@
 {% block content %}
 <!-- Full-Bleed Cineby-Style Series Hero -->
 <section class="sv-hero">
-    {% if movie.poster_url %}
-        <img src="{{ movie.poster_url }}" alt="{{ movie.title }}" class="sv-hero-bg">
+    {% set hero_img = tmdb_extras.backdrop_url or movie.poster_url %}
+    {% if hero_img %}
+        <img src="{{ hero_img }}" alt="{{ movie.title }}" class="sv-hero-bg">
     {% endif %}
     {% if tmdb_extras.trailer_key %}
-        <iframe
-            class="sv-hero-video"
-            src="https://www.youtube-nocookie.com/embed/{{ tmdb_extras.trailer_key }}?autoplay=1&mute=1&controls=0&loop=1&playlist={{ tmdb_extras.trailer_key }}&playsinline=1&rel=0"
-            allow="autoplay; encrypted-media"
-            aria-hidden="true"
-            tabindex="-1"></iframe>
+        <div class="sv-hero-video-wrap">
+            <iframe
+                class="sv-hero-video"
+                src="https://www.youtube-nocookie.com/embed/{{ tmdb_extras.trailer_key }}?autoplay=1&mute=1&controls=0&loop=1&playlist={{ tmdb_extras.trailer_key }}&playsinline=1&rel=0&modestbranding=1&iv_load_policy=3"
+                allow="autoplay; encrypted-media; picture-in-picture"
+                referrerpolicy="strict-origin-when-cross-origin"
+                aria-hidden="true"
+                tabindex="-1"></iframe>
+        </div>
     {% endif %}
     <div class="sv-hero-vignette"></div>
 
