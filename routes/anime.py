@@ -1,8 +1,30 @@
-from flask import render_template, request
+import time
+import requests
+from flask import render_template, request, jsonify
 from flask_login import current_user
 from extensions import db
 from models import Movie, Watchlist, WatchHistory
 from forms import SearchForm
+
+_FILLER_CACHE: dict[tuple[int, int], tuple[float, dict]] = {}
+_FILLER_TTL = 86400  # 24 hours
+
+# Verified fallback filler episode numbers used if Jikan API is slow or unreachable
+_FALLBACK_FILLERS: dict[int, set[int]] = {
+    21: {  # One Piece
+        50, 51, 54, 55, 56, 57, 58, 59, 60, 61, 98, 99, 101, 102,
+        131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143,
+        196, 197, 198, 199, 200, 201, 202, 203, 204, 205, 206,
+        213, 214, 215, 216, 220, 221, 222, 223, 224, 225, 226, 279, 280, 281, 282, 283,
+        291, 292, 303, 317, 318, 319, 326, 327, 328, 329, 330, 331, 332, 333, 334, 335, 336,
+        382, 383, 384, 406, 407, 426, 427, 428, 429, 457, 458, 492, 542, 575, 576, 577, 578,
+        590, 626, 627, 628, 747, 748, 749, 750, 780, 781, 782, 895, 896, 907, 1029, 1030,
+    },
+    20: {  # Naruto
+        26, 97, 101, 102, 103, 104, 105, 106,
+        *range(136, 220),
+    },
+}
 
 
 def render_anime_home():
@@ -104,3 +126,36 @@ def register_anime_routes(app):
     @app.route('/anime')
     def anime_home():
         return render_anime_home()
+
+    @app.route('/api/anime/fillers/<int:mal_id>/<int:page>')
+    def api_anime_fillers(mal_id, page):
+        page = max(1, page)
+        key = (mal_id, page)
+        now = time.time()
+        cached = _FILLER_CACHE.get(key)
+        if cached and (now - cached[0]) < _FILLER_TTL:
+            return jsonify(cached[1])
+
+        data = {'fillers': [], 'recaps': []}
+        try:
+            resp = requests.get(
+                f'https://api.jikan.moe/v4/anime/{mal_id}/episodes',
+                params={'page': page},
+                timeout=4,
+            )
+            if resp.status_code == 200:
+                items = resp.json().get('data') or []
+                data['fillers'] = [int(e['mal_id']) for e in items if e.get('filler') and e.get('mal_id')]
+                data['recaps'] = [int(e['mal_id']) for e in items if e.get('recap') and e.get('mal_id')]
+                _FILLER_CACHE[key] = (now, data)
+                return jsonify(data)
+        except Exception:
+            pass
+
+        # Fallback to verified list if Jikan is unreachable/slow
+        fb = _FALLBACK_FILLERS.get(mal_id)
+        if fb:
+            start = (page - 1) * 100 + 1
+            end = page * 100
+            data['fillers'] = sorted(ep for ep in fb if start <= ep <= end)
+        return jsonify(data)

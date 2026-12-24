@@ -515,6 +515,65 @@
         box-shadow: 0 0 14px rgba(230, 57, 70, 0.42);
     }
 
+    /* Re:ANIME-style Amber Filler Highlight */
+    .aw-ep-tile.filler {
+        background: rgba(245, 158, 11, 0.14);
+        border-color: rgba(245, 158, 11, 0.45);
+        color: #fbbf24;
+    }
+
+    .aw-ep-tile.filler:hover {
+        background: rgba(245, 158, 11, 0.25);
+        border-color: rgba(245, 158, 11, 0.72);
+        color: #fde68a;
+    }
+
+    .aw-ep-tile.filler.active {
+        background: var(--aw-accent);
+        border-color: #fbbf24;
+        color: var(--aw-accent-text);
+        box-shadow: 0 0 14px rgba(230, 57, 70, 0.45);
+    }
+
+    .aw-ep-item.filler {
+        background: rgba(245, 158, 11, 0.1);
+        border-color: rgba(245, 158, 11, 0.36);
+        color: #fbbf24;
+    }
+
+    .aw-filler-tag {
+        margin-left: auto;
+        padding: 1px 6px;
+        border-radius: 4px;
+        background: rgba(245, 158, 11, 0.18);
+        border: 1px solid rgba(245, 158, 11, 0.45);
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.62rem;
+        font-weight: 700;
+        color: #fbbf24;
+        flex-shrink: 0;
+    }
+
+    .aw-filler-legend {
+        display: none;
+        align-items: center;
+        gap: 6px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.68rem;
+        color: #fbbf24;
+        margin-bottom: 10px;
+    }
+    .aw-filler-legend.show {
+        display: inline-flex;
+    }
+    .aw-filler-dot {
+        width: 9px;
+        height: 9px;
+        border-radius: 2px;
+        background: rgba(245, 158, 11, 0.25);
+        border: 1px solid #fbbf24;
+    }
+
     .aw-ep-list {
         display: flex;
         flex-direction: column;
@@ -936,6 +995,10 @@
         </div>
 
         {% if episode_ranges %}
+            <div class="aw-filler-legend" id="aw-filler-legend">
+                <span class="aw-filler-dot"></span>
+                <span>Filler episode</span>
+            </div>
             <div class="aw-ep-search-wrap">
                 <input type="text" id="ep-jump-input" class="aw-ep-search" placeholder="Search episodes..." autocomplete="off">
                 <svg class="aw-ep-search-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
@@ -1185,18 +1248,85 @@
         const rangeSelect = document.getElementById('ep-range-select');
         const grid = document.getElementById('ep-num-grid');
         const searchInput = document.getElementById('ep-jump-input');
+        const legend = document.getElementById('aw-filler-legend');
         const baseUrl = "{{ url_for('movie_detail', id=movie.id) }}";
         const currentAbs = {{ current_abs_ep }};
         const maxEp = {{ tmdb_extras.total_episodes or 0 }};
+        const malId = {{ anilist.mal_id if (anilist and anilist.mal_id) else 'null' }};
+        const fillerSets = {};
+
+        function applyFillers(start) {
+            const set = fillerSets[Math.floor((start - 1) / 100) + 1];
+            if (!set || !grid) return;
+            let found = 0;
+            grid.querySelectorAll('.aw-ep-tile').forEach(tile => {
+                const n = parseInt(tile.dataset.ep, 10);
+                if (set.has(n)) {
+                    tile.classList.add('filler');
+                    tile.title = `Episode ${n} (Filler)`;
+                    found++;
+                }
+            });
+            if (legend) legend.classList.toggle('show', found > 0);
+        }
+
+        function loadFillersForStart(start) {
+            if (!malId) return;
+            const page = Math.floor((start - 1) / 100) + 1;
+            if (fillerSets[page]) {
+                applyFillers(start);
+                return;
+            }
+            fetch(`/api/anime/fillers/${malId}/${page}`)
+                .then(r => r.ok ? r.json() : null)
+                .then(data => {
+                    if (!data || !Array.isArray(data.fillers)) return;
+                    fillerSets[page] = new Set(data.fillers);
+                    applyFillers(start);
+                })
+                .catch(() => {});
+        }
 
         function renderRange(start, end) {
             if (!grid) return;
+            const page = Math.floor((start - 1) / 100) + 1;
+            const fset = fillerSets[page];
             let html = '';
             for (let n = start; n <= end; n++) {
-                const cls = (n === currentAbs) ? 'aw-ep-tile active' : 'aw-ep-tile';
-                html += `<a href="${baseUrl}?ep=${n}" class="${cls}" data-ep="${n}">${n}</a>`;
+                const isF = fset && fset.has(n);
+                const cls = 'aw-ep-tile' + (n === currentAbs ? ' active' : '') + (isF ? ' filler' : '');
+                const title = isF ? ` title="Episode ${n} (Filler)"` : '';
+                html += `<a href="${baseUrl}?ep=${n}" class="${cls}" data-ep="${n}"${title}>${n}</a>`;
             }
             grid.innerHTML = html;
+            loadFillersForStart(start);
+        }
+
+        if (grid && malId) {
+            const initStart = rangeSelect ? parseInt(rangeSelect.value.split('-')[0], 10) : 1;
+            loadFillersForStart(initStart);
+        }
+
+        const epList = document.getElementById('aw-ep-list');
+        if (epList && malId) {
+            fetch(`/api/anime/fillers/${malId}/1`)
+                .then(r => r.ok ? r.json() : null)
+                .then(data => {
+                    if (!data || !Array.isArray(data.fillers) || !data.fillers.length) return;
+                    const fset = new Set(data.fillers);
+                    epList.querySelectorAll('.aw-ep-item').forEach(el => {
+                        const m = (el.getAttribute('href') || '').match(/[?&]ep=(\d+)/);
+                        const n = m ? parseInt(m[1], 10) : 0;
+                        if (fset.has(n)) {
+                            el.classList.add('filler');
+                            const tag = document.createElement('span');
+                            tag.className = 'aw-filler-tag';
+                            tag.textContent = 'FILLER';
+                            el.appendChild(tag);
+                        }
+                    });
+                })
+                .catch(() => {});
         }
 
         if (rangeSelect) {
