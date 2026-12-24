@@ -351,74 +351,140 @@
         color: #fff;
     }
 
-    /* 100-Episode Range Picker (long-running anime & series) */
+    /* 100-Episode Range Picker — Compact 10-Column Chamfered Tile Grid */
     .ep-range-panel {
         margin-top: 28px;
         padding: 22px 24px;
     }
-    .ep-range-tabs {
+    .ep-head-row {
         display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
         flex-wrap: wrap;
-        gap: 8px;
-        margin: 14px 0 18px;
+        margin-bottom: 14px;
     }
-    .ep-range-tab {
-        padding: 6px 14px;
-        border-radius: 999px;
-        border: 1px solid var(--border-subtle);
-        background: rgba(255, 255, 255, 0.06);
-        color: var(--text-secondary);
-        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-        font-size: 0.78rem;
-        font-weight: 600;
-        cursor: pointer;
-        transition: all 0.18s ease;
+    .ep-head-left {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
     }
-    .ep-range-tab:hover {
-        color: var(--text-primary);
-        background: rgba(255, 255, 255, 0.14);
-    }
-    .ep-range-tab.active {
-        background: var(--accent-white);
-        border-color: var(--accent-white);
-        color: #fff;
-    }
-    body:not(.anime-theme) .ep-range-tab.active {
-        color: #000;
-    }
-    .ep-num-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(56px, 1fr));
-        gap: 8px;
-    }
-    .ep-num-btn {
+    .ep-count-badge {
         display: inline-flex;
         align-items: center;
-        justify-content: center;
-        height: 36px;
-        border-radius: 10px;
-        border: 1px solid rgba(255, 255, 255, 0.1);
-        background: rgba(255, 255, 255, 0.05);
+        padding: 3px 10px;
+        border-radius: 7px;
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.78rem;
+        font-weight: 700;
+        color: var(--text-primary);
+    }
+    .ep-range-select {
+        padding: 6px 28px 6px 12px;
+        border-radius: 8px;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        background: rgba(255, 255, 255, 0.07);
         color: var(--text-primary);
         font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
         font-size: 0.8rem;
         font-weight: 600;
+        cursor: pointer;
+        color-scheme: dark;
+        outline: none;
+        transition: border-color 0.2s ease, background 0.2s ease;
+    }
+    .ep-range-select:hover,
+    .ep-range-select:focus {
+        border-color: rgba(255, 255, 255, 0.35);
+        background: rgba(255, 255, 255, 0.12);
+    }
+    .ep-range-select option {
+        background: #121016;
+        color: #f5f5f7;
+    }
+    .ep-search-wrap {
+        position: relative;
+        width: 100%;
+        margin-bottom: 16px;
+    }
+    .ep-search-input {
+        width: 100%;
+        padding: 11px 42px 11px 16px;
+        border-radius: 10px;
+        border: 1px solid rgba(255, 255, 255, 0.11);
+        background: rgba(0, 0, 0, 0.42);
+        color: var(--text-primary);
+        font-family: var(--font-sans);
+        font-size: 0.88rem;
+        outline: none;
+        transition: border-color 0.2s ease, background 0.2s ease;
+    }
+    .ep-search-input::placeholder {
+        color: var(--text-tertiary);
+    }
+    .ep-search-input:focus {
+        border-color: rgba(255, 255, 255, 0.32);
+        background: rgba(0, 0, 0, 0.6);
+    }
+    .ep-search-icon {
+        position: absolute;
+        right: 14px;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 16px;
+        height: 16px;
+        color: var(--text-secondary);
+        pointer-events: none;
+    }
+    .ep-num-grid {
+        display: grid;
+        grid-template-columns: repeat(10, minmax(0, 1fr));
+        gap: 8px;
+    }
+    .ep-num-btn {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        aspect-ratio: 1 / 1;
+        min-height: 44px;
+        border-radius: 4px;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        background: rgba(14, 13, 18, 0.9);
+        color: rgba(245, 245, 247, 0.88);
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.92rem;
+        font-weight: 700;
+        clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px));
         transition: all 0.16s ease;
     }
     .ep-num-btn:hover {
-        background: rgba(255, 255, 255, 0.16);
-        border-color: rgba(255, 255, 255, 0.35);
+        background: rgba(255, 255, 255, 0.14);
+        border-color: rgba(255, 255, 255, 0.32);
+        color: #ffffff;
         transform: translateY(-1px);
     }
     .ep-num-btn.active {
-        background: var(--accent-white);
-        border-color: var(--accent-white);
-        color: #fff;
-        box-shadow: 0 0 14px rgba(230, 57, 70, 0.45);
+        background: #e63946;
+        border-color: #ff5d73;
+        color: #ffffff;
+        box-shadow: 0 0 18px rgba(230, 57, 70, 0.55);
     }
     body:not(.anime-theme) .ep-num-btn.active {
-        color: #000;
-        box-shadow: 0 0 14px rgba(255, 255, 255, 0.3);
+        background: #FFFFFF;
+        border-color: #FFFFFF;
+        color: #000000;
+        box-shadow: 0 0 16px rgba(255, 255, 255, 0.35);
+    }
+    @media (max-width: 820px) {
+        .ep-num-grid { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+    }
+    @media (max-width: 560px) {
+        .ep-num-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+        .ep-num-btn { font-size: 0.84rem; min-height: 40px; }
     }
     .episode-body {
         padding: 12px 14px 14px;
@@ -648,25 +714,34 @@
 
 {% if episode_ranges %}
     <section class="glass-panel ep-range-panel" id="episode-picker-panel">
-        <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
-            <div>
-                <h2 class="section-title" style="margin: 0;">Episodes</h2>
-                <p style="color: var(--text-secondary); font-size: 0.82rem; margin-top: 2px;">
-                    {{ tmdb_extras.total_episodes }} episodes synced live from TMDB · Now playing: <strong style="color: var(--text-primary);">Ep {{ current_abs_ep }}</strong> (S{{ season }} E{{ embed_episode }})
-                </p>
+        <div class="ep-head-row">
+            <div class="ep-head-left">
+                <h2 class="section-title" style="margin: 0; font-size: 1.5rem;">Episodes</h2>
+                <span class="ep-count-badge">{{ tmdb_extras.total_episodes }}</span>
+                <select id="ep-range-select" class="ep-range-select" aria-label="Select episode range">
+                    {% for r in episode_ranges %}
+                        <option value="{{ r.start }}-{{ r.end }}" {% if r.start == active_range_start %}selected{% endif %}>{{ r.start }}-{{ r.end }}</option>
+                    {% endfor %}
+                </select>
             </div>
-            <input type="number" id="ep-jump-input" min="1" max="{{ tmdb_extras.total_episodes }}" placeholder="Jump to ep #" style="width: 140px; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.06); color: var(--text-primary); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.82rem; outline: none;">
+            <span style="color: var(--text-secondary); font-size: 0.8rem; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;">
+                Ep {{ current_abs_ep }} · S{{ season }} E{{ embed_episode }}
+            </span>
         </div>
-        <div class="ep-range-tabs" id="ep-range-tabs">
-            {% for r in episode_ranges %}
-                <button type="button" class="ep-range-tab {% if r.start == active_range_start %}active{% endif %}" data-start="{{ r.start }}" data-end="{{ r.end }}">{{ r.label }}</button>
-            {% endfor %}
+
+        <div class="ep-search-wrap">
+            <input type="text" id="ep-jump-input" class="ep-search-input" placeholder="Search episodes..." autocomplete="off">
+            <svg class="ep-search-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="11" cy="11" r="7"/>
+                <path stroke-linecap="round" d="M20 20l-3.5-3.5"/>
+            </svg>
         </div>
+
         <div class="ep-num-grid" id="ep-num-grid">
             {% for r in episode_ranges %}
                 {% if r.start == active_range_start %}
                     {% for n in range(r.start, r.end + 1) %}
-                        <a href="{{ url_for('movie_detail', id=movie.id, ep=n) }}" class="ep-num-btn {% if n == current_abs_ep %}active{% endif %}">{{ n }}</a>
+                        <a href="{{ url_for('movie_detail', id=movie.id, ep=n) }}" class="ep-num-btn {% if n == current_abs_ep %}active{% endif %}" data-ep="{{ n }}">{{ n }}</a>
                     {% endfor %}
                 {% endif %}
             {% endfor %}
@@ -674,9 +749,9 @@
     </section>
     <script>
         (function () {
-            const tabs = document.querySelectorAll('#ep-range-tabs .ep-range-tab');
+            const rangeSelect = document.getElementById('ep-range-select');
             const grid = document.getElementById('ep-num-grid');
-            const jump = document.getElementById('ep-jump-input');
+            const searchInput = document.getElementById('ep-jump-input');
             const baseUrl = "{{ url_for('movie_detail', id=movie.id) }}";
             const currentAbs = {{ current_abs_ep }};
             const maxEp = {{ tmdb_extras.total_episodes }};
@@ -686,7 +761,7 @@
                 let html = '';
                 for (let n = start; n <= end; n++) {
                     const cls = (n === currentAbs) ? 'ep-num-btn active' : 'ep-num-btn';
-                    html += `<a href="${baseUrl}?ep=${n}" class="${cls}">${n}</a>`;
+                    html += `<a href="${baseUrl}?ep=${n}" class="${cls}" data-ep="${n}">${n}</a>`;
                 }
                 grid.innerHTML = html;
                 if (typeof window.anime === 'function') {
@@ -694,25 +769,48 @@
                         targets: grid.querySelectorAll('.ep-num-btn'),
                         opacity: [0, 1],
                         scale: [0.92, 1],
-                        duration: 260,
-                        delay: anime.stagger(6),
+                        duration: 240,
+                        delay: anime.stagger(5),
                         easing: 'easeOutCubic'
                     });
                 }
             }
 
-            tabs.forEach(tab => {
-                tab.addEventListener('click', () => {
-                    tabs.forEach(t => t.classList.remove('active'));
-                    tab.classList.add('active');
-                    renderRange(Number(tab.dataset.start), Number(tab.dataset.end));
+            if (rangeSelect) {
+                rangeSelect.addEventListener('change', () => {
+                    const [s, e] = rangeSelect.value.split('-').map(Number);
+                    if (searchInput) searchInput.value = '';
+                    renderRange(s, e);
                 });
-            });
+            }
 
-            if (jump) {
-                jump.addEventListener('keydown', (e) => {
+            if (searchInput) {
+                searchInput.addEventListener('input', () => {
+                    const q = searchInput.value.trim();
+                    if (!q) {
+                        if (rangeSelect) {
+                            const [s, e] = rangeSelect.value.split('-').map(Number);
+                            renderRange(s, e);
+                        }
+                        return;
+                    }
+                    // If numeric, filter across all episodes matching substring (capped at 100 tiles)
+                    if (/^\d+$/.test(q)) {
+                        let html = '';
+                        let count = 0;
+                        for (let n = 1; n <= maxEp && count < 100; n++) {
+                            if (String(n).includes(q)) {
+                                const cls = (n === currentAbs) ? 'ep-num-btn active' : 'ep-num-btn';
+                                html += `<a href="${baseUrl}?ep=${n}" class="${cls}" data-ep="${n}">${n}</a>`;
+                                count++;
+                            }
+                        }
+                        grid.innerHTML = html || '<span style="grid-column:1/-1;color:var(--text-secondary);font-size:0.86rem;padding:12px 0;">No matching episode number.</span>';
+                    }
+                });
+                searchInput.addEventListener('keydown', (e) => {
                     if (e.key !== 'Enter') return;
-                    const n = parseInt(jump.value, 10);
+                    const n = parseInt(searchInput.value.trim(), 10);
                     if (n >= 1 && n <= maxEp) {
                         window.location.href = `${baseUrl}?ep=${n}`;
                     }
