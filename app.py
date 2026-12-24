@@ -485,8 +485,8 @@ def open_tmdb_title(kind, tmdb_id):
         return redirect(url_for('index'))
 
 
-def _fetch_tmdb_extras(tmdb_id, is_series, season=1):
-    """Fetch cast, title logo, trailer key, runtime, and TV/Anime episodes from TMDB."""
+def _fetch_tmdb_extras(tmdb_id, is_series, season=1, abs_ep=None):
+    """Fetch cast, title logo, trailer key, runtime, seasons, cumulative episode mapping, and episodes from TMDB."""
     extras = {
         'cast': [],
         'trailer_key': None,
@@ -494,6 +494,10 @@ def _fetch_tmdb_extras(tmdb_id, is_series, season=1):
         'runtime': None,
         'seasons': [],
         'episodes': [],
+        'total_episodes': 0,
+        'resolved_season': season,
+        'resolved_rel_ep': 1,
+        'resolved_abs_ep': abs_ep or 1,
     }
     tmdb_api_key = os.getenv('TMDB_API_KEY')
     if not tmdb_api_key or not tmdb_id:
@@ -508,20 +512,45 @@ def _fetch_tmdb_extras(tmdb_id, is_series, season=1):
                 'append_to_response': 'credits,videos,images',
                 'include_image_language': 'en,null',
             },
-            timeout=4,
+            timeout=5,
         )
         if resp.status_code != 200:
             return extras
         data = resp.json()
 
-        # Runtime (movie) or seasons list (TV / Anime)
+        # Runtime (movie) or cumulative seasons list (TV / Anime)
         if is_series:
-            raw_seasons = data.get('seasons') or []
-            extras['seasons'] = [
-                {'number': s['season_number'], 'name': s.get('name') or f"Season {s['season_number']}"}
-                for s in raw_seasons
-                if s.get('season_number', 0) >= 1
-            ]
+            raw_seasons = sorted(
+                [s for s in (data.get('seasons') or []) if s.get('season_number', 0) >= 1 and (s.get('episode_count') or 0) > 0],
+                key=lambda s: s['season_number'],
+            )
+            running = 1
+            for s in raw_seasons:
+                cnt = int(s.get('episode_count') or 0)
+                start_ep = running
+                end_ep = running + cnt - 1
+                extras['seasons'].append({
+                    'number': s['season_number'],
+                    'name': s.get('name') or f"Season {s['season_number']}",
+                    'episode_count': cnt,
+                    'start_ep': start_ep,
+                    'end_ep': end_ep,
+                })
+                running += cnt
+            extras['total_episodes'] = running - 1
+
+            # Resolve absolute episode -> exact (season_number, rel_episode)
+            if abs_ep is not None and extras['total_episodes'] > 0:
+                clamped = max(1, min(int(abs_ep), extras['total_episodes']))
+                extras['resolved_abs_ep'] = clamped
+                for s in extras['seasons']:
+                    if s['start_ep'] <= clamped <= s['end_ep']:
+                        extras['resolved_season'] = s['number']
+                        extras['resolved_rel_ep'] = clamped - s['start_ep'] + 1
+                        break
+            elif extras['seasons']:
+                season_obj = next((s for s in extras['seasons'] if s['number'] == season), extras['seasons'][0])
+                extras['resolved_season'] = season_obj['number']
         else:
             rt = data.get('runtime')
             if rt:
@@ -554,18 +583,22 @@ def _fetch_tmdb_extras(tmdb_id, is_series, season=1):
                 'profile_url': f"https://image.tmdb.org/t/p/w185{person['profile_path']}" if person.get('profile_path') else None,
             })
 
-        # Season episodes for TV / Anime series
+        # Season episodes for TV / Anime series (using resolved season)
         if is_series:
+            target_season = extras['resolved_season']
             ep_resp = requests.get(
-                f'https://api.themoviedb.org/3/tv/{tmdb_id}/season/{season}',
+                f'https://api.themoviedb.org/3/tv/{tmdb_id}/season/{target_season}',
                 params={'api_key': tmdb_api_key},
                 timeout=4,
             )
             if ep_resp.status_code == 200:
+                s_meta = next((s for s in extras['seasons'] if s['number'] == target_season), None)
+                s_start = s_meta['start_ep'] if s_meta else 1
                 for idx, ep in enumerate(ep_resp.json().get('episodes') or []):
                     extras['episodes'].append({
                         'number': ep.get('episode_number'),
                         'rel_number': idx + 1,
+                        'abs_number': s_start + idx,
                         'name': ep.get('name') or f"Episode {ep.get('episode_number')}",
                         'overview': ep.get('overview') or '',
                         'runtime': f"{ep['runtime']}m" if ep.get('runtime') else '',
@@ -579,17 +612,62 @@ def _fetch_tmdb_extras(tmdb_id, is_series, season=1):
 @app.route('/movie/<int:id>')
 def movie_detail(id):
     movie = Movie.query.get_or_404(id)
+    abs_ep = request.args.get('ep', type=int)
     season = request.args.get('season', 1, type=int)
     episode = request.args.get('episode', 1, type=int)
     is_series = (movie.media_type in ('tv', 'anime') and 'Movie' not in (movie.genre or ''))
-    tmdb_extras = _fetch_tmdb_extras(movie.tmdb_id, is_series, season=season)
+    tmdb_extras = _fetch_tmdb_extras(movie.tmdb_id, is_series, season=season, abs_ep=abs_ep)
 
-    # Map absolute TMDB episode numbers (e.g., One Piece 1157) to season-relative index for embed providers
-    embed_episode = episode
-    if is_series and tmdb_extras['episodes']:
-        for ep in tmdb_extras['episodes']:
-            if ep['number'] == episode:
-                embed_episode = ep['rel_number']
+    # Resolve exact (season, embed_episode, current_abs_ep) cleanly
+    episode_ranges = []
+    current_abs_ep = abs_ep
+    if is_series and tmdb_extras['seasons']:
+        if abs_ep is not None:
+            season = tmdb_extras['resolved_season']
+            embed_episode = tmdb_extras['resolved_rel_ep']
+            current_abs_ep = tmdb_extras['resolved_abs_ep']
+            episode = current_abs_ep
+        else:
+            season = tmdb_extras['resolved_season']
+            embed_episode = episode
+            s_meta = next((s for s in tmdb_extras['seasons'] if s['number'] == season), None)
+            if tmdb_extras['episodes']:
+                for ep_item in tmdb_extras['episodes']:
+                    if ep_item['number'] == episode or ep_item['rel_number'] == episode:
+                        embed_episode = ep_item['rel_number']
+                        current_abs_ep = ep_item['abs_number']
+                        break
+            if current_abs_ep is None and s_meta:
+                clamped_rel = max(1, min(episode, s_meta['episode_count']))
+                embed_episode = clamped_rel
+                current_abs_ep = s_meta['start_ep'] + clamped_rel - 1
+
+        total_eps = tmdb_extras['total_episodes']
+        if total_eps > 100:
+            for r_start in range(1, total_eps + 1, 100):
+                r_end = min(r_start + 99, total_eps)
+                episode_ranges.append({
+                    'start': r_start,
+                    'end': r_end,
+                    'label': f'{r_start}–{r_end}',
+                })
+    else:
+        embed_episode = episode
+        if is_series and tmdb_extras['episodes']:
+            for ep_item in tmdb_extras['episodes']:
+                if ep_item['number'] == episode:
+                    embed_episode = ep_item['rel_number']
+                    break
+
+    if current_abs_ep is None:
+        current_abs_ep = episode
+
+    # Determine which 100-episode range is active (or default to the one containing current_abs_ep)
+    active_range_start = 1
+    if episode_ranges:
+        for r in episode_ranges:
+            if r['start'] <= current_abs_ep <= r['end']:
+                active_range_start = r['start']
                 break
 
     is_watchlisted = False
@@ -636,6 +714,9 @@ def movie_detail(id):
         season=season,
         episode=episode,
         embed_episode=embed_episode,
+        current_abs_ep=current_abs_ep,
+        episode_ranges=episode_ranges,
+        active_range_start=active_range_start,
         is_series=is_series,
         tmdb_extras=tmdb_extras,
     )

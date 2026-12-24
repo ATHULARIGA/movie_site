@@ -350,6 +350,76 @@
         font-weight: 700;
         color: #fff;
     }
+
+    /* 100-Episode Range Picker (long-running anime & series) */
+    .ep-range-panel {
+        margin-top: 28px;
+        padding: 22px 24px;
+    }
+    .ep-range-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin: 14px 0 18px;
+    }
+    .ep-range-tab {
+        padding: 6px 14px;
+        border-radius: 999px;
+        border: 1px solid var(--border-subtle);
+        background: rgba(255, 255, 255, 0.06);
+        color: var(--text-secondary);
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.78rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.18s ease;
+    }
+    .ep-range-tab:hover {
+        color: var(--text-primary);
+        background: rgba(255, 255, 255, 0.14);
+    }
+    .ep-range-tab.active {
+        background: var(--accent-white);
+        border-color: var(--accent-white);
+        color: #fff;
+    }
+    body:not(.anime-theme) .ep-range-tab.active {
+        color: #000;
+    }
+    .ep-num-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(56px, 1fr));
+        gap: 8px;
+    }
+    .ep-num-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        height: 36px;
+        border-radius: 10px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        background: rgba(255, 255, 255, 0.05);
+        color: var(--text-primary);
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.8rem;
+        font-weight: 600;
+        transition: all 0.16s ease;
+    }
+    .ep-num-btn:hover {
+        background: rgba(255, 255, 255, 0.16);
+        border-color: rgba(255, 255, 255, 0.35);
+        transform: translateY(-1px);
+    }
+    .ep-num-btn.active {
+        background: var(--accent-white);
+        border-color: var(--accent-white);
+        color: #fff;
+        box-shadow: 0 0 14px rgba(230, 57, 70, 0.45);
+    }
+    body:not(.anime-theme) .ep-num-btn.active {
+        color: #000;
+        box-shadow: 0 0 14px rgba(255, 255, 255, 0.3);
+    }
     .episode-body {
         padding: 12px 14px 14px;
     }
@@ -576,6 +646,82 @@
     </div>
 </section>
 
+{% if episode_ranges %}
+    <section class="glass-panel ep-range-panel" id="episode-picker-panel">
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
+            <div>
+                <h2 class="section-title" style="margin: 0;">Episodes</h2>
+                <p style="color: var(--text-secondary); font-size: 0.82rem; margin-top: 2px;">
+                    {{ tmdb_extras.total_episodes }} episodes synced live from TMDB · Now playing: <strong style="color: var(--text-primary);">Ep {{ current_abs_ep }}</strong> (S{{ season }} E{{ embed_episode }})
+                </p>
+            </div>
+            <input type="number" id="ep-jump-input" min="1" max="{{ tmdb_extras.total_episodes }}" placeholder="Jump to ep #" style="width: 140px; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.06); color: var(--text-primary); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.82rem; outline: none;">
+        </div>
+        <div class="ep-range-tabs" id="ep-range-tabs">
+            {% for r in episode_ranges %}
+                <button type="button" class="ep-range-tab {% if r.start == active_range_start %}active{% endif %}" data-start="{{ r.start }}" data-end="{{ r.end }}">{{ r.label }}</button>
+            {% endfor %}
+        </div>
+        <div class="ep-num-grid" id="ep-num-grid">
+            {% for r in episode_ranges %}
+                {% if r.start == active_range_start %}
+                    {% for n in range(r.start, r.end + 1) %}
+                        <a href="{{ url_for('movie_detail', id=movie.id, ep=n) }}" class="ep-num-btn {% if n == current_abs_ep %}active{% endif %}">{{ n }}</a>
+                    {% endfor %}
+                {% endif %}
+            {% endfor %}
+        </div>
+    </section>
+    <script>
+        (function () {
+            const tabs = document.querySelectorAll('#ep-range-tabs .ep-range-tab');
+            const grid = document.getElementById('ep-num-grid');
+            const jump = document.getElementById('ep-jump-input');
+            const baseUrl = "{{ url_for('movie_detail', id=movie.id) }}";
+            const currentAbs = {{ current_abs_ep }};
+            const maxEp = {{ tmdb_extras.total_episodes }};
+
+            function renderRange(start, end) {
+                if (!grid) return;
+                let html = '';
+                for (let n = start; n <= end; n++) {
+                    const cls = (n === currentAbs) ? 'ep-num-btn active' : 'ep-num-btn';
+                    html += `<a href="${baseUrl}?ep=${n}" class="${cls}">${n}</a>`;
+                }
+                grid.innerHTML = html;
+                if (typeof window.anime === 'function') {
+                    anime({
+                        targets: grid.querySelectorAll('.ep-num-btn'),
+                        opacity: [0, 1],
+                        scale: [0.92, 1],
+                        duration: 260,
+                        delay: anime.stagger(6),
+                        easing: 'easeOutCubic'
+                    });
+                }
+            }
+
+            tabs.forEach(tab => {
+                tab.addEventListener('click', () => {
+                    tabs.forEach(t => t.classList.remove('active'));
+                    tab.classList.add('active');
+                    renderRange(Number(tab.dataset.start), Number(tab.dataset.end));
+                });
+            });
+
+            if (jump) {
+                jump.addEventListener('keydown', (e) => {
+                    if (e.key !== 'Enter') return;
+                    const n = parseInt(jump.value, 10);
+                    if (n >= 1 && n <= maxEp) {
+                        window.location.href = `${baseUrl}?ep=${n}`;
+                    }
+                });
+            }
+        })();
+    </script>
+{% endif %}
+
 {% if tmdb_extras.episodes %}
     <section class="glass-panel" style="margin-top: 28px;">
         <div style="display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;">
@@ -584,12 +730,12 @@
         </div>
         <div class="episodes-grid" id="episodes-grid">
             {% for ep in tmdb_extras.episodes %}
-                <a href="{{ url_for('movie_detail', id=movie.id, season=season, episode=ep.number) }}" class="episode-card {% if ep.number == episode %}active{% endif %}" data-search="{{ (ep.name ~ ' ' ~ ep.overview)|lower }}">
+                <a href="{{ url_for('movie_detail', id=movie.id, ep=ep.abs_number) }}" class="episode-card {% if ep.abs_number == current_abs_ep or ep.number == episode %}active{% endif %}" data-search="{{ (ep.name ~ ' ' ~ ep.overview)|lower }}">
                     <div class="episode-thumb">
                         {% if ep.still_url %}
                             <img src="{{ ep.still_url }}" alt="{{ ep.name }}" loading="lazy">
                         {% endif %}
-                        <span class="episode-badge">E{{ ep.number }}{% if ep.runtime %} · {{ ep.runtime }}{% endif %}</span>
+                        <span class="episode-badge">E{% if episode_ranges %}{{ ep.abs_number }}{% else %}{{ ep.number }}{% endif %}{% if ep.runtime %} · {{ ep.runtime }}{% endif %}</span>
                     </div>
                     <div class="episode-body">
                         <div class="episode-title">{{ ep.name }}</div>
