@@ -21,12 +21,99 @@ query ($search: String) {
     averageScore
     countryOfOrigin
     genres
+    description(asHtml: false)
     studios(isMain: true) { nodes { name } }
     coverImage { large extraLarge }
     bannerImage
   }
 }
 """
+
+_QUERY_BY_ID = """
+query ($id: Int) {
+  Media(id: $id, type: ANIME) {
+    id
+    idMal
+    title { romaji english native }
+    format
+    status
+    season
+    seasonYear
+    episodes
+    nextAiringEpisode { episode airingAt }
+    duration
+    averageScore
+    countryOfOrigin
+    genres
+    description(asHtml: false)
+    studios(isMain: true) { nodes { name } }
+    coverImage { large extraLarge }
+    bannerImage
+  }
+}
+"""
+
+
+def _format_media(media: dict, fallback_title: str = '') -> dict:
+    import re
+    next_ep = (media.get('nextAiringEpisode') or {}).get('episode')
+    total_eps = media.get('episodes')
+    if not total_eps and isinstance(next_ep, int) and next_ep > 1:
+        total_eps = next_ep - 1
+
+    studios = [
+        s.get('name') for s in ((media.get('studios') or {}).get('nodes') or [])
+        if s.get('name')
+    ]
+    season = media.get('season')
+    season_year = media.get('seasonYear')
+    premiered = f"{season.title()} {season_year}" if (season and season_year) else (str(season_year) if season_year else None)
+    score_raw = media.get('averageScore')
+    cover = media.get('coverImage') or {}
+    raw_desc = media.get('description') or ''
+    clean_desc = re.sub(r'<[^>]+>', '', raw_desc).strip() or 'No description available.'
+    t_obj = media.get('title') or {}
+
+    return {
+        'anilist_id': media.get('id'),
+        'mal_id': media.get('idMal'),
+        'title': t_obj.get('english') or t_obj.get('romaji') or fallback_title or 'Untitled',
+        'romaji': t_obj.get('romaji') or '',
+        'format': media.get('format'),
+        'status': media.get('status'),
+        'year': int(season_year) if season_year else 2025,
+        'premiered': premiered,
+        'duration': f"{media['duration']} min" if media.get('duration') else None,
+        'score': round(score_raw / 10.0, 1) if score_raw else None,
+        'country': media.get('countryOfOrigin'),
+        'genres': media.get('genres') or [],
+        'description': clean_desc,
+        'studios': ', '.join(studios) if studios else None,
+        'total_episodes': int(total_eps) if total_eps else 0,
+        'next_airing_ep': int(next_ep) if next_ep else None,
+        'cover_url': cover.get('extraLarge') or cover.get('large'),
+        'banner_url': media.get('bannerImage'),
+    }
+
+
+def fetch_anilist_by_id(anilist_id: int, timeout: int = 6) -> dict | None:
+    """Fetch anime metadata by AniList ID (no API key required)."""
+    try:
+        resp = requests.post(
+            ANILIST_URL,
+            json={'query': _QUERY_BY_ID, 'variables': {'id': int(anilist_id)}},
+            timeout=timeout,
+        )
+        if resp.status_code != 200:
+            return None
+        media = (resp.json().get('data') or {}).get('Media')
+        if not media:
+            return None
+        result = _format_media(media)
+        _CACHE[result['title'].strip().lower()] = (time.time(), result)
+        return result
+    except Exception:
+        return None
 
 
 def fetch_anilist_by_title(title: str, timeout: int = 5) -> dict | None:
@@ -54,38 +141,7 @@ def fetch_anilist_by_title(title: str, timeout: int = 5) -> dict | None:
             _CACHE[key] = (now, None)
             return None
 
-        next_ep = (media.get('nextAiringEpisode') or {}).get('episode')
-        total_eps = media.get('episodes')
-        if not total_eps and isinstance(next_ep, int) and next_ep > 1:
-            total_eps = next_ep - 1
-
-        studios = [
-            s.get('name') for s in ((media.get('studios') or {}).get('nodes') or [])
-            if s.get('name')
-        ]
-        season = media.get('season')
-        season_year = media.get('seasonYear')
-        premiered = f"{season.title()} {season_year}" if (season and season_year) else (str(season_year) if season_year else None)
-        score_raw = media.get('averageScore')
-        cover = media.get('coverImage') or {}
-
-        result = {
-            'anilist_id': media.get('id'),
-            'mal_id': media.get('idMal'),
-            'title': (media.get('title') or {}).get('english') or (media.get('title') or {}).get('romaji') or title,
-            'format': media.get('format'),
-            'status': media.get('status'),
-            'premiered': premiered,
-            'duration': f"{media['duration']} min" if media.get('duration') else None,
-            'score': round(score_raw / 10.0, 1) if score_raw else None,
-            'country': media.get('countryOfOrigin'),
-            'genres': media.get('genres') or [],
-            'studios': ', '.join(studios) if studios else None,
-            'total_episodes': int(total_eps) if total_eps else 0,
-            'next_airing_ep': int(next_ep) if next_ep else None,
-            'cover_url': cover.get('extraLarge') or cover.get('large'),
-            'banner_url': media.get('bannerImage'),
-        }
+        result = _format_media(media, fallback_title=title)
         _CACHE[key] = (now, result)
         return result
     except Exception:

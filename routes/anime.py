@@ -1,11 +1,11 @@
 import time
 import requests
-from flask import render_template, request, jsonify, url_for
+from flask import render_template, request, jsonify, url_for, redirect, flash
 from flask_login import current_user
 from extensions import db
 from models import Movie, Watchlist, WatchHistory
 from forms import SearchForm
-from services.anilist import fetch_anilist_trending
+from services.anilist import fetch_anilist_trending, fetch_anilist_by_id
 
 _FILLER_CACHE: dict[tuple[int, int], tuple[float, dict]] = {}
 _FILLER_TTL = 86400  # 24 hours
@@ -134,6 +134,8 @@ def _attach_local_urls(items: list[dict]) -> list[dict]:
         match = by_title.get((item.get('title') or '').strip().lower())
         if match:
             entry['url'] = url_for('movie_detail', id=match.id)
+        elif item.get('anilist_id'):
+            entry['url'] = url_for('open_anilist_anime', anilist_id=item['anilist_id'])
         else:
             entry['url'] = url_for('search', q=item.get('title') or '')
         out.append(entry)
@@ -144,6 +146,48 @@ def register_anime_routes(app):
     @app.route('/anime')
     def anime_home():
         return render_anime_home()
+
+    @app.route('/anime/open/<int:anilist_id>')
+    def open_anilist_anime(anilist_id):
+        info = fetch_anilist_by_id(anilist_id)
+        if not info:
+            flash('Could not load anime from AniList. Please try again.')
+            return redirect(url_for('anime_home'))
+
+        title_candidates = [info['title'].strip().lower()]
+        if info.get('romaji'):
+            title_candidates.append(info['romaji'].strip().lower())
+
+        existing = None
+        for m in Movie.query.filter((Movie.media_type == 'anime') | (Movie.genre.contains('Anime'))).all():
+            if (m.title or '').strip().lower() in title_candidates:
+                existing = m
+                break
+        if existing:
+            return redirect(url_for('movie_detail', id=existing.id))
+
+        genre_list = ['Anime'] + [g for g in (info.get('genres') or []) if g.lower() != 'anime']
+        is_movie = (info.get('format') or '').upper() == 'MOVIE'
+        if is_movie and 'Movie' not in genre_list:
+            genre_list.append('Movie')
+
+        new_anime = Movie(
+            title=info['title'][:200],
+            year=info.get('year') or 2025,
+            genre=', '.join(genre_list)[:100],
+            description=info.get('description') or 'No description available.',
+            poster_url=info.get('cover_url'),
+            rating=info.get('score') or 0.0,
+            media_type='movie' if is_movie else 'anime',
+        )
+        try:
+            db.session.add(new_anime)
+            db.session.commit()
+            return redirect(url_for('movie_detail', id=new_anime.id))
+        except Exception:
+            db.session.rollback()
+            flash('Could not open anime right now.')
+            return redirect(url_for('anime_home'))
 
     @app.route('/api/anime/trending')
     def api_anime_trending():
