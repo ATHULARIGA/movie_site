@@ -709,8 +709,9 @@
     <!-- ================= LEFT SIDEBAR ================= -->
     <aside class="aw-card aw-sidebar">
         <div class="aw-poster-wrap">
-            {% if movie.poster_url %}
-                <img src="{{ movie.poster_url }}" alt="{{ movie.title }}">
+            {% set aw_poster = (anilist.cover_url if anilist and anilist.cover_url else movie.poster_url) %}
+            {% if aw_poster %}
+                <img src="{{ aw_poster }}" alt="{{ movie.title }}">
             {% endif %}
         </div>
 
@@ -720,41 +721,68 @@
             {% if tmdb_extras.total_episodes %}
                 <span class="aw-badge">{{ tmdb_extras.total_episodes }} EPS</span>
             {% endif %}
-            <span class="aw-badge">{{ movie.year }}</span>
-            <span class="aw-badge">{% if is_series %}SERIES{% else %}MOVIE{% endif %}</span>
+            {% if anilist and anilist.status %}
+                <span class="aw-badge">{{ anilist.status }}</span>
+            {% else %}
+                <span class="aw-badge">{{ movie.year }}</span>
+            {% endif %}
+            {% if anilist and anilist.mal_id %}
+                <span class="aw-badge">MAL {{ anilist.mal_id }}</span>
+            {% else %}
+                <span class="aw-badge">{% if is_series %}SERIES{% else %}MOVIE{% endif %}</span>
+            {% endif %}
         </div>
 
         <p class="aw-desc">{{ movie.description }}</p>
 
         <div class="aw-meta-table">
+            {% if anilist and anilist.premiered %}
+                <div class="aw-meta-row">
+                    <span class="aw-meta-key">Premiered:</span>
+                    <span class="aw-meta-val">{{ anilist.premiered }}</span>
+                </div>
+            {% else %}
+                <div class="aw-meta-row">
+                    <span class="aw-meta-key">Year:</span>
+                    <span class="aw-meta-val">{{ movie.year }}</span>
+                </div>
+            {% endif %}
+            {% if anilist and anilist.country %}
+                <div class="aw-meta-row">
+                    <span class="aw-meta-key">Country:</span>
+                    <span class="aw-meta-val">{{ anilist.country }}</span>
+                </div>
+            {% endif %}
             <div class="aw-meta-row">
-                <span class="aw-meta-key">Year:</span>
-                <span class="aw-meta-val">{{ movie.year }}</span>
-            </div>
-            <div class="aw-meta-row">
-                <span class="aw-meta-key">Type:</span>
-                <span class="aw-meta-val">{% if is_series %}Anime Series{% else %}Anime Film{% endif %}</span>
+                <span class="aw-meta-key">Format:</span>
+                <span class="aw-meta-val">{{ anilist.format if (anilist and anilist.format) else ('TV' if is_series else 'MOVIE') }}</span>
             </div>
             <div class="aw-meta-row">
                 <span class="aw-meta-key">Genres:</span>
-                <span class="aw-meta-val">{{ movie.genre }}</span>
+                <span class="aw-meta-val">{{ (anilist.genres|join(', ')) if (anilist and anilist.genres) else movie.genre }}</span>
             </div>
-            {% if tmdb_extras.runtime %}
+            {% if (anilist and anilist.duration) or tmdb_extras.runtime %}
                 <div class="aw-meta-row">
                     <span class="aw-meta-key">Duration:</span>
-                    <span class="aw-meta-val">{{ tmdb_extras.runtime }}</span>
+                    <span class="aw-meta-val">{{ anilist.duration if (anilist and anilist.duration) else tmdb_extras.runtime }}</span>
                 </div>
             {% endif %}
-            {% if movie.rating > 0 %}
+            {% if (anilist and anilist.score) or movie.rating > 0 %}
                 <div class="aw-meta-row">
                     <span class="aw-meta-key">Score:</span>
-                    <span class="aw-meta-val">★ {{ "%.1f"|format(movie.rating) }} / 10</span>
+                    <span class="aw-meta-val">★ {{ "%.1f"|format(anilist.score if (anilist and anilist.score) else movie.rating) }} / 10</span>
                 </div>
             {% endif %}
-            {% if is_series and tmdb_extras.seasons %}
+            {% if anilist and anilist.studios %}
                 <div class="aw-meta-row">
-                    <span class="aw-meta-key">Season:</span>
-                    <span class="aw-meta-val">S{{ season }} ({{ tmdb_extras.seasons|length }} total)</span>
+                    <span class="aw-meta-key">Studios:</span>
+                    <span class="aw-meta-val">{{ anilist.studios }}</span>
+                </div>
+            {% endif %}
+            {% if anilist and anilist.anilist_id %}
+                <div class="aw-meta-row">
+                    <span class="aw-meta-key">AniList:</span>
+                    <span class="aw-meta-val">#{{ anilist.anilist_id }}</span>
                 </div>
             {% endif %}
         </div>
@@ -870,10 +898,15 @@
                 <div class="aw-server-rows">
                     <div class="aw-server-row">
                         <span class="aw-server-lbl">SERVERS</span>
-                        <button type="button" class="aw-srv-btn active" id="srv-1" onclick="setPlayerServer(1)">Server 1</button>
-                        <button type="button" class="aw-srv-btn" id="srv-2" onclick="setPlayerServer(2)">Server 2</button>
+                        <button type="button" class="aw-srv-btn active" id="srv-1" onclick="setPlayerServer(1)">HD-1</button>
+                        <button type="button" class="aw-srv-btn" id="srv-2" onclick="setPlayerServer(2)">HD-2</button>
                         <button type="button" class="aw-srv-btn" id="srv-3" onclick="setPlayerServer(3)">Server 3</button>
-                        <button type="button" class="aw-srv-btn" id="srv-4" onclick="setPlayerServer(4)">Server 4</button>
+                        <button type="button" class="aw-srv-btn" id="srv-4" onclick="setPlayerServer(4)">ABS</button>
+                    </div>
+                    <div class="aw-server-row">
+                        <span class="aw-server-lbl">AUDIO</span>
+                        <button type="button" class="aw-srv-btn active" id="lang-sub" onclick="setAudioLang('sub')">SUB</button>
+                        <button type="button" class="aw-srv-btn" id="lang-dub" onclick="setAudioLang('dub')">DUB</button>
                     </div>
                 </div>
             </div>
@@ -1072,6 +1105,14 @@
 
 {% block extra_scripts %}
 <script>
+    function setAudioLang(lang) {
+        const subBtn = document.getElementById('lang-sub');
+        const dubBtn = document.getElementById('lang-dub');
+        if (subBtn) subBtn.className = (lang === 'sub') ? 'aw-srv-btn active' : 'aw-srv-btn';
+        if (dubBtn) dubBtn.className = (lang === 'dub') ? 'aw-srv-btn active' : 'aw-srv-btn';
+        try { localStorage.setItem('cs_anime_lang', lang); } catch (_) {}
+    }
+
     function setPlayerServer(num) {
         const frame = document.getElementById('stream-player');
         if (!frame) return;

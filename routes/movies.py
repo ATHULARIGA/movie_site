@@ -14,6 +14,7 @@ from services.tmdb import (
     fetch_tmdb_extras,
     build_episode_ranges,
 )
+from services.anilist import fetch_anilist_by_title
 from routes.anime import render_anime_home
 
 
@@ -223,7 +224,11 @@ def register_movie_routes(app):
         season = request.args.get('season', 1, type=int)
         episode = request.args.get('episode', 1, type=int)
         is_series = movie.is_series
+        anilist_data = fetch_anilist_by_title(movie.title) if movie.is_anime else None
         tmdb_extras = fetch_tmdb_extras(movie.tmdb_id, is_series, season=season, abs_ep=abs_ep)
+
+        if anilist_data and is_series and anilist_data.get('total_episodes', 0) > tmdb_extras.get('total_episodes', 0):
+            tmdb_extras['total_episodes'] = anilist_data['total_episodes']
 
         episode_ranges = []
         current_abs_ep = abs_ep
@@ -307,6 +312,7 @@ def register_movie_routes(app):
         return render_template(
             detail_template,
             movie=movie,
+            anilist=anilist_data,
             is_watchlisted=is_watchlisted,
             related_movies=related_movies,
             reviews=reviews,
