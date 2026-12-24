@@ -848,11 +848,15 @@
                 <img src="{{ movie.poster_url }}" alt="" aria-hidden="true" style="position:absolute; inset:-14px; width:calc(100% + 28px); height:calc(100% + 28px); object-fit:cover; filter:blur(44px) saturate(150%) opacity(0.26); border-radius:20px; pointer-events:none; z-index:0;">
             {% endif %}
             <div class="aw-player-shell" id="player-shell">
-                {% if movie.tmdb_id %}
-                    {% if is_series %}
-                        <iframe id="stream-player" src="https://vidsrc.me/embed/tv/{{ movie.tmdb_id }}/{{ season }}/{{ embed_episode }}" allowfullscreen></iframe>
+                {% if movie.tmdb_id or (anilist and (anilist.mal_id or anilist.anilist_id)) %}
+                    {% if is_series and anilist and anilist.mal_id %}
+                        <iframe id="stream-player" src="https://vidlink.pro/anime/{{ anilist.mal_id }}/{{ current_abs_ep }}/sub?fallback=true&primaryColor=e63946&nextbutton=true" allowfullscreen></iframe>
+                    {% elif is_series and anilist and anilist.anilist_id %}
+                        <iframe id="stream-player" src="https://api.aniflow.cc/embed/anime/ani/{{ anilist.anilist_id }}/{{ current_abs_ep }}" allowfullscreen></iframe>
+                    {% elif is_series %}
+                        <iframe id="stream-player" src="https://vidlink.pro/tv/{{ movie.tmdb_id }}/{{ season }}/{{ embed_episode }}?primaryColor=e63946&nextbutton=true" allowfullscreen></iframe>
                     {% else %}
-                        <iframe id="stream-player" src="https://vidsrc.me/embed/movie/{{ movie.tmdb_id }}" allowfullscreen></iframe>
+                        <iframe id="stream-player" src="https://vidlink.pro/movie/{{ movie.tmdb_id }}?primaryColor=e63946" allowfullscreen></iframe>
                     {% endif %}
                 {% else %}
                     <div style="height:100%; display:flex; align-items:center; justify-content:center; color:rgba(245,245,247,0.6); font-size:0.9rem;">
@@ -901,7 +905,7 @@
                         <button type="button" class="aw-srv-btn active" id="srv-1" onclick="setPlayerServer(1)">HD-1</button>
                         <button type="button" class="aw-srv-btn" id="srv-2" onclick="setPlayerServer(2)">HD-2</button>
                         <button type="button" class="aw-srv-btn" id="srv-3" onclick="setPlayerServer(3)">Server 3</button>
-                        <button type="button" class="aw-srv-btn" id="srv-4" onclick="setPlayerServer(4)">ABS</button>
+                        <button type="button" class="aw-srv-btn" id="srv-4" onclick="setPlayerServer(4)">Server 4</button>
                     </div>
                     <div class="aw-server-row">
                         <span class="aw-server-lbl">AUDIO</span>
@@ -1105,26 +1109,38 @@
 
 {% block extra_scripts %}
 <script>
+    let currentServer = 1;
+    let currentLang = 'sub';
+
     function setAudioLang(lang) {
+        currentLang = (lang === 'dub') ? 'dub' : 'sub';
         const subBtn = document.getElementById('lang-sub');
         const dubBtn = document.getElementById('lang-dub');
-        if (subBtn) subBtn.className = (lang === 'sub') ? 'aw-srv-btn active' : 'aw-srv-btn';
-        if (dubBtn) dubBtn.className = (lang === 'dub') ? 'aw-srv-btn active' : 'aw-srv-btn';
-        try { localStorage.setItem('cs_anime_lang', lang); } catch (_) {}
+        if (subBtn) subBtn.className = (currentLang === 'sub') ? 'aw-srv-btn active' : 'aw-srv-btn';
+        if (dubBtn) dubBtn.className = (currentLang === 'dub') ? 'aw-srv-btn active' : 'aw-srv-btn';
+        try { localStorage.setItem('cs_anime_lang', currentLang); } catch (_) {}
+        if (currentServer === 1) setPlayerServer(1);
     }
 
     function setPlayerServer(num) {
+        currentServer = num;
         const frame = document.getElementById('stream-player');
         if (!frame) return;
         const isTv = {{ 'true' if is_series else 'false' }};
-        const tmdb = '{{ movie.tmdb_id }}';
-        const path = isTv ? `tv/${tmdb}/{{ season }}/{{ embed_episode }}` : `movie/${tmdb}`;
-        const absPath = isTv ? `tv/${tmdb}/1/{{ current_abs_ep }}` : `movie/${tmdb}`;
+        const tmdb = '{{ movie.tmdb_id or "" }}';
+        const malId = '{{ anilist.mal_id if (anilist and anilist.mal_id) else "" }}';
+        const aniId = '{{ anilist.anilist_id if (anilist and anilist.anilist_id) else "" }}';
+        const ep = {{ current_abs_ep }};
+        const sPath = isTv ? `tv/${tmdb}/{{ season }}/{{ embed_episode }}` : `movie/${tmdb}`;
         const urls = {
-            1: `https://vidsrc.me/embed/${path}`,
-            2: `https://vidsrc.to/embed/${path}`,
-            3: `https://vidsrc.cc/v2/embed/${path}`,
-            4: `https://vidsrc.sh/embed/${absPath}`
+            1: (isTv && malId)
+                ? `https://vidlink.pro/anime/${malId}/${ep}/${currentLang}?fallback=true&primaryColor=e63946&nextbutton=true`
+                : `https://vidlink.pro/${sPath}?primaryColor=e63946&nextbutton=true`,
+            2: (isTv && aniId)
+                ? `https://api.aniflow.cc/embed/anime/ani/${aniId}/${ep}`
+                : `https://vidlink.pro/${sPath}?primaryColor=e63946`,
+            3: `https://vidlink.pro/${sPath}?primaryColor=e63946&nextbutton=true`,
+            4: `https://vidsrc.me/embed/${sPath}`
         };
         frame.src = urls[num] || urls[1];
         [1, 2, 3, 4].forEach(i => {
