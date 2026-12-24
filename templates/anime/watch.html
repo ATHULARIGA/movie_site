@@ -849,10 +849,10 @@
             {% endif %}
             <div class="aw-player-shell" id="player-shell">
                 {% if movie.tmdb_id or (anilist and (anilist.mal_id or anilist.anilist_id)) %}
-                    {% if is_series and anilist and anilist.mal_id %}
-                        <iframe id="stream-player" src="https://vidlink.pro/anime/{{ anilist.mal_id }}/{{ current_abs_ep }}/sub?fallback=true&primaryColor=e63946&nextbutton=true" allowfullscreen></iframe>
-                    {% elif is_series and anilist and anilist.anilist_id %}
+                    {% if is_series and anilist and anilist.anilist_id %}
                         <iframe id="stream-player" src="https://api.aniflow.cc/embed/anime/ani/{{ anilist.anilist_id }}/{{ current_abs_ep }}" allowfullscreen></iframe>
+                    {% elif is_series and anilist and anilist.mal_id %}
+                        <iframe id="stream-player" src="https://api.aniflow.cc/embed/anime/mal/{{ anilist.mal_id }}/{{ current_abs_ep }}" allowfullscreen></iframe>
                     {% elif is_series %}
                         <iframe id="stream-player" src="https://vidlink.pro/tv/{{ movie.tmdb_id }}/{{ season }}/{{ embed_episode }}?primaryColor=e63946&nextbutton=true" allowfullscreen></iframe>
                     {% else %}
@@ -1133,11 +1133,11 @@
         const ep = {{ current_abs_ep }};
         const sPath = isTv ? `tv/${tmdb}/{{ season }}/{{ embed_episode }}` : `movie/${tmdb}`;
         const urls = {
-            1: (isTv && malId)
-                ? `https://vidlink.pro/anime/${malId}/${ep}/${currentLang}?fallback=true&primaryColor=e63946&nextbutton=true`
-                : `https://vidlink.pro/${sPath}?primaryColor=e63946&nextbutton=true`,
-            2: (isTv && aniId)
+            1: (isTv && aniId)
                 ? `https://api.aniflow.cc/embed/anime/ani/${aniId}/${ep}`
+                : `https://vidlink.pro/${sPath}?primaryColor=e63946&nextbutton=true`,
+            2: (isTv && malId)
+                ? `https://api.aniflow.cc/embed/anime/mal/${malId}/${ep}`
                 : `https://vidlink.pro/${sPath}?primaryColor=e63946`,
             3: `https://vidlink.pro/${sPath}?primaryColor=e63946&nextbutton=true`,
             4: `https://vidsrc.me/embed/${sPath}`
