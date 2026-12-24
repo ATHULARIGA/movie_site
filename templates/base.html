@@ -46,6 +46,12 @@
             line-height: 1;
         }
 
+        body.anime-theme .tv-nav-links a,
+        body.anime-theme .mode-switch a {
+            font-family: "Noto Serif JP", "Hiragino Mincho ProN", "Yu Mincho", Georgia, serif;
+            letter-spacing: 0.08em;
+        }
+
         html, body {
             background-color: var(--bg-primary);
             color: var(--text-primary);
@@ -1063,13 +1069,13 @@
             <div class="mode-switch" id="mode-switch" role="tablist" aria-label="Switch mode">
                 <span class="mode-switch-thumb" id="mode-switch-thumb" aria-hidden="true"></span>
                 <a href="{{ url_for('index') }}" class="{% if not on_anime_page %}active{% endif %}">CineStream TV</a>
-                <a href="{{ url_for('anime_home') }}" class="{% if on_anime_page %}active{% endif %}" title="Anime" aria-label="KAGE Anime"><span class="jp-brand"><span class="jp-kanji">影</span><span>KAGE</span></span></a>
+                <a href="{{ url_for('anime_home') }}" class="{% if on_anime_page %}active{% endif %}"><span class="jp-brand">Anime</span></a>
             </div>
             <ul class="tv-nav-links">
                 {% set home_ep = 'anime_home' if on_anime_page else 'index' %}
                 <li><a href="{{ url_for(home_ep) }}" class="{% if request.endpoint in ['index', 'anime_home'] and request.args.get('type') not in ['movie', 'tv'] %}active{% endif %}">Home</a></li>
-                <li><a href="{{ url_for(home_ep, type='movie') }}" class="{% if request.args.get('type') == 'movie' %}active{% endif %}">Movies</a></li>
-                <li><a href="{{ url_for(home_ep, type='tv') }}" class="{% if request.args.get('type') == 'tv' %}active{% endif %}">TV Series</a></li>
+                <li><a href="{{ url_for(home_ep, type='movie') }}" class="{% if request.args.get('type') == 'movie' %}active{% endif %}">{% if on_anime_page %}Anime Films{% else %}Movies{% endif %}</a></li>
+                <li><a href="{{ url_for(home_ep, type='tv') }}" class="{% if request.args.get('type') == 'tv' %}active{% endif %}">{% if on_anime_page %}Anime Series{% else %}TV Series{% endif %}</a></li>
                 {% if current_user.is_authenticated %}
                     <li><a href="{{ url_for('watchlist') }}" class="{% if request.endpoint == 'watchlist' %}active{% endif %}">My List</a></li>
                     <li><a href="{{ url_for('circles') }}" class="{% if request.endpoint in ['circles', 'circle_detail'] %}active{% endif %}">Circles</a></li>
