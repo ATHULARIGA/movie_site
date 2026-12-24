@@ -12,7 +12,7 @@ def strip_season_suffix(title: str) -> str:
 
 
 def resolve_tmdb_id_for_title(title: str, is_tv: bool = True, timeout: int = 3) -> int | None:
-    """Find best matching TMDB ID for a title (retries with season suffix stripped)."""
+    """Find best matching animated/JP TMDB ID for a title (retries with season suffix stripped)."""
     if not get_tmdb_api_key() or not title:
         return None
     want_kind = 'tv' if is_tv else 'movie'
@@ -22,9 +22,23 @@ def resolve_tmdb_id_for_title(title: str, is_tv: bool = True, timeout: int = 3) 
         candidates.append(base)
     for query in candidates:
         try:
-            for cand in search_tmdb_multi(query, timeout=timeout):
-                if cand.get('media_type') == want_kind and cand.get('id'):
-                    return int(cand['id'])
+            matches = [
+                c for c in search_tmdb_multi(query, timeout=timeout)
+                if c.get('media_type') == want_kind and c.get('id')
+            ]
+            if not matches:
+                continue
+
+            def _score(c):
+                genres = c.get('genre_ids') or []
+                countries = c.get('origin_country') or []
+                is_anim = 1 if 16 in genres else 0
+                is_jp = 1 if 'JP' in countries else 0
+                exact = 1 if (c.get('title') or '').strip().lower() == query.lower() else 0
+                return (is_anim, is_jp, exact)
+
+            matches.sort(key=_score, reverse=True)
+            return int(matches[0]['id'])
         except Exception:
             continue
     return None
@@ -95,6 +109,8 @@ def search_tmdb_multi(query: str, timeout: int = 10) -> list[dict]:
             'overview': item.get('overview') or '',
             'poster_path': item.get('poster_path'),
             'vote_average': item.get('vote_average', 0.0),
+            'genre_ids': item.get('genre_ids') or [],
+            'origin_country': item.get('origin_country') or [],
         })
     return filtered
 
