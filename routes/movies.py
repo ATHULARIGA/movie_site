@@ -322,6 +322,19 @@ def register_movie_routes(app):
             tmdb_extras=tmdb_extras,
         )
 
+    @app.route('/watch/<int:id>')
+    def watch_title(id):
+        movie = Movie.query.get_or_404(id)
+        season = request.args.get('season', 1, type=int)
+        episode = request.args.get('episode', 1, type=int)
+        return render_template(
+            'movies/player.html',
+            movie=movie,
+            season=max(1, season),
+            episode=max(1, episode),
+            is_series=movie.is_series,
+        )
+
     @app.route('/movie/<int:id>/download')
     def download_movie(id):
         movie = Movie.query.get_or_404(id)

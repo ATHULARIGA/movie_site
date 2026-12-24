@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+
+{% block title %}Watching {{ movie.title }} S{{ season }} E{{ episode }} — CineStream TV{% endblock %}
+
+{% block extra_styles %}
+<style>
+    main.container {
+        max-width: 1480px !important;
+        padding: 16px 20px 32px;
+    }
+    .wp-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        flex-wrap: wrap;
+        margin-bottom: 14px;
+    }
+    .wp-title {
+        font-size: 1.2rem;
+        font-weight: 800;
+        color: #f5f5f7;
+    }
+    .wp-badge {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.78rem;
+        font-weight: 700;
+        color: #86868b;
+        margin-left: 8px;
+    }
+    .wp-frame-wrap {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 16 / 9;
+        max-height: 76vh;
+        border-radius: 16px;
+        overflow: hidden;
+        background: #000;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        box-shadow: 0 28px 64px rgba(0, 0, 0, 0.85);
+    }
+    .wp-frame-wrap iframe {
+        width: 100%;
+        height: 100%;
+        border: none;
+        display: block;
+    }
+    .wp-controls {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-top: 14px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="wp-top">
+    <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+        <a href="{{ url_for('movie_detail', id=movie.id, season=season) }}" class="btn btn-glass btn-sm">← Back to {{ movie.title }}</a>
+        <div class="wp-title">
+            {{ movie.title }}
+            {% if is_series %}
+                <span class="wp-badge">S{{ '%02d'|format(season) }} E{{ '%02d'|format(episode) }}</span>
+            {% endif %}
+        </div>
+    </div>
+    <div style="display:flex; gap:8px; align-items:center;">
+        {% if is_series and episode > 1 %}
+            <a href="{{ url_for('watch_title', id=movie.id, season=season, episode=episode - 1) }}" class="btn btn-glass btn-sm">‹ Prev Ep</a>
+        {% endif %}
+        {% if is_series %}
+            <a href="{{ url_for('watch_title', id=movie.id, season=season, episode=episode + 1) }}" class="btn btn-sm">Next Ep ›</a>
+        {% endif %}
+    </div>
+</div>
+
+<div class="wp-frame-wrap">
+    {% if movie.tmdb_id %}
+        {% if is_series %}
+            <iframe id="stream-player" src="https://vidsrc.to/embed/tv/{{ movie.tmdb_id }}/{{ season }}/{{ episode }}" allowfullscreen></iframe>
+        {% else %}
+            <iframe id="stream-player" src="https://vidsrc.to/embed/movie/{{ movie.tmdb_id }}" allowfullscreen></iframe>
+        {% endif %}
+    {% else %}
+        <div style="height:100%; display:flex; align-items:center; justify-content:center; color:#86868b;">Streaming not available for this title.</div>
+    {% endif %}
+</div>
+
+{% if movie.tmdb_id %}
+<div class="wp-controls">
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button type="button" class="btn btn-sm" id="srv-1" onclick="setPlayerServer(1)">Server 1</button>
+        <button type="button" class="btn btn-glass btn-sm" id="srv-2" onclick="setPlayerServer(2)">Server 2</button>
+        <button type="button" class="btn btn-glass btn-sm" id="srv-3" onclick="setPlayerServer(3)">Server 3</button>
+        <button type="button" class="btn btn-glass btn-sm" id="srv-4" onclick="setPlayerServer(4)">Server 4</button>
+    </div>
+    <span style="font-size:0.8rem; color:#86868b;">If a server fails to load, switch to another server.</span>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    function setPlayerServer(num) {
+        const frame = document.getElementById('stream-player');
+        if (!frame) return;
+        const isTv = {{ 'true' if is_series else 'false' }};
+        const path = isTv ? `tv/{{ movie.tmdb_id }}/{{ season }}/{{ episode }}` : `movie/{{ movie.tmdb_id }}`;
+        const urls = {
+            1: `https://vidsrc.to/embed/${path}`,
+            2: `https://vidsrc.me/embed/${path}`,
+            3: `https://vidsrc.cc/v2/embed/${path}`,
+            4: `https://embed.su/embed/${path}`
+        };
+        frame.src = urls[num] || urls[1];
+        [1, 2, 3, 4].forEach(i => {
+            const b = document.getElementById('srv-' + i);
+            if (b) b.className = (i === num) ? 'btn btn-sm' : 'btn btn-glass btn-sm';
+        });
+    }
+</script>
+{% endblock %}
