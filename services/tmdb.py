@@ -1,0 +1,225 @@
+import os
+import requests
+
+
+def get_tmdb_api_key():
+    return os.getenv('TMDB_API_KEY')
+
+
+def build_movie_fields_from_tmdb(item_data: dict, tmdb_id: int, is_tv: bool, force_anime: bool = False) -> dict:
+    """Normalize a TMDB movie/tv detail JSON payload into Movie model kwargs."""
+    title = item_data.get('name') if is_tv else item_data.get('title')
+    if not title:
+        raise ValueError('Invalid title data from TMDB')
+
+    genre_list = [g['name'] for g in item_data.get('genres', [])]
+    countries = item_data.get('origin_country') or [
+        c.get('iso_3166_1') for c in (item_data.get('production_countries') or [])
+    ]
+    is_jp_anime = force_anime or (('JP' in (countries or [])) and ('Animation' in genre_list))
+
+    if is_jp_anime and 'Anime' not in genre_list:
+        genre_list.insert(0, 'Anime')
+    if is_jp_anime and not is_tv and 'Movie' not in genre_list:
+        genre_list.append('Movie')
+
+    genres = ', '.join(genre_list) or ('TV Show' if is_tv else 'Movie')
+    stored_type = 'anime' if (is_jp_anime and is_tv) else ('tv' if is_tv else 'movie')
+    date_str = item_data.get('first_air_date') if is_tv else item_data.get('release_date')
+
+    return {
+        'title': title,
+        'year': int(date_str[:4]) if date_str else 2025,
+        'genre': genres,
+        'description': item_data.get('overview') or 'No description available.',
+        'poster_url': (
+            f"https://image.tmdb.org/t/p/w500{item_data['poster_path']}"
+            if item_data.get('poster_path')
+            else None
+        ),
+        'tmdb_id': tmdb_id,
+        'rating': item_data.get('vote_average', 0.0),
+        'media_type': stored_type,
+    }
+
+
+def search_tmdb_multi(query: str, timeout: int = 10) -> list[dict]:
+    """Search TMDB across movies, TV series, and anime (excludes people)."""
+    api_key = get_tmdb_api_key()
+    if not api_key or not query:
+        return []
+    resp = requests.get(
+        'https://api.themoviedb.org/3/search/multi',
+        params={'api_key': api_key, 'query': query},
+        timeout=timeout,
+    )
+    resp.raise_for_status()
+    filtered = []
+    for item in (resp.json().get('results') or []):
+        mt = item.get('media_type')
+        if mt not in ('movie', 'tv'):
+            continue
+        filtered.append({
+            'id': item.get('id'),
+            'media_type': mt,
+            'title': item.get('title') or item.get('name') or 'Untitled',
+            'release_date': item.get('release_date') or item.get('first_air_date') or '',
+            'overview': item.get('overview') or '',
+            'poster_path': item.get('poster_path'),
+            'vote_average': item.get('vote_average', 0.0),
+        })
+    return filtered
+
+
+def fetch_tmdb_detail(tmdb_id: int, is_tv: bool, timeout: int = 10) -> dict:
+    api_key = get_tmdb_api_key()
+    if not api_key:
+        raise RuntimeError('TMDB API key not configured')
+    endpoint = 'tv' if is_tv else 'movie'
+    resp = requests.get(
+        f'https://api.themoviedb.org/3/{endpoint}/{tmdb_id}',
+        params={'api_key': api_key},
+        timeout=timeout,
+    )
+    resp.raise_for_status()
+    return resp.json()
+
+
+def fetch_tmdb_extras(tmdb_id, is_series: bool, season: int = 1, abs_ep=None) -> dict:
+    """Fetch cast, title logo, trailer key, runtime, cumulative seasons, and episodes from TMDB."""
+    extras = {
+        'cast': [],
+        'trailer_key': None,
+        'logo_url': None,
+        'runtime': None,
+        'seasons': [],
+        'episodes': [],
+        'total_episodes': 0,
+        'resolved_season': season,
+        'resolved_rel_ep': 1,
+        'resolved_abs_ep': abs_ep or 1,
+    }
+    api_key = get_tmdb_api_key()
+    if not api_key or not tmdb_id:
+        return extras
+
+    kind = 'tv' if is_series else 'movie'
+    try:
+        resp = requests.get(
+            f'https://api.themoviedb.org/3/{kind}/{tmdb_id}',
+            params={
+                'api_key': api_key,
+                'append_to_response': 'credits,videos,images',
+                'include_image_language': 'en,null',
+            },
+            timeout=5,
+        )
+        if resp.status_code != 200:
+            return extras
+        data = resp.json()
+
+        if is_series:
+            raw_seasons = sorted(
+                [
+                    s for s in (data.get('seasons') or [])
+                    if s.get('season_number', 0) >= 1 and (s.get('episode_count') or 0) > 0
+                ],
+                key=lambda s: s['season_number'],
+            )
+            running = 1
+            for s in raw_seasons:
+                cnt = int(s.get('episode_count') or 0)
+                start_ep = running
+                end_ep = running + cnt - 1
+                extras['seasons'].append({
+                    'number': s['season_number'],
+                    'name': s.get('name') or f"Season {s['season_number']}",
+                    'episode_count': cnt,
+                    'start_ep': start_ep,
+                    'end_ep': end_ep,
+                })
+                running += cnt
+            extras['total_episodes'] = running - 1
+
+            if abs_ep is not None and extras['total_episodes'] > 0:
+                clamped = max(1, min(int(abs_ep), extras['total_episodes']))
+                extras['resolved_abs_ep'] = clamped
+                for s in extras['seasons']:
+                    if s['start_ep'] <= clamped <= s['end_ep']:
+                        extras['resolved_season'] = s['number']
+                        extras['resolved_rel_ep'] = clamped - s['start_ep'] + 1
+                        break
+            elif extras['seasons']:
+                season_obj = next(
+                    (s for s in extras['seasons'] if s['number'] == season),
+                    extras['seasons'][0],
+                )
+                extras['resolved_season'] = season_obj['number']
+        else:
+            rt = data.get('runtime')
+            if rt:
+                h, m = divmod(int(rt), 60)
+                extras['runtime'] = f'{h}h {m}m' if h else f'{m}m'
+
+        for lg in ((data.get('images') or {}).get('logos') or []):
+            if lg.get('file_path'):
+                extras['logo_url'] = f"https://image.tmdb.org/t/p/w500{lg['file_path']}"
+                break
+
+        videos = (data.get('videos') or {}).get('results') or []
+        for vtype in ('Trailer', 'Teaser'):
+            for v in videos:
+                if v.get('site') == 'YouTube' and v.get('type') == vtype and v.get('key'):
+                    extras['trailer_key'] = v['key']
+                    break
+            if extras['trailer_key']:
+                break
+
+        for person in ((data.get('credits') or {}).get('cast') or [])[:12]:
+            extras['cast'].append({
+                'name': person.get('name', ''),
+                'character': person.get('character', ''),
+                'profile_url': (
+                    f"https://image.tmdb.org/t/p/w185{person['profile_path']}"
+                    if person.get('profile_path')
+                    else None
+                ),
+            })
+
+        if is_series:
+            target_season = extras['resolved_season']
+            ep_resp = requests.get(
+                f'https://api.themoviedb.org/3/tv/{tmdb_id}/season/{target_season}',
+                params={'api_key': api_key},
+                timeout=4,
+            )
+            if ep_resp.status_code == 200:
+                s_meta = next((s for s in extras['seasons'] if s['number'] == target_season), None)
+                s_start = s_meta['start_ep'] if s_meta else 1
+                for idx, ep in enumerate(ep_resp.json().get('episodes') or []):
+                    extras['episodes'].append({
+                        'number': ep.get('episode_number'),
+                        'rel_number': idx + 1,
+                        'abs_number': s_start + idx,
+                        'name': ep.get('name') or f"Episode {ep.get('episode_number')}",
+                        'overview': ep.get('overview') or '',
+                        'runtime': f"{ep['runtime']}m" if ep.get('runtime') else '',
+                        'still_url': (
+                            f"https://image.tmdb.org/t/p/w300{ep['still_path']}"
+                            if ep.get('still_path')
+                            else None
+                        ),
+                    })
+    except Exception:
+        pass
+    return extras
+
+
+def build_episode_ranges(total_episodes: int, chunk_size: int = 100) -> list[dict]:
+    if total_episodes <= chunk_size:
+        return []
+    ranges = []
+    for start in range(1, total_episodes + 1, chunk_size):
+        end = min(start + chunk_size - 1, total_episodes)
+        ranges.append({'start': start, 'end': end, 'label': f'{start}–{end}'})
+    return ranges

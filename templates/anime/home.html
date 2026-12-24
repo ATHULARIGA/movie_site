@@ -1,182 +1,9 @@
 {% extends "base.html" %}
 
-{% block title %}Home — CineStream TV{% endblock %}
+{% block title %}Anime — CineStream TV{% endblock %}
 
 {% block extra_styles %}
 <style>
-    .hero-carousel {
-        position: relative;
-        border-radius: 22px;
-        overflow: hidden;
-        height: 410px;
-        min-height: 360px;
-        max-height: 430px;
-        background: #0a0a0c;
-        border: 1px solid rgba(255, 255, 255, 0.12);
-        box-shadow: 0 20px 52px rgba(0, 0, 0, 0.72);
-        margin-bottom: 20px;
-    }
-
-    .hero-slide {
-        position: absolute;
-        inset: 0;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 32px;
-        padding: 32px 44px;
-        opacity: 0;
-        pointer-events: none;
-        transition: opacity 0.65s ease;
-    }
-
-    .hero-slide.active {
-        opacity: 1;
-        pointer-events: auto;
-    }
-
-    .hero-bg {
-        position: absolute;
-        inset: 0;
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-        object-position: center center;
-        filter: blur(22px) brightness(0.42) saturate(145%);
-        transform: scale(1.08);
-    }
-
-    .hero-gradient {
-        position: absolute;
-        inset: 0;
-        background:
-            linear-gradient(to top, rgba(0, 0, 0, 0.88) 0%, rgba(0, 0, 0, 0.35) 55%, rgba(0, 0, 0, 0.45) 100%),
-            linear-gradient(to right, rgba(0, 0, 0, 0.82) 0%, rgba(0, 0, 0, 0.42) 55%, rgba(0, 0, 0, 0.25) 100%);
-    }
-
-    .hero-side-poster {
-        position: relative;
-        z-index: 2;
-        flex: 0 0 185px;
-        aspect-ratio: 2 / 3;
-        border-radius: 14px;
-        overflow: hidden;
-        box-shadow: 0 18px 42px rgba(0, 0, 0, 0.75);
-        border: 1px solid rgba(255, 255, 255, 0.18);
-        background: var(--bg-elevated);
-    }
-
-    .hero-side-poster img {
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-        display: block;
-    }
-
-    .tech-badge {
-        display: inline-flex;
-        align-items: center;
-        padding: 2px 6px;
-        border-radius: 5px;
-        border: 1px solid rgba(255, 255, 255, 0.28);
-        font-size: 0.65rem;
-        font-weight: 700;
-        letter-spacing: 0.06em;
-        color: rgba(245, 245, 247, 0.92);
-    }
-
-    .btn-circle-glass {
-        width: 44px;
-        height: 44px;
-        padding: 0;
-        border-radius: 999px;
-        background: rgba(255, 255, 255, 0.14);
-        backdrop-filter: blur(20px) saturate(160%);
-        -webkit-backdrop-filter: blur(20px) saturate(160%);
-        border: 1px solid rgba(255, 255, 255, 0.16);
-        color: #fff;
-        font-size: 1.15rem;
-    }
-    .btn-circle-glass:hover {
-        background: rgba(255, 255, 255, 0.24);
-    }
-
-    .hero-content {
-        position: relative;
-        z-index: 2;
-        max-width: 600px;
-        padding: 0;
-    }
-
-    .hero-eyebrow {
-        font-size: 0.72rem;
-        font-weight: 700;
-        letter-spacing: 0.12em;
-        text-transform: uppercase;
-        color: var(--text-secondary);
-        margin-bottom: 8px;
-    }
-
-    .hero-title {
-        font-size: clamp(1.75rem, 3.2vw, 2.55rem);
-        font-weight: 800;
-        letter-spacing: -0.03em;
-        line-height: 1.08;
-        margin-bottom: 12px;
-    }
-
-    .hero-desc {
-        color: rgba(245, 245, 247, 0.84);
-        font-size: 0.92rem;
-        line-height: 1.5;
-        margin: 12px 0 20px;
-        display: -webkit-box;
-        -webkit-line-clamp: 2;
-        -webkit-box-orient: vertical;
-        overflow: hidden;
-    }
-
-    .hero-actions {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 12px;
-    }
-
-    .hero-dots {
-        position: absolute;
-        right: 28px;
-        bottom: 24px;
-        z-index: 5;
-        display: flex;
-        gap: 8px;
-    }
-
-    .hero-dot {
-        position: relative;
-        width: 8px;
-        height: 6px;
-        border-radius: 999px;
-        border: none;
-        background: rgba(255, 255, 255, 0.3);
-        cursor: pointer;
-        padding: 0;
-        overflow: hidden;
-        transition: width 0.3s cubic-bezier(0.22, 1, 0.36, 1), background 0.25s ease;
-    }
-
-    .hero-dot-fill {
-        position: absolute;
-        inset: 0;
-        width: 0%;
-        border-radius: 999px;
-        background: #ffffff;
-    }
-
-    .hero-dot.active {
-        width: 34px;
-        background: rgba(255, 255, 255, 0.28);
-    }
-
     .filter-panel {
         background: rgba(20, 20, 22, 0.56);
         backdrop-filter: blur(22px);
@@ -253,18 +80,6 @@
         margin-right: 2px;
     }
 
-    .filter-divider {
-        height: 1px;
-        background: rgba(255, 255, 255, 0.06);
-    }
-
-    .genre-chips {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 8px;
-        margin-bottom: 0;
-    }
-
     .genre-chip {
         padding: 7px 16px;
         border-radius: var(--radius-pill);
@@ -323,13 +138,6 @@
     .top10-poster .movie-poster-wrap {
         aspect-ratio: 2 / 3 !important;
         border-radius: 14px;
-    }
-
-    @media (max-width: 720px) {
-        .hero-carousel { height: 340px; min-height: 320px; }
-        .hero-slide { padding: 24px 20px; align-items: flex-end; }
-        .hero-side-poster { display: none; }
-        .hero-dots { right: 18px; bottom: 16px; }
     }
 
     /* ============================================================
@@ -537,7 +345,6 @@
         font-size: 0.75rem;
     }
 
-    /* Chapter 01 — Editorial Manifesto & Stats */
     .kage-manifesto {
         display: grid;
         grid-template-columns: 1.25fr 1fr;
@@ -617,7 +424,6 @@
         margin-top: 6px;
     }
 
-    /* Chapter 02 — Still Gardens Bento Grid */
     .kage-chapter-bar {
         display: flex;
         align-items: center;
@@ -741,7 +547,7 @@
 {% endblock %}
 
 {% block content %}
-{% if is_anime_mode and not search_query and not active_genre and not active_decade and not active_type and movies.page == 1 %}
+{% if not search_query and not active_genre and not active_decade and not active_type and movies.page == 1 %}
     {% set kage_lead = featured_movies[0] if featured_movies else None %}
     <section class="kage-hero" id="kage-hero">
         <img src="{{ url_for('static', filename='anime/kyoto_hero.jpg') }}" alt="Kyoto night shrine" class="kage-hero-bg" id="kage-hero-bg">
@@ -862,53 +668,6 @@
             <span style="letter-spacing: 0.25em;">余光</span>
         </div>
     {% endif %}
-{% elif featured_movies and not search_query and not active_genre and not active_type and movies.page == 1 %}
-    <section class="hero-carousel" id="hero-carousel">
-        {% for featured in featured_movies %}
-            <div class="hero-slide {% if loop.first %}active{% endif %}">
-                {% if featured.poster_url %}
-                    <img src="{{ featured.poster_url }}" alt="{{ featured.title }}" class="hero-bg">
-                {% endif %}
-                <div class="hero-gradient"></div>
-                <div class="hero-content">
-                    <div class="hero-eyebrow">{% if active_mode == 'anime' or active_type == 'anime' %}Featured in Anime{% else %}Featured on CineStream TV{% endif %}</div>
-                    <h1 class="hero-title">{{ featured.title }}</h1>
-                    <div class="meta-pills">
-                        <span class="meta-pill">{{ featured.year }}</span>
-                        <span class="meta-pill">{{ featured.genre }}</span>
-                        {% if featured.rating > 0 %}
-                            <span class="meta-pill">★ {{ "%.1f"|format(featured.rating) }}</span>
-                        {% endif %}
-                        <span class="tech-badge">4K</span>
-                        <span class="tech-badge">DOLBY ATMOS</span>
-                    </div>
-                    <p class="hero-desc">{{ featured.description }}</p>
-                    <div class="hero-actions" style="align-items: center;">
-                        <a href="{{ url_for('movie_detail', id=featured.id) }}" class="btn">▶ Play</a>
-                        {% if current_user.is_authenticated %}
-                            <form method="POST" action="{{ url_for('toggle_watchlist', id=featured.id) }}" style="margin:0;">
-                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                <button type="submit" class="btn btn-circle-glass" title="Add to My List">+</button>
-                            </form>
-                        {% endif %}
-                        <a href="{{ url_for('movie_detail', id=featured.id) }}" class="btn btn-circle-glass" title="Details" style="font-size: 0.95rem; font-weight: 700;">i</a>
-                    </div>
-                </div>
-                {% if featured.poster_url %}
-                    <a href="{{ url_for('movie_detail', id=featured.id) }}" class="hero-side-poster" aria-label="{{ featured.title }}">
-                        <img src="{{ featured.poster_url }}" alt="{{ featured.title }}">
-                    </a>
-                {% endif %}
-            </div>
-        {% endfor %}
-        {% if featured_movies|length > 1 %}
-            <div class="hero-dots" id="hero-dots">
-                {% for featured in featured_movies %}
-                    <button class="hero-dot {% if loop.first %}active{% endif %}" aria-label="Slide {{ loop.index }}" data-index="{{ loop.index0 }}"><span class="hero-dot-fill"></span></button>
-                {% endfor %}
-            </div>
-        {% endif %}
-    </section>
 {% endif %}
 
 {% if genres %}
@@ -916,9 +675,9 @@
     <section class="filter-panel glass-panel" style="padding: 10px 14px; border-radius: 16px;">
         <div class="filter-bar-main">
             <div class="genre-rail" aria-label="Genres">
-                <a href="{{ url_for('index', mode=active_mode or None, type=active_type or None, sort=sort_by) }}" class="genre-chip {% if not active_genre and not active_decade %}active{% endif %}">All</a>
+                <a href="{{ url_for('anime_home', type=active_type or None, sort=sort_by) }}" class="genre-chip {% if not active_genre and not active_decade %}active{% endif %}">All</a>
                 {% for g in genres %}
-                    <a href="{{ url_for('index', mode=active_mode or None, type=active_type or None, genre=g, sort=sort_by) }}" class="genre-chip {% if active_genre == g %}active{% endif %}">{{ g }}</a>
+                    <a href="{{ url_for('anime_home', type=active_type or None, genre=g, sort=sort_by) }}" class="genre-chip {% if active_genre == g %}active{% endif %}">{{ g }}</a>
                 {% endfor %}
             </div>
             <div class="filter-bar-actions">
@@ -928,85 +687,37 @@
         <div class="filter-drawer {% if active_decade %}open{% endif %}" id="filter-drawer">
             <div class="filter-row">
                 <span class="filter-label">Mood</span>
-                <a href="{{ url_for('index', mode=active_mode or None, genre='Sci-Fi') }}" class="genre-chip" style="padding: 5px 12px; font-size: 0.78rem;">🧠 Mind-Bending</a>
-                <a href="{{ url_for('index', mode=active_mode or None, genre='Thriller') }}" class="genre-chip" style="padding: 5px 12px; font-size: 0.78rem;">⚡ Thrilling</a>
-                <a href="{{ url_for('index', mode=active_mode or None, genre='Animation') }}" class="genre-chip" style="padding: 5px 12px; font-size: 0.78rem;">✨ Feel-Good</a>
-                <a href="{{ url_for('index', mode=active_mode or None, genre='Adventure') }}" class="genre-chip" style="padding: 5px 12px; font-size: 0.78rem;">🌍 Epic</a>
+                <a href="{{ url_for('anime_home', genre='Sci-Fi') }}" class="genre-chip" style="padding: 5px 12px; font-size: 0.78rem;">🧠 Mind-Bending</a>
+                <a href="{{ url_for('anime_home', genre='Thriller') }}" class="genre-chip" style="padding: 5px 12px; font-size: 0.78rem;">⚡ Thrilling</a>
+                <a href="{{ url_for('anime_home', genre='Fantasy') }}" class="genre-chip" style="padding: 5px 12px; font-size: 0.78rem;">✨ Fantasy</a>
+                <a href="{{ url_for('anime_home', genre='Adventure') }}" class="genre-chip" style="padding: 5px 12px; font-size: 0.78rem;">🌍 Epic</a>
                 <span class="filter-label" style="margin-left: 14px;">Decade</span>
                 {% for d in ['2020s', '2010s', '2000s', '1990s'] %}
-                    <a href="{{ url_for('index', mode=active_mode or None, type=active_type or None, decade=d, sort=sort_by) }}" class="genre-chip {% if active_decade == d %}active{% endif %}" style="padding: 5px 12px; font-size: 0.78rem;">{{ d }}</a>
+                    <a href="{{ url_for('anime_home', type=active_type or None, decade=d, sort=sort_by) }}" class="genre-chip {% if active_decade == d %}active{% endif %}" style="padding: 5px 12px; font-size: 0.78rem;">{{ d }}</a>
                 {% endfor %}
             </div>
         </div>
     </section>
 {% endif %}
 
-{% if continue_watching and not search_query and not active_genre and not active_type and not active_mode and movies.page == 1 %}
-    <div class="section-header" style="margin-top: 24px;">
-        <h2 class="section-title">Continue Watching</h2>
-    </div>
-    <div class="carousel-row">
-        {% for movie in continue_watching %}
-            <a href="{{ url_for('movie_detail', id=movie.id) }}" class="movie-card">
-                <div class="movie-poster-wrap">
-                    {% if movie.poster_url %}
-                        <img src="{{ movie.poster_url }}" alt="{{ movie.title }}" loading="lazy">
-                    {% else %}
-                        <div class="movie-poster-fallback">No Poster</div>
-                    {% endif %}
-                </div>
-                <div class="movie-card-info">
-                    <div class="movie-card-title">{{ movie.title }}</div>
-                    <div class="movie-card-meta">{{ movie.year }} · {{ movie.genre }}</div>
-                </div>
-            </a>
-        {% endfor %}
-    </div>
-{% endif %}
-
-{% if because_you_watched and not search_query and not active_genre and not active_type and not active_mode and movies.page == 1 %}
-    <div class="section-header" style="margin-top: 24px;">
-        <h2 class="section-title">Because You Watched {{ because_title }}</h2>
-    </div>
-    <div class="carousel-row">
-        {% for movie in because_you_watched %}
-            <a href="{{ url_for('movie_detail', id=movie.id) }}" class="movie-card">
-                <div class="movie-poster-wrap">
-                    {% if movie.poster_url %}
-                        <img src="{{ movie.poster_url }}" alt="{{ movie.title }}" loading="lazy">
-                    {% else %}
-                        <div class="movie-poster-fallback">No Poster</div>
-                    {% endif %}
-                </div>
-                <div class="movie-card-info">
-                    <div class="movie-card-title">{{ movie.title }}</div>
-                    <div class="movie-card-meta">{{ movie.year }}{% if movie.rating > 0 %} · ★ {{ "%.1f"|format(movie.rating) }}{% endif %}</div>
-                </div>
-            </a>
-        {% endfor %}
-    </div>
-{% endif %}
-
 <div class="section-header" style="flex-wrap: wrap; gap: 12px;">
     <h2 class="section-title">
         {% if search_query %}
             Results for “{{ search_query }}”
-        {% elif active_type == 'anime' or (active_mode == 'anime' and not active_type) %}
-            Anime
         {% elif active_type == 'tv' %}
-            {% if active_mode == 'anime' %}Anime Series{% else %}TV Series{% endif %}
+            Anime Series
         {% elif active_type == 'movie' %}
-            {% if active_mode == 'anime' %}Anime Movies{% else %}Movies{% endif %}
+            Anime Movies
         {% elif active_genre %}
             {{ active_genre }}
         {% else %}
-            Recent Releases
+            Anime
         {% endif %}
     </h2>
     <div style="display: flex; align-items: center; gap: 10px;">
-        <a href="{{ url_for('index', mode=active_mode or None, type=active_type or None, genre=active_genre, search=search_query, sort='newest') }}" class="genre-chip {% if sort_by == 'newest' %}active{% endif %}" style="padding: 5px 12px; font-size: 0.78rem;">Newest</a>
-        <a href="{{ url_for('index', mode=active_mode or None, type=active_type or None, genre=active_genre, search=search_query, sort='rating') }}" class="genre-chip {% if sort_by == 'rating' %}active{% endif %}" style="padding: 5px 12px; font-size: 0.78rem;">Top Rated</a>
-        <a href="{{ url_for('index', mode=active_mode or None, type=active_type or None, genre=active_genre, search=search_query, sort='title') }}" class="genre-chip {% if sort_by == 'title' %}active{% endif %}" style="padding: 5px 12px; font-size: 0.78rem;">A–Z</a>
+        <a href="{{ url_for('anime_home', type=active_type or None, genre=active_genre, search=search_query, sort='newest') }}" class="genre-chip {% if sort_by == 'newest' %}active{% endif %}" style="padding: 5px 12px; font-size: 0.78rem;">Newest</a>
+        <a href="{{ url_for('anime_home', type=active_type or None, genre=active_genre, search=search_query, sort='rating') }}" class="genre-chip {% if sort_by == 'rating' %}active{% endif %}" style="padding: 5px 12px; font-size: 0.78rem;">Top Rated</a>
+        <a href="{{ url_for('anime_home', type=active_type or None, genre=active_genre, search=search_query, sort='title') }}" class="genre-chip {% if sort_by == 'title' %}active{% endif %}" style="padding: 5px 12px; font-size: 0.78rem;">A–Z</a>
         {% if movies.total %}
             <span class="section-subtitle">{{ movies.total }} title{% if movies.total != 1 %}s{% endif %}</span>
         {% endif %}
@@ -1037,18 +748,18 @@
     {% if movies.pages > 1 %}
         <div class="pagination">
             {% if movies.has_prev %}
-                <a href="{{ url_for('index', page=movies.prev_num, mode=active_mode or None, type=active_type or None, search=search_query, genre=active_genre, decade=active_decade, sort=sort_by) }}" class="btn btn-glass btn-sm">← Previous</a>
+                <a href="{{ url_for('anime_home', page=movies.prev_num, type=active_type or None, search=search_query, genre=active_genre, decade=active_decade, sort=sort_by) }}" class="btn btn-glass btn-sm">← Previous</a>
             {% endif %}
             <span>Page {{ movies.page }} of {{ movies.pages }}</span>
             {% if movies.has_next %}
-                <a href="{{ url_for('index', page=movies.next_num, mode=active_mode or None, type=active_type or None, search=search_query, genre=active_genre, decade=active_decade, sort=sort_by) }}" class="btn btn-glass btn-sm">Next →</a>
+                <a href="{{ url_for('anime_home', page=movies.next_num, type=active_type or None, search=search_query, genre=active_genre, decade=active_decade, sort=sort_by) }}" class="btn btn-glass btn-sm">Next →</a>
             {% endif %}
         </div>
     {% endif %}
 
     {% if top_rated and not search_query and not active_genre and movies.page == 1 %}
         <div class="section-header">
-            <h2 class="section-title">{% if is_anime_mode %}Top 10 Anime{% else %}Top 10 on CineStream TV{% endif %}</h2>
+            <h2 class="section-title">Top 10 Anime</h2>
         </div>
         <div class="carousel-row">
             {% for movie in top_rated[:10] %}
@@ -1079,7 +790,7 @@
                 {% set ns.shown = ns.shown + 1 %}
                 <div class="section-header">
                     <h2 class="section-title">{{ g }}</h2>
-                    <a href="{{ url_for('index', mode=active_mode or None, genre=g) }}" class="section-subtitle" style="color: var(--accent-blue);">See All →</a>
+                    <a href="{{ url_for('anime_home', genre=g) }}" class="section-subtitle" style="color: var(--accent-blue);">See All →</a>
                 </div>
                 <div class="carousel-row">
                     {% for movie in items %}
@@ -1104,9 +815,10 @@
 {% else %}
     <div class="glass-panel empty-state">
         <h2>No titles found</h2>
-        <p>Try a different filter or <a href="{{ url_for('index', mode=active_mode or None) }}" style="color: var(--accent-blue);">browse all {% if is_anime_mode %}anime{% else %}titles{% endif %}</a>.</p>
+        <p>Try a different filter or <a href="{{ url_for('anime_home') }}" style="color: var(--accent-blue);">browse all anime</a>.</p>
     </div>
 {% endif %}
+{% endblock %}
 
 {% block extra_scripts %}
 <script>
@@ -1128,131 +840,6 @@
         }
     }
 
-    (function () {
-        const carousel = document.getElementById('hero-carousel');
-        const slides = document.querySelectorAll('#hero-carousel .hero-slide');
-        const dots = document.querySelectorAll('#hero-dots .hero-dot');
-        if (!carousel || !slides.length) return;
-
-        const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        const hasAnime = typeof window.anime === 'function' && !prefersReduced;
-        const SLIDE_MS = 6500;
-        let current = 0;
-        let progressAnim = null;
-        let fallbackTimer = null;
-        let isPaused = false;
-
-        function animateSlideIn(slide) {
-            if (!hasAnime) return;
-            const bg = slide.querySelector('.hero-bg');
-            const contentItems = slide.querySelectorAll('.hero-eyebrow, .hero-title, .meta-pills, .hero-desc, .hero-actions');
-
-            if (bg) {
-                anime.remove(bg);
-                anime({
-                    targets: bg,
-                    scale: [1.08, 1.01],
-                    duration: SLIDE_MS,
-                    easing: 'easeOutQuad'
-                });
-            }
-            if (contentItems.length) {
-                anime.remove(contentItems);
-                anime({
-                    targets: contentItems,
-                    opacity: [0, 1],
-                    translateY: [20, 0],
-                    duration: 620,
-                    delay: anime.stagger(65, { start: 80 }),
-                    easing: 'easeOutExpo'
-                });
-            }
-        }
-
-        function resetDots() {
-            dots.forEach(d => {
-                const fill = d.querySelector('.hero-dot-fill');
-                if (fill) {
-                    if (hasAnime) anime.remove(fill);
-                    fill.style.width = '0%';
-                }
-            });
-        }
-
-        function startProgress() {
-            if (slides.length <= 1) return;
-            clearTimeout(fallbackTimer);
-            if (progressAnim) progressAnim.pause();
-            resetDots();
-            const activeDot = dots[current];
-            const fill = activeDot ? activeDot.querySelector('.hero-dot-fill') : null;
-            if (hasAnime && fill) {
-                progressAnim = anime({
-                    targets: fill,
-                    width: ['0%', '100%'],
-                    duration: SLIDE_MS,
-                    easing: 'linear',
-                    complete: () => {
-                        if (!isPaused) goTo(current + 1);
-                    }
-                });
-                if (isPaused) progressAnim.pause();
-            } else {
-                fallbackTimer = setTimeout(() => {
-                    if (!isPaused) goTo(current + 1);
-                }, SLIDE_MS);
-            }
-        }
-
-        function goTo(idx) {
-            const next = ((idx % slides.length) + slides.length) % slides.length;
-            if (next === current) return;
-            slides[current].classList.remove('active');
-            if (dots[current]) dots[current].classList.remove('active');
-            current = next;
-            slides[current].classList.add('active');
-            if (dots[current]) dots[current].classList.add('active');
-            animateSlideIn(slides[current]);
-            startProgress();
-        }
-
-        dots.forEach(dot => {
-            dot.addEventListener('click', () => {
-                const idx = Number(dot.dataset.index);
-                if (idx === current) return;
-                goTo(idx);
-            });
-        });
-
-        carousel.addEventListener('mouseenter', () => {
-            isPaused = true;
-            if (progressAnim) progressAnim.pause();
-            clearTimeout(fallbackTimer);
-        });
-        carousel.addEventListener('mouseleave', () => {
-            isPaused = false;
-            if (progressAnim && hasAnime) {
-                progressAnim.play();
-            } else {
-                startProgress();
-            }
-        });
-
-        /* Initial entrance */
-        if (hasAnime) {
-            anime({
-                targets: carousel,
-                opacity: [0, 1],
-                scale: [0.985, 1],
-                duration: 620,
-                easing: 'easeOutExpo'
-            });
-        }
-        animateSlideIn(slides[current]);
-        startProgress();
-    })();
-
-    /* KAGE Anime Hero Choreography & Mouse Parallax */
     (function () {
         const kageHero = document.getElementById('kage-hero');
         if (!kageHero) return;
@@ -1299,5 +886,4 @@
         }
     })();
 </script>
-{% endblock %}
 {% endblock %}
