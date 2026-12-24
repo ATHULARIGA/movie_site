@@ -589,21 +589,36 @@
             <p class="detail-desc">{{ movie.description }}</p>
 
             {% if is_series and movie.tmdb_id %}
-                <form method="GET" class="tv-picker">
-                    <label style="color: var(--text-secondary); font-size: 0.88rem;">Season</label>
-                    {% if tmdb_extras.seasons %}
-                        <select name="season" onchange="const ep = document.getElementById('episode-input'); if (ep) ep.value = 1; this.form.submit();" style="padding: 8px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.08); color: var(--text-primary);">
-                            {% for s in tmdb_extras.seasons %}
-                                <option value="{{ s.number }}" {% if s.number == season %}selected{% endif %}>{{ s.name }}</option>
-                            {% endfor %}
-                        </select>
-                    {% else %}
-                        <input type="number" name="season" min="1" value="{{ season }}">
-                    {% endif %}
-                    <label style="color: var(--text-secondary); font-size: 0.88rem;">Episode</label>
-                    <input type="number" id="episode-input" name="episode" min="1" value="{{ episode }}">
-                    <button type="submit" class="btn btn-sm">Load Episode</button>
-                </form>
+                {% if episode_ranges %}
+                    <div class="tv-picker" style="gap: 10px; align-items: center;">
+                        {% if current_abs_ep > 1 %}
+                            <a href="{{ url_for('movie_detail', id=movie.id, ep=current_abs_ep - 1) }}" class="btn btn-glass btn-sm">‹ Prev</a>
+                        {% endif %}
+                        <span style="padding: 7px 14px; border-radius: 999px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.14); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.82rem; font-weight: 700; color: var(--text-primary);">
+                            Ep {{ current_abs_ep }} · S{{ season }} E{{ embed_episode }}
+                        </span>
+                        {% if current_abs_ep < tmdb_extras.total_episodes %}
+                            <a href="{{ url_for('movie_detail', id=movie.id, ep=current_abs_ep + 1) }}" class="btn btn-glass btn-sm">Next ›</a>
+                        {% endif %}
+                        <a href="#episode-picker-panel" class="btn btn-sm">Episodes ({{ tmdb_extras.total_episodes }}) ↓</a>
+                    </div>
+                {% else %}
+                    <form method="GET" class="tv-picker">
+                        <label style="color: var(--text-secondary); font-size: 0.88rem;">Season</label>
+                        {% if tmdb_extras.seasons %}
+                            <select name="season" onchange="const ep = document.getElementById('episode-input'); if (ep) ep.value = 1; this.form.submit();" style="padding: 8px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.08); color: var(--text-primary);">
+                                {% for s in tmdb_extras.seasons %}
+                                    <option value="{{ s.number }}" {% if s.number == season %}selected{% endif %}>{{ s.name }}</option>
+                                {% endfor %}
+                            </select>
+                        {% else %}
+                            <input type="number" name="season" min="1" value="{{ season }}">
+                        {% endif %}
+                        <label style="color: var(--text-secondary); font-size: 0.88rem;">Episode</label>
+                        <input type="number" id="episode-input" name="episode" min="1" value="{{ episode }}">
+                        <button type="submit" class="btn btn-sm">Load Episode</button>
+                    </form>
+                {% endif %}
             {% endif %}
 
             {% if movie.tmdb_id %}
