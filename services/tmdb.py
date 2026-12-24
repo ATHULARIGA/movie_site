@@ -2,6 +2,34 @@ import os
 import requests
 
 
+def strip_season_suffix(title: str) -> str:
+    """Strip common anime season/part suffixes so AniList titles match TMDB shows."""
+    import re
+    t = (title or '').strip()
+    t = re.sub(r'\s*[:\-–]\s*(season\s*\d+|part\s*\d+|\d+(st|nd|rd|th)\s+season|final\s+season).*$', '', t, flags=re.I)
+    t = re.sub(r'\s+(season\s*\d+|part\s*\d+|\d+(st|nd|rd|th)\s+season|final\s+season|cour\s*\d+|s\d+)\s*$', '', t, flags=re.I)
+    return t.strip() or (title or '').strip()
+
+
+def resolve_tmdb_id_for_title(title: str, is_tv: bool = True, timeout: int = 3) -> int | None:
+    """Find best matching TMDB ID for a title (retries with season suffix stripped)."""
+    if not get_tmdb_api_key() or not title:
+        return None
+    want_kind = 'tv' if is_tv else 'movie'
+    candidates = [title.strip()]
+    base = strip_season_suffix(title)
+    if base.lower() != title.strip().lower():
+        candidates.append(base)
+    for query in candidates:
+        try:
+            for cand in search_tmdb_multi(query, timeout=timeout):
+                if cand.get('media_type') == want_kind and cand.get('id'):
+                    return int(cand['id'])
+        except Exception:
+            continue
+    return None
+
+
 def get_tmdb_api_key():
     return os.getenv('TMDB_API_KEY')
 

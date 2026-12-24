@@ -6,7 +6,7 @@ from extensions import db
 from models import Movie, Watchlist, WatchHistory
 from forms import SearchForm
 from services.anilist import fetch_anilist_trending, fetch_anilist_by_id
-from services.tmdb import get_tmdb_api_key, search_tmdb_multi
+from services.tmdb import get_tmdb_api_key, resolve_tmdb_id_for_title
 
 _FILLER_CACHE: dict[tuple[int, int], tuple[float, dict]] = {}
 _FILLER_TTL = 86400  # 24 hours
@@ -174,15 +174,9 @@ def register_anime_routes(app):
 
         tmdb_id = None
         if get_tmdb_api_key():
-            try:
-                want_kind = 'movie' if is_movie else 'tv'
-                for cand in search_tmdb_multi(info['title'], timeout=4):
-                    if cand.get('media_type') == want_kind and cand.get('id'):
-                        if not Movie.query.filter_by(tmdb_id=cand['id']).first():
-                            tmdb_id = cand['id']
-                        break
-            except Exception:
-                pass
+            found_id = resolve_tmdb_id_for_title(info['title'], is_tv=not is_movie, timeout=4)
+            if found_id and not Movie.query.filter_by(tmdb_id=found_id).first():
+                tmdb_id = found_id
 
         new_anime = Movie(
             title=info['title'][:200],
