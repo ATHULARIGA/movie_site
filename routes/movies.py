@@ -224,6 +224,17 @@ def register_movie_routes(app):
         season = request.args.get('season', 1, type=int)
         episode = request.args.get('episode', 1, type=int)
         is_series = movie.is_series
+        if movie.is_anime and not movie.tmdb_id and get_tmdb_api_key():
+            try:
+                want_kind = 'tv' if is_series else 'movie'
+                for cand in search_tmdb_multi(movie.title, timeout=3):
+                    if cand.get('media_type') == want_kind and cand.get('id'):
+                        if not Movie.query.filter_by(tmdb_id=cand['id']).first():
+                            movie.tmdb_id = cand['id']
+                            db.session.commit()
+                        break
+            except Exception:
+                db.session.rollback()
         anilist_data = fetch_anilist_by_title(movie.title) if movie.is_anime else None
         tmdb_extras = fetch_tmdb_extras(movie.tmdb_id, is_series, season=season, abs_ep=abs_ep)
 

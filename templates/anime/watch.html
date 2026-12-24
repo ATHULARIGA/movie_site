@@ -963,8 +963,10 @@
                         <span class="aw-server-lbl">SERVERS</span>
                         <button type="button" class="aw-srv-btn active" id="srv-1" onclick="setPlayerServer(1)">HD-1</button>
                         <button type="button" class="aw-srv-btn" id="srv-2" onclick="setPlayerServer(2)">HD-2</button>
-                        <button type="button" class="aw-srv-btn" id="srv-3" onclick="setPlayerServer(3)">Server 3</button>
-                        <button type="button" class="aw-srv-btn" id="srv-4" onclick="setPlayerServer(4)">Server 4</button>
+                        {% if movie.tmdb_id %}
+                            <button type="button" class="aw-srv-btn" id="srv-3" onclick="setPlayerServer(3)">Server 3</button>
+                            <button type="button" class="aw-srv-btn" id="srv-4" onclick="setPlayerServer(4)">Server 4</button>
+                        {% endif %}
                     </div>
                     <div class="aw-server-row">
                         <span class="aw-server-lbl">AUDIO</span>
