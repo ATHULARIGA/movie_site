@@ -124,11 +124,11 @@ def fetch_anilist_trending(period: str = 'day', timeout: int = 5) -> list[dict]:
         return cached[1]
 
     if period == 'day':
-        variables = {'sort': ['TRENDING_DESC'], 'status': None}
+        variables = {'sort': ['TRENDING_DESC']}
     elif period == 'week':
         variables = {'sort': ['POPULARITY_DESC'], 'status': 'RELEASING'}
     else:
-        variables = {'sort': ['SCORE_DESC'], 'status': None}
+        variables = {'sort': ['SCORE_DESC']}
 
     try:
         resp = requests.post(
