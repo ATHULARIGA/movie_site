@@ -298,7 +298,12 @@ def register_movie_routes(app):
         reviews = Review.query.filter_by(movie_id=movie.id).order_by(Review.created_at.desc()).all()
         avg_rating = round(sum(r.rating for r in reviews) / len(reviews), 1) if reviews else 0
 
-        detail_template = 'anime/watch.html' if movie.is_anime else 'movie_detail.html'
+        if movie.is_anime:
+            detail_template = 'anime/watch.html'
+        elif is_series:
+            detail_template = 'movies/series_watch.html'
+        else:
+            detail_template = 'movie_detail.html'
         return render_template(
             detail_template,
             movie=movie,
