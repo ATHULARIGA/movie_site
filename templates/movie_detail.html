@@ -639,9 +639,9 @@
                 <div class="player-shell" id="player-shell" style="position: relative; z-index: 1; margin-top: 0;">
                 {% if movie.tmdb_id %}
                     {% if is_series %}
-                        <iframe id="stream-player" src="https://vidsrc.to/embed/tv/{{ movie.tmdb_id }}/{{ season }}/{{ embed_episode }}" allowfullscreen></iframe>
+                        <iframe id="stream-player" src="https://vidsrc.me/embed/tv/{{ movie.tmdb_id }}/{{ season }}/{{ embed_episode }}" allowfullscreen></iframe>
                     {% else %}
-                        <iframe id="stream-player" src="https://vidsrc.to/embed/movie/{{ movie.tmdb_id }}" allowfullscreen></iframe>
+                        <iframe id="stream-player" src="https://vidsrc.me/embed/movie/{{ movie.tmdb_id }}" allowfullscreen></iframe>
                     {% endif %}
                 {% else %}
                     <div class="player-unavailable">
@@ -659,10 +659,10 @@
                     const tmdb = '{{ movie.tmdb_id }}';
                     const path = isTv ? `tv/${tmdb}/{{ season }}/{{ embed_episode }}` : `movie/${tmdb}`;
                     const urls = {
-                        1: `https://vidsrc.to/embed/${path}`,
-                        2: `https://vidsrc.me/embed/${path}`,
+                        1: `https://vidsrc.me/embed/${path}`,
+                        2: `https://vidsrc.to/embed/${path}`,
                         3: `https://vidsrc.cc/v2/embed/${path}`,
-                        4: `https://embed.su/embed/${path}`
+                        4: `https://vidsrc.sh/embed/${path}`
                     };
                     if (typeof window.anime === 'function') {
                         anime({

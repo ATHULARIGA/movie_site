@@ -80,9 +80,9 @@
 <div class="wp-frame-wrap">
     {% if movie.tmdb_id %}
         {% if is_series %}
-            <iframe id="stream-player" src="https://vidsrc.to/embed/tv/{{ movie.tmdb_id }}/{{ season }}/{{ episode }}" allowfullscreen></iframe>
+            <iframe id="stream-player" src="https://vidsrc.me/embed/tv/{{ movie.tmdb_id }}/{{ season }}/{{ episode }}" allowfullscreen></iframe>
         {% else %}
-            <iframe id="stream-player" src="https://vidsrc.to/embed/movie/{{ movie.tmdb_id }}" allowfullscreen></iframe>
+            <iframe id="stream-player" src="https://vidsrc.me/embed/movie/{{ movie.tmdb_id }}" allowfullscreen></iframe>
         {% endif %}
     {% else %}
         <div style="height:100%; display:flex; align-items:center; justify-content:center; color:#86868b;">Streaming not available for this title.</div>
@@ -110,10 +110,10 @@
         const isTv = {{ 'true' if is_series else 'false' }};
         const path = isTv ? `tv/{{ movie.tmdb_id }}/{{ season }}/{{ episode }}` : `movie/{{ movie.tmdb_id }}`;
         const urls = {
-            1: `https://vidsrc.to/embed/${path}`,
-            2: `https://vidsrc.me/embed/${path}`,
+            1: `https://vidsrc.me/embed/${path}`,
+            2: `https://vidsrc.to/embed/${path}`,
             3: `https://vidsrc.cc/v2/embed/${path}`,
-            4: `https://embed.su/embed/${path}`
+            4: `https://vidsrc.sh/embed/${path}`
         };
         frame.src = urls[num] || urls[1];
         [1, 2, 3, 4].forEach(i => {
