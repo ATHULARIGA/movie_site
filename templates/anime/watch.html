@@ -1184,6 +1184,7 @@
 {% endblock %}
 
 {% block extra_scripts %}
+{% set tmdb_eff = effective_tmdb_id or movie.tmdb_id %}
 <script>
     let currentServer = 1;
     let currentLang = 'sub';
