@@ -4,7 +4,7 @@ from urllib.parse import urlparse
 from flask import render_template, request, redirect, url_for, flash, jsonify, Response
 from flask_login import login_required, current_user
 from extensions import db
-from models import User, Movie, Watchlist, WatchHistory, Review
+from models import User, Movie, Watchlist, WatchHistory, Review, BrokenReport
 from forms import SearchForm
 from services.tmdb import (
     get_tmdb_api_key,
@@ -342,7 +342,6 @@ def register_movie_routes(app):
         )
 
     @app.route('/watch/<int:id>')
-    @login_required
     def watch_title(id):
         movie = Movie.query.get_or_404(id)
         season = request.args.get('season', 1, type=int)
@@ -354,6 +353,34 @@ def register_movie_routes(app):
             episode=max(1, episode),
             is_series=movie.is_series,
         )
+
+    @app.route('/api/report_broken', methods=['POST'])
+    @login_required
+    def report_broken():
+        data = request.get_json(silent=True) or {}
+        movie_id = data.get('movie_id')
+        if not movie_id:
+            return jsonify({'error': 'movie_id is required'}), 400
+        movie = Movie.query.get(movie_id)
+        if not movie:
+            return jsonify({'error': 'Title not found'}), 404
+        season = data.get('season')
+        episode = data.get('episode')
+        server = str(data.get('server') or 'HD-1')[:40]
+        audio = str(data.get('audio') or '')[:16] or None
+        note = str(data.get('note') or '').strip()[:240] or None
+        report = BrokenReport(
+            movie_id=movie.id,
+            user_id=current_user.id,
+            season=int(season) if str(season or '').isdigit() else None,
+            episode=int(episode) if str(episode or '').isdigit() else None,
+            server=server,
+            audio=audio,
+            note=note,
+        )
+        db.session.add(report)
+        db.session.commit()
+        return jsonify({'ok': True, 'id': report.id})
 
     @app.route('/movie/<int:id>/download')
     def download_movie(id):

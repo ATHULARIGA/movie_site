@@ -627,7 +627,8 @@
                     <button type="button" class="btn btn-glass btn-sm" id="srv-2" onclick="setPlayerServer(2)">Server 2</button>
                     <button type="button" class="btn btn-glass btn-sm" id="srv-3" onclick="setPlayerServer(3)">Server 3</button>
                     <button type="button" class="btn btn-glass btn-sm" id="srv-4" onclick="setPlayerServer(4)">Server 4</button>
-                    <button type="button" class="btn btn-glass btn-sm" id="lights-btn" onclick="toggleTheaterMode()" style="margin-left: auto;">🌙 Lights Off</button>
+                    <button type="button" class="btn btn-glass btn-sm" id="report-broken-btn" onclick="reportBrokenStream()" style="margin-left: auto;">⚑ Report</button>
+                    <button type="button" class="btn btn-glass btn-sm" id="lights-btn" onclick="toggleTheaterMode()">🌙 Lights Off</button>
                 </div>
                 <div id="theater-overlay" onclick="toggleTheaterMode()" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.94); z-index:900;"></div>
             {% endif %}
@@ -653,7 +654,28 @@
             </div>
             {% if movie.tmdb_id %}
             <script>
+                let currentServer = 1;
+                function reportBrokenStream() {
+                    const btn = document.getElementById('report-broken-btn');
+                    const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+                    if (btn) btn.disabled = true;
+                    fetch('/api/report_broken', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf },
+                        body: JSON.stringify({
+                            movie_id: {{ movie.id }},
+                            season: {{ season if is_series else 'null' }},
+                            episode: {{ embed_episode if is_series else 'null' }},
+                            server: 'Server ' + currentServer
+                        })
+                    }).then(r => {
+                        if (btn) btn.textContent = r.ok ? '✓ Reported' : 'Error';
+                    }).catch(() => {
+                        if (btn) { btn.textContent = 'Retry'; btn.disabled = false; }
+                    });
+                }
                 function setPlayerServer(num) {
+                    currentServer = num;
                     const frame = document.getElementById('stream-player');
                     const isTv = {{ 'true' if is_series else 'false' }};
                     const tmdb = '{{ movie.tmdb_id }}';

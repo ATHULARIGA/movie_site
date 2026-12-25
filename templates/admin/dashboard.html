@@ -67,6 +67,34 @@
     </div>
 </div>
 
+{% if reports %}
+<div class="glass-panel" style="margin-bottom: 32px; border-color: rgba(255, 69, 58, 0.28);">
+    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; gap: 12px; flex-wrap: wrap;">
+        <h3 style="font-size: 1.15rem; margin: 0;">⚑ Broken Playback Reports</h3>
+        <span class="section-subtitle">{{ reports|length }} open</span>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 8px;">
+        {% for rep in reports %}
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 10px 14px; border-radius: 10px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);">
+                <div style="min-width: 0; font-size: 0.88rem;">
+                    <a href="{{ url_for('movie_detail', id=rep.movie_id) }}" style="color: var(--text-primary); font-weight: 700;">{{ rep.movie.title if rep.movie else ('Title #' ~ rep.movie_id) }}</a>
+                    <span style="color: var(--text-secondary);">
+                        {% if rep.season %} · S{{ rep.season }}{% endif %}{% if rep.episode %} E{{ rep.episode }}{% endif %}
+                        · {{ rep.server }}{% if rep.audio %} ({{ rep.audio|upper }}){% endif %}
+                        · by {{ rep.user.username if rep.user else 'user' }}
+                        · {{ rep.created_at.strftime('%Y-%m-%d %H:%M') }}
+                    </span>
+                </div>
+                <form method="POST" action="{{ url_for('resolve_report', id=rep.id) }}" style="margin:0;">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-glass btn-sm" style="padding: 4px 10px; font-size: 0.74rem;">✓ Resolve</button>
+                </form>
+            </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
 <div class="section-header">
     <h2 class="section-title">Library</h2>
     <span class="section-subtitle">{{ movies|length }} title{% if movies|length != 1 %}s{% endif %}</span>

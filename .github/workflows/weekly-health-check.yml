@@ -1,0 +1,39 @@
+name: Weekly Stream & Catalog Health Check
+
+on:
+  schedule:
+    - cron: '0 6 * * 1' # Every Monday at 06:00 UTC
+  workflow_dispatch:
+
+jobs:
+  catalog-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Python dependencies
+        run: pip install -r requirements.txt
+      - name: Run full catalog ID audit
+        env:
+          SESSION_SECRET: ${{ secrets.SESSION_SECRET || 'ci-audit-secret' }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          POSTGRES_URL: ${{ secrets.POSTGRES_URL }}
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+        run: python scripts/audit_catalog.py
+
+  playback-smoke-test:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Playwright & Chromium
+        run: |
+          pip install playwright
+          playwright install chromium
+      - name: Run playback smoke test
+        run: python scripts/smoke_test_players.py

@@ -4,7 +4,7 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 
 from config import Config
 from extensions import db, csrf, login_manager
-from models import User, Movie, Watchlist, WatchHistory, Review, FriendCircle, CircleMember
+from models import User, Movie, Watchlist, WatchHistory, Review, FriendCircle, CircleMember, BrokenReport
 from services.seed import ensure_schema, create_admin_user
 from routes.movies import register_movie_routes
 from routes.anime import register_anime_routes
@@ -69,6 +69,7 @@ __all__ = [
     'Review',
     'FriendCircle',
     'CircleMember',
+    'BrokenReport',
 ]
 
 if __name__ == '__main__':

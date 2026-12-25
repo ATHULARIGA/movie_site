@@ -2,7 +2,7 @@ import requests
 from flask import render_template, request, redirect, url_for, flash, jsonify
 from flask_login import login_required, current_user
 from extensions import db
-from models import Movie, Watchlist, WatchHistory, Review
+from models import Movie, Watchlist, WatchHistory, Review, BrokenReport
 from forms import MovieForm
 from routes.movies import _is_safe_http_url
 from services.tmdb import (
@@ -21,7 +21,20 @@ def register_admin_routes(app):
             flash('Access denied')
             return redirect(url_for('index'))
         movies = Movie.query.order_by(Movie.year.desc(), Movie.id.desc()).all()
-        return render_template('admin/dashboard.html', movies=movies)
+        reports = BrokenReport.query.order_by(BrokenReport.created_at.desc()).limit(50).all()
+        return render_template('admin/dashboard.html', movies=movies, reports=reports)
+
+    @app.route('/admin/reports/<int:id>/resolve', methods=['POST'])
+    @login_required
+    def resolve_report(id):
+        if not current_user.is_admin:
+            flash('Access denied')
+            return redirect(url_for('index'))
+        report = BrokenReport.query.get_or_404(id)
+        db.session.delete(report)
+        db.session.commit()
+        flash('Report marked as resolved.')
+        return redirect(url_for('admin'))
 
     @app.route('/admin/add_movie', methods=['GET', 'POST'])
     @login_required
@@ -99,6 +112,7 @@ def register_admin_routes(app):
         Watchlist.query.filter_by(movie_id=id).delete()
         WatchHistory.query.filter_by(movie_id=id).delete()
         Review.query.filter_by(movie_id=id).delete()
+        BrokenReport.query.filter_by(movie_id=id).delete()
         db.session.delete(movie)
         db.session.commit()
         flash('Title deleted.')

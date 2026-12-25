@@ -948,6 +948,7 @@
                 {% if is_series and tmdb_extras.total_episodes and current_abs_ep < tmdb_extras.total_episodes %}
                     <a href="{{ url_for('movie_detail', id=movie.id, ep=current_abs_ep + 1) }}" class="aw-btn-ghost">Next ›</a>
                 {% endif %}
+                <button type="button" class="aw-btn-ghost" id="report-broken-btn" onclick="reportBrokenStream()">⚑ Report</button>
                 <button type="button" class="aw-btn-ghost" id="lights-btn" onclick="toggleTheaterMode()">🌙 Lights Off</button>
             </div>
         </div>
@@ -1249,6 +1250,28 @@
             }
         }, 10000);
     })();
+
+    function reportBrokenStream() {
+        const btn = document.getElementById('report-broken-btn');
+        const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+        const srvLabels = { 1: 'HD-1', 2: 'HD-2', 3: 'Server 3', 4: 'Server 4' };
+        if (btn) btn.disabled = true;
+        fetch('/api/report_broken', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf },
+            body: JSON.stringify({
+                movie_id: {{ movie.id }},
+                season: {{ season }},
+                episode: {{ current_abs_ep }},
+                server: srvLabels[currentServer] || 'HD-1',
+                audio: currentLang
+            })
+        }).then(r => {
+            if (btn) btn.textContent = r.ok ? '✓ Reported' : 'Error';
+        }).catch(() => {
+            if (btn) { btn.textContent = 'Retry'; btn.disabled = false; }
+        });
+    }
 
     function toggleTheaterMode() {
         const overlay = document.getElementById('theater-overlay');

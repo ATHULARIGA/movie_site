@@ -97,14 +97,19 @@
         <button type="button" class="btn btn-glass btn-sm" id="srv-3" onclick="setPlayerServer(3)">Server 3</button>
         <button type="button" class="btn btn-glass btn-sm" id="srv-4" onclick="setPlayerServer(4)">Server 4</button>
     </div>
-    <span style="font-size:0.8rem; color:#86868b;">If a server fails to load, switch to another server.</span>
+    <div style="display:flex; gap:10px; align-items:center;">
+        <button type="button" class="btn btn-glass btn-sm" id="report-broken-btn" onclick="reportBrokenStream()">⚑ Report</button>
+        <span style="font-size:0.8rem; color:#86868b;">If a server fails to load, switch to another server.</span>
+    </div>
 </div>
 {% endif %}
 {% endblock %}
 
 {% block extra_scripts %}
 <script>
+    let currentServer = 1;
     function setPlayerServer(num) {
+        currentServer = num;
         const frame = document.getElementById('stream-player');
         if (!frame) return;
         const isTv = {{ 'true' if is_series else 'false' }};
@@ -119,6 +124,25 @@
         [1, 2, 3, 4].forEach(i => {
             const b = document.getElementById('srv-' + i);
             if (b) b.className = (i === num) ? 'btn btn-sm' : 'btn btn-glass btn-sm';
+        });
+    }
+    function reportBrokenStream() {
+        const btn = document.getElementById('report-broken-btn');
+        const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+        if (btn) btn.disabled = true;
+        fetch('/api/report_broken', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf },
+            body: JSON.stringify({
+                movie_id: {{ movie.id }},
+                season: {{ season }},
+                episode: {{ episode }},
+                server: 'Server ' + currentServer
+            })
+        }).then(r => {
+            if (btn) btn.textContent = r.ok ? '✓ Reported' : 'Error';
+        }).catch(() => {
+            if (btn) { btn.textContent = 'Retry'; btn.disabled = false; }
         });
     }
 </script>

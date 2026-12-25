@@ -83,3 +83,17 @@ class CircleMember(db.Model):
     joined_at = db.Column(db.DateTime, default=datetime.utcnow)
     user = db.relationship('User')
     __table_args__ = (db.UniqueConstraint('circle_id', 'user_id', name='uq_circle_user'),)
+
+
+class BrokenReport(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    movie_id = db.Column(db.Integer, db.ForeignKey('movie.id'), nullable=False)
+    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=True)
+    season = db.Column(db.Integer, nullable=True)
+    episode = db.Column(db.Integer, nullable=True)
+    server = db.Column(db.String(40), nullable=False, default='HD-1')
+    audio = db.Column(db.String(16), nullable=True)
+    note = db.Column(db.String(240), nullable=True)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    movie = db.relationship('Movie')
+    user = db.relationship('User')
