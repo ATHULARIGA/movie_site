@@ -910,7 +910,7 @@
             <div class="aw-player-shell" id="player-shell">
                 {% if tmdb_eff or (anilist and (anilist.mal_id or anilist.anilist_id)) %}
                     {% if is_series and anilist and anilist.anilist_id %}
-                        <iframe id="stream-player" src="https://api.aniflow.cc/embed/anime/ani/{{ anilist.anilist_id }}/{{ current_abs_ep }}" allowfullscreen></iframe>
+                        <iframe id="stream-player" src="https://vidnest.fun/anime/{{ anilist.anilist_id }}/{{ current_abs_ep }}/sub" allowfullscreen></iframe>
                     {% elif is_series and anilist and anilist.mal_id %}
                         <iframe id="stream-player" src="https://api.aniflow.cc/embed/anime/mal/{{ anilist.mal_id }}/{{ current_abs_ep }}" allowfullscreen></iframe>
                     {% elif is_series and tmdb_eff %}
@@ -1197,6 +1197,7 @@
         if (subBtn) subBtn.className = (currentLang === 'sub') ? 'aw-srv-btn active' : 'aw-srv-btn';
         if (dubBtn) dubBtn.className = (currentLang === 'dub') ? 'aw-srv-btn active' : 'aw-srv-btn';
         try { localStorage.setItem('cs_anime_lang', currentLang); } catch (_) {}
+        if (currentServer === 1) setPlayerServer(1);
     }
 
     function setPlayerServer(num) {
@@ -1212,11 +1213,11 @@
         const sPath = tmdb ? (isTv ? `tv/${tmdb}/{{ season }}/{{ embed_episode }}` : `movie/${tmdb}`) : '';
         const urls = {
             1: (isTv && aniId)
-                ? `https://api.aniflow.cc/embed/anime/ani/${aniId}/${ep}`
+                ? `https://vidnest.fun/anime/${aniId}/${ep}/${currentLang}`
                 : (sPath ? `https://vidlink.pro/${sPath}?primaryColor=e63946&nextbutton=true` : ''),
-            2: (isTv && malId)
-                ? `https://api.aniflow.cc/embed/anime/mal/${malId}/${ep}`
-                : (sPath ? `https://vidlink.pro/${sPath}?primaryColor=e63946` : ''),
+            2: (isTv && aniId)
+                ? `https://api.aniflow.cc/embed/anime/ani/${aniId}/${ep}`
+                : ((isTv && malId) ? `https://api.aniflow.cc/embed/anime/mal/${malId}/${ep}` : (sPath ? `https://vidlink.pro/${sPath}?primaryColor=e63946` : '')),
             3: sPath ? `https://vidlink.pro/${sPath}?primaryColor=e63946&nextbutton=true` : '',
             4: sPath ? `https://vidsrc.me/embed/${sPath}` : ''
         };
@@ -1228,12 +1229,12 @@
         });
     }
 
-    /* Auto-failover from HD-1 to Server 3 if AniFlow hangs on load (>8s) */
+    /* Auto-failover from HD-1 (VidNest) to HD-2 (AniFlow) if it hangs on load (>10s) */
     (function () {
         const frame = document.getElementById('stream-player');
-        const hasTmdb = {{ 'true' if tmdb_eff else 'false' }};
+        const aniId = '{{ anilist.anilist_id if (anilist and anilist.anilist_id) else "" }}';
         const notice = document.getElementById('aw-notice-text');
-        if (!frame || !hasTmdb || !frame.src.includes('api.aniflow.cc')) return;
+        if (!frame || !aniId || !frame.src.includes('vidnest.fun')) return;
         let loaded = false;
         frame.addEventListener('load', () => {
             loaded = true;
@@ -1241,10 +1242,10 @@
         }, { once: true });
         failoverTimer = setTimeout(() => {
             if (!loaded && currentServer === 1) {
-                setPlayerServer(3);
-                if (notice) notice.textContent = 'HD-1 took too long to respond — automatically switched to Server 3.';
+                setPlayerServer(2);
+                if (notice) notice.textContent = 'HD-1 took too long to respond — automatically switched to HD-2.';
             }
-        }, 8000);
+        }, 10000);
     })();
 
     function toggleTheaterMode() {
