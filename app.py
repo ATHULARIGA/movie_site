@@ -1,4 +1,5 @@
-from flask import Flask
+from flask import Flask, request, redirect, url_for, jsonify
+from flask_login import current_user
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 from config import Config
@@ -30,6 +31,27 @@ register_anime_routes(app)
 register_auth_routes(app)
 register_circle_routes(app)
 register_admin_routes(app)
+
+PUBLIC_ENDPOINTS = {
+    'login',
+    'register',
+    'google_login',
+    'google_callback',
+    'logout',
+    'static',
+    'manifest',
+    'favicon',
+}
+
+
+@app.before_request
+def require_login_sitewide():
+    if current_user.is_authenticated or request.endpoint in PUBLIC_ENDPOINTS:
+        return None
+    if request.path.startswith('/api/'):
+        return jsonify({'error': 'Authentication required'}), 401
+    next_url = request.full_path.rstrip('?')
+    return redirect(url_for('login', next=next_url))
 
 with app.app_context():
     ensure_schema()

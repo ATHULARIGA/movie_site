@@ -10,15 +10,23 @@ from models import User, Watchlist, WatchHistory, Review
 from forms import LoginForm, RegisterForm
 
 
+def _safe_next_url(target: str | None) -> str | None:
+    if target and target.startswith('/') and not target.startswith('//'):
+        return target
+    return None
+
+
 def register_auth_routes(app):
     @app.route('/login', methods=['GET', 'POST'])
     def login():
+        if current_user.is_authenticated:
+            return redirect(url_for('index'))
         form = LoginForm()
         if form.validate_on_submit():
             user = User.query.filter_by(username=form.username.data).first()
             if user and user.check_password(form.password.data):
                 login_user(user)
-                next_page = request.args.get('next')
+                next_page = _safe_next_url(request.args.get('next'))
                 return redirect(next_page) if next_page else redirect(url_for('index'))
             flash('Invalid username or password')
         return render_template('auth/login.html', form=form)
@@ -36,6 +44,9 @@ def register_auth_routes(app):
 
         state = secrets.token_urlsafe(24)
         session['google_oauth_state'] = state
+        next_page = _safe_next_url(request.args.get('next'))
+        if next_page:
+            session['post_login_next'] = next_page
         params = {
             'client_id': client_id,
             'redirect_uri': url_for('google_callback', _external=True),
@@ -113,7 +124,8 @@ def register_auth_routes(app):
                 db.session.commit()
 
             login_user(user)
-            return redirect(url_for('index'))
+            next_page = _safe_next_url(session.pop('post_login_next', None))
+            return redirect(next_page) if next_page else redirect(url_for('index'))
         except Exception:
             db.session.rollback()
             flash('Google Sign-In failed. Please try again.')
@@ -141,7 +153,7 @@ def register_auth_routes(app):
     @app.route('/logout')
     def logout():
         logout_user()
-        return redirect(url_for('index'))
+        return redirect(url_for('login'))
 
     @app.route('/profile', methods=['GET', 'POST'])
     @login_required
