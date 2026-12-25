@@ -908,30 +908,15 @@
                 <img src="{{ movie.poster_url }}" alt="" aria-hidden="true" style="position:absolute; inset:-14px; width:calc(100% + 28px); height:calc(100% + 28px); object-fit:cover; filter:blur(44px) saturate(150%) opacity(0.26); border-radius:20px; pointer-events:none; z-index:0;">
             {% endif %}
             <div class="aw-player-shell" id="player-shell">
-                {% if not current_user.is_authenticated %}
-                    <div style="position:relative; height:100%; width:100%; display:flex; align-items:center; justify-content:center; padding:24px; text-align:center; background:#09070d;">
-                        {% if movie.poster_url %}
-                            <img src="{{ movie.poster_url }}" alt="" aria-hidden="true" style="position:absolute; inset:0; width:100%; height:100%; object-fit:cover; filter:blur(18px) brightness(0.28) saturate(130%); transform:scale(1.08); pointer-events:none;">
-                        {% endif %}
-                        <div style="position:relative; z-index:2; max-width:380px; background:rgba(16,12,20,0.78); backdrop-filter:blur(22px); -webkit-backdrop-filter:blur(22px); border:1px solid rgba(245,242,237,0.16); border-radius:16px; padding:26px 24px; box-shadow:0 20px 48px rgba(0,0,0,0.65);">
-                            <div style="font-size:1.75rem; margin-bottom:10px;">🔒</div>
-                            <h3 style="font-size:1.15rem; font-weight:800; color:#f5f2ed; margin-bottom:6px;">Sign in to watch</h3>
-                            <p style="font-size:0.84rem; color:rgba(245,242,237,0.68); line-height:1.5; margin-bottom:18px;">Create a free account or sign in to stream {{ movie.title }} and save your watchlist.</p>
-                            <div style="display:flex; flex-direction:column; gap:9px;">
-                                <a href="{{ url_for('login', next=request.full_path) }}" class="aw-btn-lime" style="width:100%; display:inline-block;">Sign In</a>
-                                <a href="{{ url_for('register') }}" class="aw-btn-ghost" style="width:100%; display:inline-block;">Create Account</a>
-                            </div>
-                        </div>
-                    </div>
-                {% elif tmdb_eff or (anilist and (anilist.mal_id or anilist.anilist_id)) %}
-                    {% if is_series and anilist and anilist.anilist_id %}
+                {% if tmdb_eff or (anilist and (anilist.mal_id or anilist.anilist_id)) %}
+                    {% if is_series and tmdb_eff %}
+                        <iframe id="stream-player" src="https://vidfast.vc/tv/{{ tmdb_eff }}/{{ season }}/{{ embed_episode }}?autoPlay=false&theme=e63946" allowfullscreen></iframe>
+                    {% elif tmdb_eff %}
+                        <iframe id="stream-player" src="https://vidfast.vc/movie/{{ tmdb_eff }}?autoPlay=false&theme=e63946" allowfullscreen></iframe>
+                    {% elif is_series and anilist and anilist.anilist_id %}
                         <iframe id="stream-player" src="https://vidnest.fun/anime/{{ anilist.anilist_id }}/{{ current_abs_ep }}/sub" allowfullscreen></iframe>
                     {% elif is_series and anilist and anilist.mal_id %}
                         <iframe id="stream-player" src="https://api.aniflow.cc/embed/anime/mal/{{ anilist.mal_id }}/{{ current_abs_ep }}" allowfullscreen></iframe>
-                    {% elif is_series and tmdb_eff %}
-                        <iframe id="stream-player" src="https://vidlink.pro/tv/{{ tmdb_eff }}/{{ season }}/{{ embed_episode }}?primaryColor=e63946&nextbutton=true" allowfullscreen></iframe>
-                    {% elif tmdb_eff %}
-                        <iframe id="stream-player" src="https://vidlink.pro/movie/{{ tmdb_eff }}?primaryColor=e63946" allowfullscreen></iframe>
                     {% endif %}
                 {% else %}
                     <div style="height:100%; display:flex; align-items:center; justify-content:center; color:rgba(245,245,247,0.6); font-size:0.9rem;">
@@ -967,7 +952,7 @@
             </div>
         </div>
 
-        {% if current_user.is_authenticated and (tmdb_eff or (anilist and (anilist.mal_id or anilist.anilist_id))) %}
+        {% if tmdb_eff or (anilist and (anilist.mal_id or anilist.anilist_id)) %}
             <div class="aw-server-panel">
                 <div class="aw-watching-box">
                     <div class="lbl">You are Watching</div>
@@ -1212,7 +1197,7 @@
         if (subBtn) subBtn.className = (currentLang === 'sub') ? 'aw-srv-btn active' : 'aw-srv-btn';
         if (dubBtn) dubBtn.className = (currentLang === 'dub') ? 'aw-srv-btn active' : 'aw-srv-btn';
         try { localStorage.setItem('cs_anime_lang', currentLang); } catch (_) {}
-        if (currentServer === 1) setPlayerServer(1);
+        if (currentServer === 2) setPlayerServer(2);
     }
 
     function setPlayerServer(num) {
@@ -1227,14 +1212,16 @@
         const ep = {{ current_abs_ep }};
         const sPath = tmdb ? (isTv ? `tv/${tmdb}/{{ season }}/{{ embed_episode }}` : `movie/${tmdb}`) : '';
         const urls = {
-            1: (isTv && aniId)
+            1: sPath
+                ? `https://vidfast.vc/${sPath}?autoPlay=false&theme=e63946`
+                : ((isTv && aniId) ? `https://vidnest.fun/anime/${aniId}/${ep}/${currentLang}` : ''),
+            2: (isTv && aniId)
                 ? `https://vidnest.fun/anime/${aniId}/${ep}/${currentLang}`
                 : (sPath ? `https://vidlink.pro/${sPath}?primaryColor=e63946&nextbutton=true` : ''),
-            2: (isTv && aniId)
+            3: (isTv && aniId)
                 ? `https://api.aniflow.cc/embed/anime/ani/${aniId}/${ep}`
                 : ((isTv && malId) ? `https://api.aniflow.cc/embed/anime/mal/${malId}/${ep}` : (sPath ? `https://vidlink.pro/${sPath}?primaryColor=e63946` : '')),
-            3: sPath ? `https://vidlink.pro/${sPath}?primaryColor=e63946&nextbutton=true` : '',
-            4: sPath ? `https://vidsrc.me/embed/${sPath}` : ''
+            4: sPath ? `https://vidlink.pro/${sPath}?primaryColor=e63946&nextbutton=true` : ''
         };
         if (!urls[num]) return;
         frame.src = urls[num];
@@ -1244,12 +1231,12 @@
         });
     }
 
-    /* Auto-failover from HD-1 (VidNest) to HD-2 (AniFlow) if it hangs on load (>10s) */
+    /* Auto-failover from HD-1 to HD-2 if iframe hangs on load (>10s) */
     (function () {
         const frame = document.getElementById('stream-player');
         const aniId = '{{ anilist.anilist_id if (anilist and anilist.anilist_id) else "" }}';
         const notice = document.getElementById('aw-notice-text');
-        if (!frame || !aniId || !frame.src.includes('vidnest.fun')) return;
+        if (!frame || !aniId || !frame.src.includes('vidfast.vc')) return;
         let loaded = false;
         frame.addEventListener('load', () => {
             loaded = true;

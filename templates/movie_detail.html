@@ -621,7 +621,7 @@
                 {% endif %}
             {% endif %}
 
-            {% if current_user.is_authenticated and movie.tmdb_id %}
+            {% if movie.tmdb_id %}
                 <div style="display: flex; gap: 8px; margin-top: 20px; margin-bottom: -12px; align-items: center; flex-wrap: wrap;">
                     <button type="button" class="btn btn-sm" id="srv-1" onclick="setPlayerServer(1)">Server 1</button>
                     <button type="button" class="btn btn-glass btn-sm" id="srv-2" onclick="setPlayerServer(2)">Server 2</button>
@@ -637,26 +637,11 @@
                     <img src="{{ movie.poster_url }}" alt="" aria-hidden="true" id="ambient-glow" style="position:absolute; inset:-18px; width:calc(100% + 36px); height:calc(100% + 36px); object-fit:cover; filter:blur(48px) saturate(180%) opacity(0.38); border-radius:28px; pointer-events:none; z-index:0;">
                 {% endif %}
                 <div class="player-shell" id="player-shell" style="position: relative; z-index: 1; margin-top: 0;">
-                {% if not current_user.is_authenticated %}
-                    <div style="position:relative; height:100%; width:100%; display:flex; align-items:center; justify-content:center; padding:24px; text-align:center; background:#0a0a0c;">
-                        {% if movie.poster_url %}
-                            <img src="{{ movie.poster_url }}" alt="" aria-hidden="true" style="position:absolute; inset:0; width:100%; height:100%; object-fit:cover; filter:blur(18px) brightness(0.28) saturate(130%); transform:scale(1.08); pointer-events:none;">
-                        {% endif %}
-                        <div style="position:relative; z-index:2; max-width:380px; background:rgba(28,28,30,0.78); backdrop-filter:blur(22px); -webkit-backdrop-filter:blur(22px); border:1px solid rgba(255,255,255,0.14); border-radius:16px; padding:26px 24px; box-shadow:0 20px 48px rgba(0,0,0,0.65);">
-                            <div style="font-size:1.75rem; margin-bottom:10px;">🔒</div>
-                            <h3 style="font-size:1.15rem; font-weight:700; color:#f5f5f7; margin-bottom:6px;">Sign in to watch</h3>
-                            <p style="font-size:0.86rem; color:#86868b; line-height:1.5; margin-bottom:18px;">Sign in or create a free account to stream {{ movie.title }} and track your watchlist.</p>
-                            <div style="display:flex; flex-direction:column; gap:9px;">
-                                <a href="{{ url_for('login', next=request.full_path) }}" class="btn" style="width:100%;">Sign In</a>
-                                <a href="{{ url_for('register') }}" class="btn btn-glass btn-sm" style="width:100%;">Create Account</a>
-                            </div>
-                        </div>
-                    </div>
-                {% elif movie.tmdb_id %}
+                {% if movie.tmdb_id %}
                     {% if is_series %}
-                        <iframe id="stream-player" src="https://vidsrc.me/embed/tv/{{ movie.tmdb_id }}/{{ season }}/{{ embed_episode }}" allowfullscreen></iframe>
+                        <iframe id="stream-player" src="https://vidfast.vc/tv/{{ movie.tmdb_id }}/{{ season }}/{{ embed_episode }}?autoPlay=false" allowfullscreen></iframe>
                     {% else %}
-                        <iframe id="stream-player" src="https://vidsrc.me/embed/movie/{{ movie.tmdb_id }}" allowfullscreen></iframe>
+                        <iframe id="stream-player" src="https://vidfast.vc/movie/{{ movie.tmdb_id }}?autoPlay=false" allowfullscreen></iframe>
                     {% endif %}
                 {% else %}
                     <div class="player-unavailable">
@@ -666,7 +651,7 @@
                 {% endif %}
                 </div>
             </div>
-            {% if current_user.is_authenticated and movie.tmdb_id %}
+            {% if movie.tmdb_id %}
             <script>
                 function setPlayerServer(num) {
                     const frame = document.getElementById('stream-player');
@@ -674,10 +659,10 @@
                     const tmdb = '{{ movie.tmdb_id }}';
                     const path = isTv ? `tv/${tmdb}/{{ season }}/{{ embed_episode }}` : `movie/${tmdb}`;
                     const urls = {
-                        1: `https://vidsrc.me/embed/${path}`,
-                        2: `https://vidsrc.to/embed/${path}`,
-                        3: `https://vidsrc.cc/v2/embed/${path}`,
-                        4: `https://vidsrc.sh/embed/${path}`
+                        1: `https://vidfast.vc/${path}?autoPlay=false`,
+                        2: `https://vidlink.pro/${path}?primaryColor=ffffff`,
+                        3: `https://vidsrc.me/embed/${path}`,
+                        4: `https://vidsrc.to/embed/${path}`
                     };
                     if (typeof window.anime === 'function') {
                         anime({
