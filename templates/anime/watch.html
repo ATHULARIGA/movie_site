@@ -908,7 +908,22 @@
                 <img src="{{ movie.poster_url }}" alt="" aria-hidden="true" style="position:absolute; inset:-14px; width:calc(100% + 28px); height:calc(100% + 28px); object-fit:cover; filter:blur(44px) saturate(150%) opacity(0.26); border-radius:20px; pointer-events:none; z-index:0;">
             {% endif %}
             <div class="aw-player-shell" id="player-shell">
-                {% if tmdb_eff or (anilist and (anilist.mal_id or anilist.anilist_id)) %}
+                {% if not current_user.is_authenticated %}
+                    <div style="position:relative; height:100%; width:100%; display:flex; align-items:center; justify-content:center; padding:24px; text-align:center; background:#09070d;">
+                        {% if movie.poster_url %}
+                            <img src="{{ movie.poster_url }}" alt="" aria-hidden="true" style="position:absolute; inset:0; width:100%; height:100%; object-fit:cover; filter:blur(18px) brightness(0.28) saturate(130%); transform:scale(1.08); pointer-events:none;">
+                        {% endif %}
+                        <div style="position:relative; z-index:2; max-width:380px; background:rgba(16,12,20,0.78); backdrop-filter:blur(22px); -webkit-backdrop-filter:blur(22px); border:1px solid rgba(245,242,237,0.16); border-radius:16px; padding:26px 24px; box-shadow:0 20px 48px rgba(0,0,0,0.65);">
+                            <div style="font-size:1.75rem; margin-bottom:10px;">🔒</div>
+                            <h3 style="font-size:1.15rem; font-weight:800; color:#f5f2ed; margin-bottom:6px;">Sign in to watch</h3>
+                            <p style="font-size:0.84rem; color:rgba(245,242,237,0.68); line-height:1.5; margin-bottom:18px;">Create a free account or sign in to stream {{ movie.title }} and save your watchlist.</p>
+                            <div style="display:flex; flex-direction:column; gap:9px;">
+                                <a href="{{ url_for('login', next=request.full_path) }}" class="aw-btn-lime" style="width:100%; display:inline-block;">Sign In</a>
+                                <a href="{{ url_for('register') }}" class="aw-btn-ghost" style="width:100%; display:inline-block;">Create Account</a>
+                            </div>
+                        </div>
+                    </div>
+                {% elif tmdb_eff or (anilist and (anilist.mal_id or anilist.anilist_id)) %}
                     {% if is_series and anilist and anilist.anilist_id %}
                         <iframe id="stream-player" src="https://vidnest.fun/anime/{{ anilist.anilist_id }}/{{ current_abs_ep }}/sub" allowfullscreen></iframe>
                     {% elif is_series and anilist and anilist.mal_id %}
@@ -952,7 +967,7 @@
             </div>
         </div>
 
-        {% if tmdb_eff or (anilist and (anilist.mal_id or anilist.anilist_id)) %}
+        {% if current_user.is_authenticated and (tmdb_eff or (anilist and (anilist.mal_id or anilist.anilist_id))) %}
             <div class="aw-server-panel">
                 <div class="aw-watching-box">
                     <div class="lbl">You are Watching</div>

@@ -342,6 +342,7 @@ def register_movie_routes(app):
         )
 
     @app.route('/watch/<int:id>')
+    @login_required
     def watch_title(id):
         movie = Movie.query.get_or_404(id)
         season = request.args.get('season', 1, type=int)
