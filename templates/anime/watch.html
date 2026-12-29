@@ -1,34 +1,38 @@
 {% extends "base.html" %}
 
-{% block title %}{{ movie.title }}{% if is_series %} — Episode {{ current_abs_ep }}{% endif %} — Anime{% endblock %}
+{% block title %}{{ movie.title }}{% if is_series %} — Episode {{ embed_episode }}{% endif %} — Anime{% endblock %}
 
 {% block extra_styles %}
 <style>
-    /* Widen workspace cleanly for 3-column theater layout */
     main.container {
-        max-width: 1480px !important;
-        padding-left: 20px;
-        padding-right: 20px;
+        max-width: 1560px !important;
+        padding-left: 22px;
+        padding-right: 22px;
     }
 
     :root {
         --aw-accent: #e63946;
         --aw-accent-text: #ffffff;
         --aw-gold: #f4c97a;
-        --aw-panel: rgba(16, 12, 20, 0.88);
-        --aw-panel-2: rgba(24, 18, 30, 0.9);
-        --aw-border: rgba(245, 242, 237, 0.12);
+        --aw-panel: rgba(14, 11, 18, 0.92);
+        --aw-panel-2: rgba(22, 17, 28, 0.92);
+        --aw-border: rgba(245, 242, 237, 0.1);
     }
 
-    .aw-layout {
+    /* ---- 2-Column Cinema Layout ---- */
+    .aw-cinema {
         display: grid;
-        grid-template-columns: 248px minmax(0, 1fr) 368px;
-        gap: 18px;
+        grid-template-columns: minmax(0, 1fr) 360px;
+        gap: 20px;
         align-items: start;
         margin-top: 8px;
     }
+    .aw-cinema.theatre {
+        grid-template-columns: 1fr;
+    }
+    .aw-cinema.flipped .aw-main { order: 2; }
+    .aw-cinema.flipped .aw-rail { order: 1; }
 
-    /* ---- Shared Card Surface ---- */
     .aw-card {
         background: var(--aw-panel);
         border: 1px solid var(--aw-border);
@@ -36,52 +40,245 @@
         padding: 16px;
     }
 
-    /* ---- Left Sidebar: Info & Poster ---- */
-    .aw-sidebar {
+    /* ---- Main Column: Huge Player + Controls + Info ---- */
+    .aw-main {
         display: flex;
         flex-direction: column;
-        gap: 14px;
+        gap: 12px;
+        min-width: 0;
     }
 
+    .aw-breadcrumb {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+        font-size: 0.78rem;
+        color: rgba(245, 242, 237, 0.54);
+    }
+    .aw-breadcrumb a:hover { color: #fff; }
+    .aw-breadcrumb .current { color: var(--aw-gold); font-weight: 600; }
+
+    .aw-player-wrap {
+        position: relative;
+        width: 100%;
+    }
+    .aw-player-shell {
+        position: relative;
+        z-index: 1;
+        width: 100%;
+        aspect-ratio: 16 / 9;
+        border-radius: 14px;
+        overflow: hidden;
+        background: #000;
+        border: 1px solid rgba(245, 242, 237, 0.12);
+        box-shadow: 0 26px 60px rgba(0, 0, 0, 0.8);
+    }
+    .aw-player-shell iframe {
+        width: 100%;
+        height: 100%;
+        border: none;
+        display: block;
+    }
+
+    /* Action Row right below player */
+    .aw-action-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+    .aw-nav-btns {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+
+    .aw-btn-ghost {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        background: rgba(255, 255, 255, 0.06);
+        color: rgba(245, 242, 237, 0.9);
+        border: 1px solid var(--aw-border);
+        border-radius: 8px;
+        padding: 7px 13px;
+        font-size: 0.78rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background 0.16s ease, border-color 0.16s ease;
+    }
+    .aw-btn-ghost:hover {
+        background: rgba(255, 255, 255, 0.13);
+        border-color: rgba(255, 255, 255, 0.24);
+        color: #fff;
+    }
+    .aw-btn-lime {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        background: var(--aw-accent);
+        color: var(--aw-accent-text);
+        border: none;
+        font-weight: 800;
+        border-radius: 8px;
+        padding: 9px 16px;
+        font-size: 0.82rem;
+        cursor: pointer;
+        transition: filter 0.18s ease;
+    }
+    .aw-btn-lime:hover { filter: brightness(1.08); color: #fff; }
+
+    /* Preferences & Layout Bar */
+    .aw-prefs-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+        padding: 10px 14px;
+        border-radius: 12px;
+        background: var(--aw-panel);
+        border: 1px solid var(--aw-border);
+    }
+    .aw-prefs-group {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+    .aw-prefs-lbl {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.66rem;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: rgba(245, 242, 237, 0.5);
+        margin-right: 4px;
+    }
+    .aw-pill-toggle {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 5px 11px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid var(--aw-border);
+        color: rgba(245, 242, 237, 0.72);
+        font-size: 0.74rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.16s ease;
+    }
+    .aw-pill-toggle .dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 999px;
+        background: rgba(245, 242, 237, 0.35);
+    }
+    .aw-pill-toggle.active {
+        border-color: rgba(230, 57, 70, 0.55);
+        background: rgba(230, 57, 70, 0.14);
+        color: #fff;
+    }
+    .aw-pill-toggle.active .dot { background: var(--aw-accent); }
+
+    /* Notice + Server Bar */
+    .aw-notice {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 13px;
+        border-radius: 8px;
+        background: rgba(230, 57, 70, 0.1);
+        border: 1px solid rgba(230, 57, 70, 0.28);
+        color: rgba(245, 242, 237, 0.88);
+        font-size: 0.76rem;
+    }
+    .aw-server-panel {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+        background: var(--aw-panel);
+        border: 1px solid var(--aw-border);
+        border-radius: 12px;
+        padding: 12px 16px;
+    }
+    .aw-server-rows {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        flex-wrap: wrap;
+    }
+    .aw-server-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+    .aw-server-lbl {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.68rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        color: rgba(245, 242, 237, 0.52);
+        text-transform: uppercase;
+    }
+    .aw-srv-btn {
+        padding: 6px 14px;
+        border-radius: 6px;
+        border: 1px solid var(--aw-border);
+        background: rgba(255, 255, 255, 0.06);
+        color: rgba(245, 242, 237, 0.85);
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.74rem;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.15s ease;
+    }
+    .aw-srv-btn:hover { background: rgba(255, 255, 255, 0.14); color: #fff; }
+    .aw-srv-btn.active {
+        background: var(--aw-accent);
+        border-color: var(--aw-accent);
+        color: var(--aw-accent-text);
+    }
+
+    /* Info Card below player */
+    .aw-info-card {
+        display: grid;
+        grid-template-columns: 152px minmax(0, 1fr);
+        gap: 20px;
+        align-items: start;
+        background: var(--aw-panel);
+        border: 1px solid var(--aw-border);
+        border-radius: 14px;
+        padding: 18px;
+        margin-top: 4px;
+    }
     .aw-poster-wrap {
-        width: 168px;
-        margin: 0 auto;
+        width: 100%;
         aspect-ratio: 2 / 3;
         border-radius: 10px;
         overflow: hidden;
         background: #14151a;
-        border: 1px solid rgba(255, 255, 255, 0.12);
-        box-shadow: 0 14px 30px rgba(0, 0, 0, 0.55);
+        border: 1px solid rgba(245, 242, 237, 0.14);
     }
-
-    .aw-poster-wrap img {
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-        display: block;
-    }
-
+    .aw-poster-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .aw-title {
-        text-align: center;
-        font-size: 1.05rem;
+        font-size: 1.45rem;
         font-weight: 800;
-        letter-spacing: 0.02em;
-        text-transform: uppercase;
-        color: #f5f5f7;
-        line-height: 1.25;
+        color: #f5f2ed;
+        line-height: 1.15;
+        margin-bottom: 8px;
     }
-
-    .aw-badges {
-        display: flex;
-        justify-content: center;
-        flex-wrap: wrap;
-        gap: 6px;
-    }
-
+    .aw-badges { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
     .aw-badge {
         display: inline-flex;
         align-items: center;
-        gap: 4px;
         padding: 3px 8px;
         border-radius: 5px;
         font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -92,381 +289,123 @@
         color: #ff8fa3;
         text-transform: uppercase;
     }
-
     .aw-desc {
-        font-size: 0.8rem;
-        line-height: 1.5;
-        color: rgba(245, 245, 247, 0.72);
-        display: -webkit-box;
-        -webkit-line-clamp: 4;
-        -webkit-box-orient: vertical;
-        overflow: hidden;
+        font-size: 0.86rem;
+        line-height: 1.55;
+        color: rgba(245, 242, 237, 0.74);
+        margin-bottom: 12px;
     }
-
-    .aw-meta-table {
-        display: flex;
-        flex-direction: column;
-        gap: 7px;
-        padding-top: 12px;
-        border-top: 1px solid var(--aw-border);
-        font-size: 0.76rem;
-    }
-
-    .aw-meta-row {
+    .aw-meta-grid {
         display: grid;
-        grid-template-columns: 74px minmax(0, 1fr);
-        gap: 8px;
-        align-items: start;
-    }
-
-    .aw-meta-key {
-        color: rgba(245, 245, 247, 0.48);
-    }
-
-    .aw-meta-val {
-        color: rgba(245, 245, 247, 0.9);
-        word-break: break-word;
-    }
-
-    .aw-side-actions {
-        display: flex;
-        flex-direction: column;
-        gap: 7px;
-        padding-top: 10px;
-        border-top: 1px solid var(--aw-border);
-    }
-
-    .aw-mini-actions {
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: 6px;
-    }
-
-    .aw-btn-lime {
-        background: var(--aw-accent);
-        color: var(--aw-accent-text);
-        border: none;
-        font-weight: 800;
-        border-radius: 8px;
-        padding: 9px 12px;
-        font-size: 0.8rem;
-        text-align: center;
-        cursor: pointer;
-        transition: filter 0.18s ease, transform 0.15s ease;
-    }
-
-    .aw-btn-lime:hover {
-        filter: brightness(1.08);
-        color: var(--aw-accent-text);
-    }
-
-    .aw-btn-ghost {
-        background: rgba(255, 255, 255, 0.06);
-        color: rgba(245, 245, 247, 0.88);
-        border: 1px solid var(--aw-border);
-        border-radius: 8px;
-        padding: 7px 8px;
-        font-size: 0.74rem;
-        font-weight: 600;
-        text-align: center;
-        cursor: pointer;
-        transition: background 0.18s ease, border-color 0.18s ease;
-    }
-
-    .aw-btn-ghost:hover {
-        background: rgba(255, 255, 255, 0.12);
-        border-color: rgba(255, 255, 255, 0.22);
-    }
-
-    .aw-rate-box {
-        background: rgba(255, 255, 255, 0.025);
-        border: 1px solid var(--aw-border);
-        border-radius: 10px;
-        padding: 12px;
-        text-align: center;
-    }
-
-    .aw-rate-label {
-        font-size: 0.65rem;
-        font-weight: 700;
-        letter-spacing: 0.14em;
-        text-transform: uppercase;
-        color: rgba(245, 245, 247, 0.55);
-        margin-bottom: 8px;
-    }
-
-    .aw-rate-stars {
-        display: flex;
-        justify-content: center;
-        gap: 6px;
-        margin-bottom: 6px;
-    }
-
-    .aw-star-btn {
-        background: none;
-        border: none;
-        color: rgba(255, 255, 255, 0.24);
-        font-size: 1.25rem;
-        cursor: pointer;
-        padding: 0;
-        transition: color 0.15s ease, transform 0.15s ease;
-    }
-
-    .aw-star-btn:hover,
-    .aw-star-btn.active {
-        color: #facc15;
-        transform: scale(1.12);
-    }
-
-    /* ---- Center Column: Breadcrumb, Player, Notice, Server Bar ---- */
-    .aw-center {
-        display: flex;
-        flex-direction: column;
-        gap: 10px;
-        min-width: 0;
-    }
-
-    .aw-breadcrumb {
-        display: flex;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 8px;
+        grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+        gap: 8px 16px;
         font-size: 0.78rem;
-        color: rgba(245, 245, 247, 0.52);
-        padding: 2px 2px 4px;
+        padding: 12px 0;
+        border-top: 1px solid var(--aw-border);
+        border-bottom: 1px solid var(--aw-border);
+        margin-bottom: 12px;
     }
+    .aw-meta-key { color: rgba(245, 242, 237, 0.48); margin-right: 4px; }
+    .aw-meta-val { color: rgba(245, 242, 237, 0.92); font-weight: 600; }
 
-    .aw-breadcrumb a:hover {
-        color: #fff;
-    }
-
-    .aw-breadcrumb .current {
-        color: var(--aw-gold);
-        font-weight: 600;
-    }
-
-    .aw-player-wrap {
-        position: relative;
-        width: 100%;
-    }
-
-    .aw-player-shell {
-        position: relative;
-        z-index: 1;
-        width: 100%;
-        aspect-ratio: 16 / 9;
-        border-radius: 12px;
-        overflow: hidden;
-        background: #000;
-        border: 1px solid rgba(255, 255, 255, 0.1);
-        box-shadow: 0 22px 48px rgba(0, 0, 0, 0.72);
-    }
-
-    .aw-player-shell iframe {
-        width: 100%;
-        height: 100%;
-        border: none;
-        display: block;
-    }
-
-    .aw-notice {
+    /* ---- Right Rail: Episodes + Related ---- */
+    .aw-rail {
         display: flex;
-        align-items: center;
-        gap: 8px;
-        padding: 9px 14px;
-        border-radius: 8px;
-        background: rgba(230, 57, 70, 0.12);
-        border: 1px solid rgba(230, 57, 70, 0.34);
-        color: rgba(245, 242, 237, 0.9);
-        font-size: 0.78rem;
-        font-weight: 500;
-    }
-
-    .aw-toolbar {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 10px;
-        flex-wrap: wrap;
-        padding: 4px 2px;
-        font-size: 0.75rem;
-        color: rgba(245, 245, 247, 0.68);
-    }
-
-    .aw-toolbar-right {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        flex-wrap: wrap;
-    }
-
-    .aw-server-panel {
-        display: grid;
-        grid-template-columns: 220px minmax(0, 1fr);
+        flex-direction: column;
         gap: 16px;
-        align-items: center;
-        background: var(--aw-panel);
-        border: 1px solid var(--aw-border);
-        border-radius: 12px;
-        padding: 14px 18px;
+        position: sticky;
+        top: 74px;
     }
-
-    .aw-watching-box {
-        text-align: center;
-        padding-right: 16px;
-        border-right: 1px solid var(--aw-border);
-    }
-
-    .aw-watching-box .lbl {
-        font-size: 0.76rem;
-        color: rgba(245, 245, 247, 0.68);
-    }
-
-    .aw-watching-box .ep {
-        font-size: 0.96rem;
-        font-weight: 800;
-        color: #fff;
-        margin: 2px 0;
-    }
-
-    .aw-watching-box .hint {
-        font-size: 0.7rem;
-        color: rgba(245, 245, 247, 0.46);
-        line-height: 1.35;
-    }
-
-    .aw-server-rows {
-        display: flex;
-        flex-direction: column;
-        gap: 10px;
-    }
-
-    .aw-server-row {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        flex-wrap: wrap;
-    }
-
-    .aw-server-lbl {
-        width: 72px;
-        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-        font-size: 0.72rem;
-        font-weight: 700;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-        color: rgba(245, 245, 247, 0.68);
-    }
-
-    .aw-srv-btn {
-        padding: 7px 16px;
-        border-radius: 6px;
-        border: 1px solid var(--aw-border);
-        background: rgba(255, 255, 255, 0.06);
-        color: rgba(245, 245, 247, 0.85);
-        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-        font-size: 0.76rem;
-        font-weight: 700;
-        cursor: pointer;
-        transition: all 0.16s ease;
-    }
-
-    .aw-srv-btn:hover {
-        background: rgba(255, 255, 255, 0.14);
-        color: #fff;
-    }
-
-    .aw-srv-btn.active {
-        background: var(--aw-accent);
-        border-color: var(--aw-accent);
-        color: var(--aw-accent-text);
-    }
-
-    /* ---- Right Sidebar: Episodes Chamfered Grid ---- */
-    .aw-episodes {
+    .aw-ep-panel {
         background: var(--aw-panel);
         border: 1px solid var(--aw-border);
         border-radius: 14px;
-        padding: 16px;
-        position: sticky;
-        top: 76px;
-        max-height: calc(100vh - 96px);
+        padding: 14px;
         display: flex;
         flex-direction: column;
+        max-height: 70vh;
     }
-
     .aw-ep-head {
         display: flex;
         align-items: center;
         justify-content: space-between;
         gap: 8px;
-        margin-bottom: 12px;
+        margin-bottom: 10px;
+    }
+    .aw-ep-head-left { display: flex; align-items: center; gap: 8px; }
+    .aw-ep-title {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.78rem;
+        font-weight: 800;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: #f5f2ed;
+    }
+    .aw-ep-count {
+        padding: 2px 7px;
+        border-radius: 5px;
+        background: rgba(255, 255, 255, 0.08);
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.68rem;
+        font-weight: 700;
+        color: #f5f2ed;
+    }
+    .aw-view-btns { display: flex; align-items: center; gap: 4px; }
+    .aw-icon-btn {
+        width: 28px;
+        height: 28px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 6px;
+        border: 1px solid transparent;
+        background: rgba(255, 255, 255, 0.04);
+        color: rgba(245, 242, 237, 0.6);
+        cursor: pointer;
+        font-size: 0.78rem;
+        transition: all 0.15s ease;
+    }
+    .aw-icon-btn:hover { color: #fff; background: rgba(255, 255, 255, 0.1); }
+    .aw-icon-btn.active {
+        color: var(--aw-gold);
+        border-color: rgba(244, 201, 122, 0.45);
+        background: rgba(244, 201, 122, 0.1);
+    }
+
+    .aw-select-row {
+        display: flex;
+        gap: 6px;
+        margin-bottom: 10px;
         flex-wrap: wrap;
     }
-
-    .aw-ep-head-left {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-    }
-
-    .aw-ep-title {
-        font-size: 1.05rem;
-        font-weight: 800;
-        color: #fff;
-    }
-
-    .aw-ep-count {
-        padding: 2px 8px;
-        border-radius: 6px;
-        background: rgba(255, 255, 255, 0.08);
-        border: 1px solid var(--aw-border);
-        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-        font-size: 0.72rem;
-        font-weight: 700;
-        color: #f5f5f7;
-    }
-
     .aw-range-select {
-        padding: 4px 22px 4px 9px;
-        border-radius: 6px;
-        border: 1px solid rgba(255, 255, 255, 0.14);
+        flex: 1;
+        min-width: 110px;
+        padding: 6px 10px;
+        border-radius: 7px;
+        border: 1px solid var(--aw-border);
         background: rgba(255, 255, 255, 0.06);
-        color: #f5f5f7;
-        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-        font-size: 0.74rem;
+        color: #f5f2ed;
+        font-size: 0.76rem;
         font-weight: 600;
         color-scheme: dark;
         cursor: pointer;
         outline: none;
     }
+    .aw-range-select option { background: #101115; color: #f5f2ed; }
 
-    .aw-range-select option {
-        background: #101115;
-        color: #f5f5f7;
-    }
-
-    .aw-ep-search-wrap {
-        position: relative;
-        margin-bottom: 12px;
-    }
-
+    .aw-ep-search-wrap { position: relative; margin-bottom: 10px; }
     .aw-ep-search {
         width: 100%;
         padding: 8px 34px 8px 12px;
         border-radius: 8px;
         border: 1px solid var(--aw-border);
-        background: #07080a;
-        color: #f5f5f7;
-        font-size: 0.8rem;
+        background: #07060a;
+        color: #f5f2ed;
+        font-size: 0.78rem;
         outline: none;
-        transition: border-color 0.18s ease;
     }
-
-    .aw-ep-search:focus {
-        border-color: rgba(230, 57, 70, 0.55);
-    }
-
+    .aw-ep-search:focus { border-color: rgba(230, 57, 70, 0.55); }
     .aw-ep-search-icon {
         position: absolute;
         right: 10px;
@@ -474,460 +413,169 @@
         transform: translateY(-50%);
         width: 14px;
         height: 14px;
-        color: rgba(245, 245, 247, 0.45);
+        color: rgba(245, 242, 237, 0.45);
         pointer-events: none;
     }
 
+    .aw-ep-scroll {
+        overflow-y: auto;
+        padding-right: 4px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    /* Mode 1: Thumbnail List (Default, like AnimeZone screenshot) */
+    .aw-ep-card {
+        display: grid;
+        grid-template-columns: 104px minmax(0, 1fr);
+        gap: 10px;
+        align-items: center;
+        padding: 7px;
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid rgba(245, 242, 237, 0.07);
+        transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .aw-ep-card:hover { background: rgba(255, 255, 255, 0.08); border-color: rgba(245, 242, 237, 0.22); }
+    .aw-ep-card.active { background: rgba(230, 57, 70, 0.16); border-color: rgba(230, 57, 70, 0.55); }
+    .aw-ep-card.filler { border-color: rgba(245, 158, 11, 0.48); background: rgba(245, 158, 11, 0.08); }
+    .aw-ep-thumb {
+        position: relative;
+        aspect-ratio: 16 / 9;
+        border-radius: 7px;
+        overflow: hidden;
+        background: #14101a;
+    }
+    .aw-ep-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; transition: filter 0.2s ease; }
+    .spoiler-blur .aw-ep-thumb img { filter: blur(9px) brightness(0.65); }
+    .aw-ep-thumb-badge {
+        position: absolute;
+        left: 5px;
+        bottom: 5px;
+        padding: 1px 5px;
+        border-radius: 4px;
+        background: rgba(0, 0, 0, 0.8);
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.62rem;
+        font-weight: 700;
+        color: #fff;
+    }
+    .aw-ep-card-title { font-size: 0.8rem; font-weight: 700; color: #f5f2ed; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .aw-ep-card-desc { font-size: 0.7rem; color: rgba(245, 242, 237, 0.55); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-top: 2px; line-height: 1.3; }
+    .spoiler-blur .aw-ep-card-desc { filter: blur(5px); }
+
+    /* Mode 2: Chamfered Number Grid */
     .aw-ep-grid {
         display: grid;
-        grid-template-columns: repeat(10, minmax(0, 1fr));
-        gap: 5px;
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        gap: 6px;
         overflow-y: auto;
         padding-right: 2px;
     }
-
     .aw-ep-tile {
         display: inline-flex;
         align-items: center;
         justify-content: center;
         aspect-ratio: 1 / 1;
-        min-height: 29px;
+        min-height: 36px;
         font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-        font-size: 0.68rem;
+        font-size: 0.76rem;
         font-weight: 700;
-        color: rgba(245, 245, 247, 0.82);
-        background: #14161b;
-        border: 1px solid rgba(255, 255, 255, 0.06);
+        color: rgba(245, 242, 237, 0.86);
+        background: #14111a;
+        border: 1px solid rgba(255, 255, 255, 0.08);
         clip-path: polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 6px 100%, 0 calc(100% - 6px));
-        transition: background 0.14s ease, color 0.14s ease, transform 0.14s ease;
+        transition: all 0.14s ease;
     }
+    .aw-ep-tile:hover { background: rgba(255, 255, 255, 0.16); color: #fff; }
+    .aw-ep-tile.active { background: var(--aw-accent); border-color: var(--aw-accent); color: #fff; }
+    .aw-ep-tile.filler { background: rgba(245, 158, 11, 0.16); border-color: rgba(245, 158, 11, 0.48); color: #fbbf24; }
+    .aw-ep-tile.filler.active { background: var(--aw-accent); border-color: #fbbf24; color: #fff; }
 
-    .aw-ep-tile:hover {
-        background: rgba(255, 255, 255, 0.16);
-        color: #fff;
-        transform: translateY(-1px);
-    }
-
-    .aw-ep-tile.active {
-        background: var(--aw-accent);
-        border-color: var(--aw-accent);
-        color: var(--aw-accent-text);
-        box-shadow: 0 0 14px rgba(230, 57, 70, 0.42);
-    }
-
-    /* Re:ANIME-style Amber Filler Highlight */
-    .aw-ep-tile.filler {
-        background: rgba(245, 158, 11, 0.14);
-        border-color: rgba(245, 158, 11, 0.45);
-        color: #fbbf24;
-    }
-
-    .aw-ep-tile.filler:hover {
-        background: rgba(245, 158, 11, 0.25);
-        border-color: rgba(245, 158, 11, 0.72);
-        color: #fde68a;
-    }
-
-    .aw-ep-tile.filler.active {
-        background: var(--aw-accent);
-        border-color: #fbbf24;
-        color: var(--aw-accent-text);
-        box-shadow: 0 0 14px rgba(230, 57, 70, 0.45);
-    }
-
-    .aw-ep-item.filler {
-        background: rgba(245, 158, 11, 0.1);
-        border-color: rgba(245, 158, 11, 0.36);
-        color: #fbbf24;
-    }
-
-    .aw-filler-tag {
-        margin-left: auto;
-        padding: 1px 6px;
-        border-radius: 4px;
-        background: rgba(245, 158, 11, 0.18);
-        border: 1px solid rgba(245, 158, 11, 0.45);
-        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-        font-size: 0.62rem;
-        font-weight: 700;
-        color: #fbbf24;
-        flex-shrink: 0;
-    }
-
-    .aw-filler-legend {
-        display: none;
-        align-items: center;
-        gap: 6px;
-        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-        font-size: 0.68rem;
-        color: #fbbf24;
-        margin-bottom: 10px;
-    }
-    .aw-filler-legend.show {
-        display: inline-flex;
-    }
-    .aw-filler-dot {
-        width: 9px;
-        height: 9px;
-        border-radius: 2px;
-        background: rgba(245, 158, 11, 0.25);
-        border: 1px solid #fbbf24;
-    }
-
-    .aw-ep-list {
-        display: flex;
-        flex-direction: column;
-        gap: 6px;
-        overflow-y: auto;
-        padding-right: 2px;
-    }
-
-    .aw-ep-item {
+    /* Mode 3: Compact Text Rows */
+    .aw-ep-compact {
         display: flex;
         align-items: center;
         gap: 10px;
         padding: 7px 10px;
         border-radius: 7px;
-        background: #121419;
-        border: 1px solid rgba(255, 255, 255, 0.06);
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid rgba(245, 242, 237, 0.06);
         font-size: 0.78rem;
-        color: rgba(245, 245, 247, 0.86);
-        transition: background 0.15s ease, border-color 0.15s ease;
+        color: rgba(245, 242, 237, 0.88);
     }
+    .aw-ep-compact:hover { background: rgba(255, 255, 255, 0.09); }
+    .aw-ep-compact.active { background: rgba(230, 57, 70, 0.16); border-color: rgba(230, 57, 70, 0.5); color: #ff8fa3; font-weight: 700; }
+    .aw-ep-compact.filler { border-color: rgba(245, 158, 11, 0.4); color: #fbbf24; }
 
-    .aw-ep-item:hover {
-        background: rgba(255, 255, 255, 0.1);
-    }
+    .aw-filler-legend { display: none; align-items: center; gap: 6px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.66rem; color: #fbbf24; margin-bottom: 8px; }
+    .aw-filler-legend.show { display: inline-flex; }
+    .aw-filler-dot { width: 8px; height: 8px; border-radius: 2px; background: rgba(245, 158, 11, 0.25); border: 1px solid #fbbf24; }
 
-    .aw-ep-item.active {
-        background: rgba(230, 57, 70, 0.16);
-        border-color: rgba(230, 57, 70, 0.48);
-        color: #ff8fa3;
-        font-weight: 700;
-    }
-
-    /* ---- Bottom Split: Comments & Related Anime ---- */
-    .aw-bottom {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) 368px;
-        gap: 18px;
-        margin-top: 22px;
-        align-items: start;
-    }
-
-    .aw-section-head {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 10px;
-        margin-bottom: 14px;
-    }
-
-    .aw-section-title {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        font-size: 1rem;
-        font-weight: 800;
-        text-transform: uppercase;
-        letter-spacing: 0.04em;
-        color: #fff;
-    }
-
-    .aw-count-pill {
-        padding: 2px 8px;
-        border-radius: 999px;
-        background: var(--aw-accent);
-        color: var(--aw-accent-text);
-        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-        font-size: 0.7rem;
-        font-weight: 800;
-    }
-
-    .aw-review-item {
-        padding: 12px 14px;
-        border-radius: 10px;
-        background: #121419;
-        border: 1px solid var(--aw-border);
-        margin-bottom: 10px;
-    }
-
-    .aw-related-list {
-        display: flex;
-        flex-direction: column;
-        gap: 10px;
-    }
-
+    /* Related block in right sidebar */
     .aw-related-item {
         display: grid;
-        grid-template-columns: 54px minmax(0, 1fr);
-        gap: 12px;
+        grid-template-columns: 50px minmax(0, 1fr);
+        gap: 10px;
         align-items: center;
-        padding: 8px;
-        border-radius: 10px;
-        background: #121419;
-        border: 1px solid var(--aw-border);
-        transition: border-color 0.18s ease, transform 0.18s ease;
+        padding: 7px;
+        border-radius: 9px;
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid rgba(245, 242, 237, 0.07);
+        transition: border-color 0.16s ease, transform 0.16s ease;
     }
+    .aw-related-item:hover { border-color: rgba(230, 57, 70, 0.5); transform: translateX(2px); }
+    .aw-related-thumb { width: 50px; aspect-ratio: 2 / 3; border-radius: 6px; overflow: hidden; background: #14101a; }
+    .aw-related-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
-    .aw-related-item:hover {
-        border-color: rgba(230, 57, 70, 0.48);
-        transform: translateX(2px);
-    }
-
-    .aw-related-thumb {
-        width: 54px;
-        aspect-ratio: 2 / 3;
-        border-radius: 6px;
-        overflow: hidden;
-        background: #1a1c22;
-    }
-
-    .aw-related-thumb img {
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-    }
+    .aw-review-item { padding: 12px 14px; border-radius: 10px; background: rgba(255, 255, 255, 0.03); border: 1px solid var(--aw-border); margin-bottom: 10px; }
 
     /* Modals */
-    .dl-modal-backdrop {
-        position: fixed;
-        inset: 0;
-        background: rgba(0, 0, 0, 0.78);
-        backdrop-filter: blur(12px);
-        z-index: 1200;
-        display: none;
-        align-items: center;
-        justify-content: center;
-        padding: 20px;
-    }
+    .dl-modal-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.8); backdrop-filter: blur(12px); z-index: 1200; display: none; align-items: center; justify-content: center; padding: 20px; }
     .dl-modal-backdrop.open { display: flex; }
-    .dl-modal {
-        width: 100%;
-        max-width: 460px;
-        background: #111216;
-        border: 1px solid rgba(255, 255, 255, 0.14);
-        border-radius: 16px;
-        padding: 22px;
-    }
-    .dl-modal-header {
-        display: flex;
-        align-items: flex-start;
-        justify-content: space-between;
-        margin-bottom: 14px;
-    }
-    .dl-modal-close {
-        background: rgba(255, 255, 255, 0.08);
-        border: none;
-        color: #fff;
-        width: 30px;
-        height: 30px;
-        border-radius: 999px;
-        font-size: 1.1rem;
-        cursor: pointer;
-    }
+    .dl-modal { width: 100%; max-width: 460px; background: #111016; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 16px; padding: 22px; }
+    .dl-modal-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 14px; }
+    .dl-modal-close { background: rgba(255, 255, 255, 0.08); border: none; color: #fff; width: 30px; height: 30px; border-radius: 999px; font-size: 1.1rem; cursor: pointer; }
     .dl-options { display: flex; flex-direction: column; gap: 10px; }
 
-    /* Responsive */
-    @media (max-width: 1240px) {
-        .aw-layout {
-            grid-template-columns: 220px minmax(0, 1fr);
-        }
-        .aw-episodes {
-            grid-column: 1 / -1;
-            position: static;
-            max-height: none;
-        }
-        .aw-bottom {
-            grid-template-columns: 1fr;
-        }
+    @media (max-width: 1080px) {
+        .aw-cinema { grid-template-columns: 1fr; }
+        .aw-rail { position: static; }
+        .aw-ep-panel { max-height: 440px; }
     }
-
-    @media (max-width: 820px) {
-        .aw-layout {
-            grid-template-columns: 1fr;
-        }
-        .aw-server-panel {
-            grid-template-columns: 1fr;
-        }
-        .aw-watching-box {
-            padding-right: 0;
-            padding-bottom: 12px;
-            border-right: none;
-            border-bottom: 1px solid var(--aw-border);
-        }
-        .aw-ep-grid {
-            grid-template-columns: repeat(8, minmax(0, 1fr));
-        }
+    @media (max-width: 680px) {
+        .aw-info-card { grid-template-columns: 1fr; }
+        .aw-poster-wrap { max-width: 170px; }
     }
 </style>
 {% endblock %}
 
 {% block content %}
-<div class="aw-layout">
-    <!-- ================= LEFT SIDEBAR ================= -->
-    <aside class="aw-card aw-sidebar">
-        <div class="aw-poster-wrap">
-            {% set aw_poster = (anilist.cover_url if anilist and anilist.cover_url else movie.poster_url) %}
-            {% if aw_poster %}
-                <img src="{{ aw_poster }}" alt="{{ movie.title }}">
-            {% endif %}
-        </div>
+{% set tmdb_eff = effective_tmdb_id or movie.tmdb_id %}
+{% set use_aniflow_default = (is_series and is_season_entry and anilist and (anilist.mal_id or anilist.anilist_id)) %}
+{% set aniflow_ep = embed_episode if is_season_entry else current_abs_ep %}
+{% set ep_meta_map = {} %}
+{% for ep in (tmdb_extras.episodes or []) %}
+    {% set _ = ep_meta_map.update({ep.rel_number: ep}) %}
+{% endfor %}
 
-        <h1 class="aw-title">{{ movie.title }}</h1>
-
-        <div class="aw-badges">
-            {% if season_ep_count %}
-                <span class="aw-badge">{{ season_ep_count }} EPS</span>
-            {% elif tmdb_extras.total_episodes %}
-                <span class="aw-badge">{{ tmdb_extras.total_episodes }} EPS</span>
-            {% endif %}
-            {% if anilist and anilist.status %}
-                <span class="aw-badge">{{ anilist.status }}</span>
-            {% else %}
-                <span class="aw-badge">{{ movie.year }}</span>
-            {% endif %}
-            {% if anilist and anilist.mal_id %}
-                <span class="aw-badge">MAL {{ anilist.mal_id }}</span>
-            {% else %}
-                <span class="aw-badge">{% if is_series %}SERIES{% else %}MOVIE{% endif %}</span>
-            {% endif %}
-        </div>
-
-        {% if anilist and anilist.next_airing_ep and anilist.next_airing_at %}
-            <div id="aw-airing-badge" data-airing-at="{{ anilist.next_airing_at }}" data-next-ep="{{ anilist.next_airing_ep }}" style="text-align:center; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:0.7rem; color:#f4c97a; padding:6px 10px; border-radius:8px; background:rgba(244,201,122,0.08); border:1px solid rgba(244,201,122,0.28);">
-                Next: Ep {{ anilist.next_airing_ep }} airing soon
-            </div>
-        {% endif %}
-
-        <p class="aw-desc">{{ movie.description }}</p>
-
-        <div class="aw-meta-table">
-            {% if anilist and anilist.premiered %}
-                <div class="aw-meta-row">
-                    <span class="aw-meta-key">Premiered:</span>
-                    <span class="aw-meta-val">{{ anilist.premiered }}</span>
-                </div>
-            {% else %}
-                <div class="aw-meta-row">
-                    <span class="aw-meta-key">Year:</span>
-                    <span class="aw-meta-val">{{ movie.year }}</span>
-                </div>
-            {% endif %}
-            {% if anilist and anilist.country %}
-                <div class="aw-meta-row">
-                    <span class="aw-meta-key">Country:</span>
-                    <span class="aw-meta-val">{{ anilist.country }}</span>
-                </div>
-            {% endif %}
-            <div class="aw-meta-row">
-                <span class="aw-meta-key">Format:</span>
-                <span class="aw-meta-val">{{ anilist.format if (anilist and anilist.format) else ('TV' if is_series else 'MOVIE') }}</span>
-            </div>
-            <div class="aw-meta-row">
-                <span class="aw-meta-key">Genres:</span>
-                <span class="aw-meta-val" style="display:flex; flex-wrap:wrap; gap:4px;">
-                    {% if anilist and anilist.genres %}
-                        {% for g in anilist.genres %}
-                            <a href="{{ url_for('anime_genre', genre_name=g) }}" style="padding:1px 7px; border-radius:5px; background:rgba(245,242,237,0.08); border:1px solid rgba(245,242,237,0.14); font-size:0.7rem; color:#f5f2ed;">{{ g }}</a>
-                        {% endfor %}
-                    {% else %}
-                        {{ movie.genre }}
-                    {% endif %}
-                </span>
-            </div>
-            {% if (anilist and anilist.duration) or tmdb_extras.runtime %}
-                <div class="aw-meta-row">
-                    <span class="aw-meta-key">Duration:</span>
-                    <span class="aw-meta-val">{{ anilist.duration if (anilist and anilist.duration) else tmdb_extras.runtime }}</span>
-                </div>
-            {% endif %}
-            {% if (anilist and anilist.score) or movie.rating > 0 %}
-                <div class="aw-meta-row">
-                    <span class="aw-meta-key">Score:</span>
-                    <span class="aw-meta-val">★ {{ "%.1f"|format(anilist.score if (anilist and anilist.score) else movie.rating) }} / 10</span>
-                </div>
-            {% endif %}
-            {% if anilist and anilist.studios %}
-                <div class="aw-meta-row">
-                    <span class="aw-meta-key">Studios:</span>
-                    <span class="aw-meta-val">
-                        {% for st in anilist.studios.split(',') %}
-                            <a href="{{ url_for('anime_studio', studio_name=st.strip()) }}" style="color:#f4c97a; text-decoration:underline; text-decoration-color:rgba(244,201,122,0.35);">{{ st.strip() }}</a>{% if not loop.last %}, {% endif %}
-                        {% endfor %}
-                    </span>
-                </div>
-            {% endif %}
-            {% if anilist and anilist.anilist_id %}
-                <div class="aw-meta-row">
-                    <span class="aw-meta-key">AniList:</span>
-                    <span class="aw-meta-val">#{{ anilist.anilist_id }}</span>
-                </div>
-            {% endif %}
-        </div>
-
-        <div class="aw-side-actions">
-            {% if current_user.is_authenticated %}
-                <form method="POST" action="{{ url_for('toggle_watchlist', id=movie.id) }}" style="margin:0;">
-                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                    <button type="submit" class="aw-btn-lime" style="width:100%;">
-                        {% if is_watchlisted %}✓ In My List{% else %}+ Add to My List{% endif %}
-                    </button>
-                </form>
-            {% else %}
-                <a href="{{ url_for('login') }}" class="aw-btn-lime" style="width:100%;">+ Sign In to Save</a>
-            {% endif %}
-
-            <div class="aw-mini-actions">
-                {% if tmdb_extras.trailer_key %}
-                    <button type="button" class="aw-btn-ghost" onclick="openTrailerModal()">Trailer</button>
-                {% else %}
-                    <span class="aw-btn-ghost" style="opacity:0.4; cursor:default;">Trailer</span>
-                {% endif %}
-                <button type="button" class="aw-btn-ghost" onclick="openDownloadModal()">Download</button>
-                <button type="button" class="aw-btn-ghost" onclick="navigator.clipboard?.writeText(location.href).then(()=>{this.textContent='Copied!';setTimeout(()=>this.textContent='Share',1400);});">Share</button>
-            </div>
-
-            {% if current_user.is_authenticated and current_user.is_admin %}
-                <a href="{{ url_for('edit_movie', id=movie.id) }}" class="aw-btn-ghost">Edit Title</a>
-            {% endif %}
-        </div>
-
-        <div class="aw-rate-box">
-            <div class="aw-rate-label">Rate This Anime</div>
-            <div class="aw-rate-stars" aria-label="Rate this anime">
-                {% for s in [1, 2, 3, 4, 5] %}
-                    <a href="#aw-comments" class="aw-star-btn {% if user_review and user_review.rating >= s %}active{% endif %}" onclick="const sel=document.getElementById('aw-rating-select'); if(sel) sel.value='{{ s }}';">★</a>
-                {% endfor %}
-            </div>
-            <div style="font-size: 0.72rem; color: rgba(245,245,247,0.65);">
-                {% if avg_rating > 0 %}
-                    <span style="color:#facc15;">★ {{ avg_rating }}</span> · {{ reviews|length }} vote{% if reviews|length != 1 %}s{% endif %}
-                {% else %}
-                    No user votes yet
-                {% endif %}
-            </div>
-        </div>
-    </aside>
-
-    <!-- ================= CENTER COLUMN ================= -->
-    <section class="aw-center">
+<div class="aw-cinema" id="aw-cinema">
+    <!-- ================= MAIN COLUMN: CINEMA PLAYER & INFO ================= -->
+    <section class="aw-main">
         <nav class="aw-breadcrumb" aria-label="Breadcrumb">
             <a href="{{ url_for('anime_home') }}">Anime</a>
             <span>›</span>
             <a href="{{ url_for('movie_detail', id=movie.id) }}">{{ movie.title }}</a>
             {% if is_series %}
                 <span>›</span>
-                <span class="current">Episode {{ embed_episode }}</span>
+                <span class="current">S{{ season }} · Episode {{ embed_episode }}</span>
             {% endif %}
         </nav>
 
-        {% set tmdb_eff = effective_tmdb_id or movie.tmdb_id %}
-        {% set use_aniflow_default = (is_series and is_season_entry and anilist and (anilist.mal_id or anilist.anilist_id)) %}
-        {% set aniflow_ep = embed_episode if is_season_entry else current_abs_ep %}
         <div class="aw-player-wrap">
             {% if movie.poster_url %}
-                <img src="{{ movie.poster_url }}" alt="" aria-hidden="true" style="position:absolute; inset:-14px; width:calc(100% + 28px); height:calc(100% + 28px); object-fit:cover; filter:blur(44px) saturate(150%) opacity(0.26); border-radius:20px; pointer-events:none; z-index:0;">
+                <img src="{{ movie.poster_url }}" alt="" aria-hidden="true" style="position:absolute; inset:-14px; width:calc(100% + 28px); height:calc(100% + 28px); object-fit:cover; filter:blur(48px) saturate(150%) opacity(0.24); border-radius:20px; pointer-events:none; z-index:0;">
             {% endif %}
             <div class="aw-player-shell" id="player-shell">
                 {% if tmdb_eff or (anilist and (anilist.mal_id or anilist.anilist_id)) %}
@@ -954,41 +602,47 @@
 
         <div id="theater-overlay" onclick="toggleTheaterMode()" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.95); z-index:900;"></div>
 
-        <div class="aw-notice" id="aw-notice">
-            <span>⚑</span>
-            <span id="aw-notice-text">If current episode shows “MEDIA NOT FOUND” or takes too long, try switching servers below.</span>
-        </div>
-
-        <div class="aw-toolbar">
-            <span style="font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.72rem;">
-                {% if is_series %}
-                    <span style="color: var(--aw-accent);">■</span> S{{ season }} · EP {{ embed_episode }}
-                {% else %}
-                    <span style="color: var(--aw-accent);">■</span> FEATURE FILM
-                {% endif %}
-            </span>
-            <div class="aw-toolbar-right">
+        <!-- Prev / Next / Report / Lights Off -->
+        <div class="aw-action-row">
+            <div class="aw-nav-btns">
                 {% if is_series and embed_episode > 1 %}
-                    <a href="{{ url_for('movie_detail', id=movie.id, season=season, ep=embed_episode - 1) }}" class="aw-btn-ghost">‹ Prev</a>
+                    <a href="{{ url_for('movie_detail', id=movie.id, season=season, ep=embed_episode - 1) }}" class="aw-btn-ghost">‹ Back</a>
                 {% endif %}
                 {% if is_series and season_ep_count and embed_episode < season_ep_count %}
                     <a href="{{ url_for('movie_detail', id=movie.id, season=season, ep=embed_episode + 1) }}" class="aw-btn-ghost">Next ›</a>
                 {% endif %}
+            </div>
+            <div class="aw-nav-btns">
                 <button type="button" class="aw-btn-ghost" id="report-broken-btn" onclick="reportBrokenStream()">⚑ Report</button>
                 <button type="button" class="aw-btn-ghost" id="lights-btn" onclick="toggleTheaterMode()">🌙 Lights Off</button>
             </div>
         </div>
 
+        <!-- Preferences Bar (AnimeZone style: Theatre / Flip / Auto Next / Auto Skip) -->
+        <div class="aw-prefs-bar">
+            <div class="aw-prefs-group">
+                <span class="aw-prefs-lbl">Preferences:</span>
+                <button type="button" class="aw-pill-toggle active" data-pref="autoplay" onclick="togglePref(this)"><span class="dot"></span>Auto Play</button>
+                <button type="button" class="aw-pill-toggle" data-pref="autoskip" onclick="togglePref(this)"><span class="dot"></span>Auto Skip</button>
+                <button type="button" class="aw-pill-toggle" data-pref="autonext" onclick="togglePref(this)"><span class="dot"></span>Auto Next</button>
+                <button type="button" class="aw-pill-toggle" data-pref="skipfiller" onclick="togglePref(this)"><span class="dot"></span>Skip Filler</button>
+            </div>
+            <div class="aw-prefs-group">
+                <button type="button" class="aw-btn-ghost" id="theatre-btn" onclick="toggleTheatreLayout()">◫ Theatre</button>
+                <button type="button" class="aw-btn-ghost" id="flip-btn" onclick="toggleFlipLayout()">⇄ Flip</button>
+            </div>
+        </div>
+
+        <div class="aw-notice" id="aw-notice">
+            <span>⚑</span>
+            <span id="aw-notice-text">If current episode shows “MEDIA NOT FOUND” or takes too long, try switching servers below.</span>
+        </div>
+
         {% if tmdb_eff or (anilist and (anilist.mal_id or anilist.anilist_id)) %}
             <div class="aw-server-panel">
-                <div class="aw-watching-box">
-                    <div class="lbl">You are Watching</div>
-                    <div class="ep">{% if is_series %}Episode {{ embed_episode }}{% else %}{{ movie.title }}{% endif %}</div>
-                    <div class="hint">If current server doesn't work, please try another server beside.</div>
-                </div>
                 <div class="aw-server-rows">
                     <div class="aw-server-row">
-                        <span class="aw-server-lbl">SERVERS</span>
+                        <span class="aw-server-lbl">Servers</span>
                         <button type="button" class="aw-srv-btn active" id="srv-1" onclick="setPlayerServer(1)">HD-1</button>
                         <button type="button" class="aw-srv-btn" id="srv-2" onclick="setPlayerServer(2)">HD-2</button>
                         {% if tmdb_eff %}
@@ -997,199 +651,249 @@
                         {% endif %}
                     </div>
                     <div class="aw-server-row">
-                        <span class="aw-server-lbl">AUDIO</span>
+                        <span class="aw-server-lbl">Audio</span>
                         <button type="button" class="aw-srv-btn active" id="lang-sub" onclick="setAudioLang('sub')">SUB</button>
                         <button type="button" class="aw-srv-btn" id="lang-dub" onclick="setAudioLang('dub')">DUB</button>
                     </div>
                 </div>
+                <span style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:0.72rem; color:rgba(245,242,237,0.6);">
+                    {% if is_series %}Watching S{{ season }} · EP {{ embed_episode }}{% else %}Feature Film{% endif %}
+                </span>
             </div>
         {% endif %}
-        {% if anilist and anilist.relations %}
-            <div class="aw-card" style="padding: 12px 14px; margin-top: 4px;">
-                <div style="font-size:0.72rem; font-weight:800; letter-spacing:0.12em; text-transform:uppercase; color:rgba(245,242,237,0.68); margin-bottom:10px; border-left:3px solid var(--aw-accent); padding-left:8px;">Watch Order & Related Seasons</div>
-                <div style="display:flex; gap:10px; overflow-x:auto; padding-bottom:4px;">
-                    {% for rel in anilist.relations %}
-                        <a href="{{ url_for('open_anilist_anime', anilist_id=rel.anilist_id) }}" class="aw-related-item" style="flex:0 0 210px; margin:0;">
+
+        <!-- Anime Info Card (below player, full width of main column) -->
+        <div class="aw-info-card">
+            <div class="aw-poster-wrap">
+                {% set aw_poster = (anilist.cover_url if anilist and anilist.cover_url else movie.poster_url) %}
+                {% if aw_poster %}
+                    <img src="{{ aw_poster }}" alt="{{ movie.title }}">
+                {% endif %}
+            </div>
+            <div style="min-width: 0;">
+                <h1 class="aw-title">{{ movie.title }}</h1>
+                <div class="aw-badges">
+                    {% if season_ep_count %}
+                        <span class="aw-badge">{{ season_ep_count }} EPS</span>
+                    {% elif tmdb_extras.total_episodes %}
+                        <span class="aw-badge">{{ tmdb_extras.total_episodes }} EPS</span>
+                    {% endif %}
+                    {% if anilist and anilist.status %}
+                        <span class="aw-badge">{{ anilist.status }}</span>
+                    {% else %}
+                        <span class="aw-badge">{{ movie.year }}</span>
+                    {% endif %}
+                    {% if anilist and anilist.mal_id %}
+                        <span class="aw-badge">MAL {{ anilist.mal_id }}</span>
+                    {% endif %}
+                    {% if anilist and anilist.next_airing_ep and anilist.next_airing_at %}
+                        <span class="aw-badge" id="aw-airing-badge" data-airing-at="{{ anilist.next_airing_at }}" data-next-ep="{{ anilist.next_airing_ep }}" style="color:#f4c97a; border-color:rgba(244,201,122,0.45); background:rgba(244,201,122,0.1);">Next: Ep {{ anilist.next_airing_ep }}</span>
+                    {% endif %}
+                </div>
+
+                <p class="aw-desc">{{ movie.description }}</p>
+
+                <div class="aw-meta-grid">
+                    <div><span class="aw-meta-key">Premiered:</span><span class="aw-meta-val">{{ anilist.premiered if (anilist and anilist.premiered) else movie.year }}</span></div>
+                    {% if anilist and anilist.country %}<div><span class="aw-meta-key">Country:</span><span class="aw-meta-val">{{ anilist.country }}</span></div>{% endif %}
+                    <div><span class="aw-meta-key">Format:</span><span class="aw-meta-val">{{ anilist.format if (anilist and anilist.format) else ('TV' if is_series else 'MOVIE') }}</span></div>
+                    {% if (anilist and anilist.duration) or tmdb_extras.runtime %}<div><span class="aw-meta-key">Duration:</span><span class="aw-meta-val">{{ anilist.duration if (anilist and anilist.duration) else tmdb_extras.runtime }}</span></div>{% endif %}
+                    {% if (anilist and anilist.score) or movie.rating > 0 %}<div><span class="aw-meta-key">Score:</span><span class="aw-meta-val" style="color:var(--aw-gold);">★ {{ "%.1f"|format(anilist.score if (anilist and anilist.score) else movie.rating) }} / 10</span></div>{% endif %}
+                    {% if anilist and anilist.studios %}
+                        <div>
+                            <span class="aw-meta-key">Studios:</span>
+                            {% for st in anilist.studios.split(',') %}
+                                <a href="{{ url_for('anime_studio', studio_name=st.strip()) }}" style="color:var(--aw-gold); font-weight:600;">{{ st.strip() }}</a>{% if not loop.last %}, {% endif %}
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                    <div style="grid-column: 1 / -1; display:flex; align-items:center; flex-wrap:wrap; gap:6px;">
+                        <span class="aw-meta-key">Genres:</span>
+                        {% if anilist and anilist.genres %}
+                            {% for g in anilist.genres %}
+                                <a href="{{ url_for('anime_genre', genre_name=g) }}" style="padding:2px 8px; border-radius:999px; background:rgba(245,242,237,0.07); border:1px solid rgba(245,242,237,0.14); font-size:0.72rem; color:#f5f2ed;">{{ g }}</a>
+                            {% endfor %}
+                        {% else %}
+                            <span class="aw-meta-val">{{ movie.genre }}</span>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+                    {% if current_user.is_authenticated %}
+                        <form method="POST" action="{{ url_for('toggle_watchlist', id=movie.id) }}" style="margin:0;">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="aw-btn-lime">{% if is_watchlisted %}✓ In My List{% else %}+ Add to My List{% endif %}</button>
+                        </form>
+                    {% else %}
+                        <a href="{{ url_for('login') }}" class="aw-btn-lime">+ Sign In to Save</a>
+                    {% endif %}
+                    {% if tmdb_extras.trailer_key %}
+                        <button type="button" class="aw-btn-ghost" onclick="openTrailerModal()">▶ Trailer</button>
+                    {% endif %}
+                    <button type="button" class="aw-btn-ghost" onclick="openDownloadModal()">↓ Download</button>
+                    <button type="button" class="aw-btn-ghost" onclick="navigator.clipboard?.writeText(location.href).then(()=>{this.textContent='Copied!';setTimeout(()=>this.textContent='Share',1400);});">Share</button>
+                    {% if current_user.is_authenticated and current_user.is_admin %}
+                        <a href="{{ url_for('edit_movie', id=movie.id) }}" class="aw-btn-ghost">Edit Title</a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Openings & Endings (AnimeThemes) -->
+        <div class="aw-card" id="aw-themes-panel" style="display:none;">
+            <div style="font-size:0.74rem; font-weight:800; letter-spacing:0.12em; text-transform:uppercase; color:rgba(245,242,237,0.72); margin-bottom:10px; border-left:3px solid var(--aw-gold); padding-left:9px;">Openings & Endings</div>
+            <div id="aw-themes-list" style="display:flex; flex-direction:column; gap:6px; font-size:0.78rem;"></div>
+        </div>
+
+        <!-- Comments / Reviews -->
+        <section class="aw-card" id="aw-comments">
+            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:14px;">
+                <div style="display:flex; align-items:center; gap:8px; font-size:0.95rem; font-weight:800; text-transform:uppercase; letter-spacing:0.05em;">
+                    <span>Comments</span>
+                    <span style="padding:2px 8px; border-radius:999px; background:var(--aw-accent); color:#fff; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:0.7rem;">{{ reviews|length }}</span>
+                </div>
+            </div>
+            {% if current_user.is_authenticated %}
+                <form method="POST" action="{{ url_for('add_review', id=movie.id) }}" style="margin-bottom:16px;">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div style="display:flex; gap:10px; align-items:center; margin-bottom:8px;">
+                        <label style="color:rgba(245,242,237,0.62); font-size:0.8rem;">Rating</label>
+                        <select name="rating" style="padding:5px 10px; border-radius:7px; border:1px solid var(--aw-border); background:#14111a; color:#fff;">
+                            {% for s in [5, 4, 3, 2, 1] %}
+                                <option value="{{ s }}" {% if user_review and user_review.rating == s %}selected{% endif %}>{{ '★' * s }} ({{ s }}/5)</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <textarea name="comment" rows="3" placeholder="Join the discussion..." style="width:100%; padding:10px 12px; border-radius:9px; border:1px solid var(--aw-border); background:#07060a; color:#f5f2ed; font-family:inherit; font-size:0.86rem; margin-bottom:8px; resize:vertical;">{{ user_review.comment if user_review else '' }}</textarea>
+                    <button type="submit" class="aw-btn-lime">{% if user_review %}Update Comment{% else %}Post Comment{% endif %}</button>
+                </form>
+            {% else %}
+                <p style="font-size:0.84rem; color:rgba(245,242,237,0.6); margin-bottom:12px;"><a href="{{ url_for('login') }}" style="color:var(--aw-gold); font-weight:700;">Sign in</a> to post a comment.</p>
+            {% endif %}
+            {% if reviews %}
+                {% for r in reviews %}
+                    <div class="aw-review-item">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                            <strong style="font-size:0.84rem; color:#fff;">{{ r.user.username }}</strong>
+                            <span style="color:#facc15; font-size:0.8rem;">{{ '★' * r.rating }}{{ '☆' * (5 - r.rating) }}</span>
+                        </div>
+                        {% if r.comment %}<p style="font-size:0.82rem; color:rgba(245,242,237,0.78); margin:0;">{{ r.comment }}</p>{% endif %}
+                    </div>
+                {% endfor %}
+            {% else %}
+                <p style="font-size:0.82rem; color:rgba(245,242,237,0.45);">No comments yet. Be the first!</p>
+            {% endif %}
+        </section>
+    </section>
+
+    <!-- ================= RIGHT SIDEBAR: EPISODES & RELATED ================= -->
+    <aside class="aw-rail" id="aw-rail">
+        <div class="aw-ep-panel" id="episode-picker-panel">
+            <div class="aw-ep-head">
+                <div class="aw-ep-head-left">
+                    <span class="aw-ep-title">{% if is_series %}Episodes{% else %}Up Next{% endif %}</span>
+                    {% if is_series and season_ep_count %}
+                        <span class="aw-ep-count">{{ season_ep_count }}</span>
+                    {% endif %}
+                </div>
+                {% if is_series and season_ep_count %}
+                    <div class="aw-view-btns">
+                        <button type="button" class="aw-icon-btn" id="spoiler-btn" title="Toggle spoiler blur" onclick="toggleSpoilerBlur()">👁</button>
+                        <button type="button" class="aw-icon-btn active" data-view="thumbs" title="Thumbnail list" onclick="setEpView('thumbs')">▤</button>
+                        <button type="button" class="aw-icon-btn" data-view="grid" title="Number grid" onclick="setEpView('grid')">▦</button>
+                        <button type="button" class="aw-icon-btn" data-view="compact" title="Compact list" onclick="setEpView('compact')">☰</button>
+                    </div>
+                {% endif %}
+            </div>
+
+            {% if is_series and season_ep_count %}
+                {% if (tmdb_extras.seasons and tmdb_extras.seasons|length > 1) or episode_ranges %}
+                    <div class="aw-select-row">
+                        {% if tmdb_extras.seasons and tmdb_extras.seasons|length > 1 %}
+                            <select id="aw-season-select" class="aw-range-select" aria-label="Select season" onchange="window.location.href='{{ url_for('movie_detail', id=movie.id) }}?season=' + this.value + '&ep=1';">
+                                {% for s in tmdb_extras.seasons %}
+                                    <option value="{{ s.number }}" {% if s.number == season %}selected{% endif %}>{{ s.name }} ({{ s.episode_count }})</option>
+                                {% endfor %}
+                            </select>
+                        {% endif %}
+                        {% if episode_ranges %}
+                            <select id="ep-range-select" class="aw-range-select" aria-label="Select episode range">
+                                {% for r in episode_ranges %}
+                                    <option value="{{ r.start }}-{{ r.end }}" {% if r.start == active_range_start %}selected{% endif %}>{{ r.start }}-{{ r.end }}</option>
+                                {% endfor %}
+                            </select>
+                        {% endif %}
+                    </div>
+                {% endif %}
+
+                <div class="aw-filler-legend" id="aw-filler-legend">
+                    <span class="aw-filler-dot"></span>
+                    <span>Filler episode</span>
+                </div>
+
+                <div class="aw-ep-search-wrap">
+                    <input type="text" id="ep-jump-input" class="aw-ep-search" placeholder="Search episode number or title..." autocomplete="off">
+                    <svg class="aw-ep-search-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                        <circle cx="11" cy="11" r="7"/>
+                        <path stroke-linecap="round" d="M20 20l-3.5-3.5"/>
+                    </svg>
+                </div>
+
+                <div id="aw-ep-container" class="aw-ep-scroll"></div>
+            {% else %}
+                <p style="font-size:0.8rem; color:rgba(245,242,237,0.5);">Feature film — full stream ready.</p>
+            {% endif %}
+        </div>
+
+        <!-- RELATED (Watch Order + Similar Anime) -->
+        <div class="aw-card" style="padding: 14px;">
+            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
+                <span style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:0.74rem; font-weight:800; letter-spacing:0.1em; text-transform:uppercase; color:#f5f2ed;">Related</span>
+                <span style="font-size:0.7rem; color:rgba(245,242,237,0.5);">
+                    {% if anilist and anilist.relations %}{{ anilist.relations|length }} entries{% elif related_movies %}{{ related_movies|length }} titles{% endif %}
+                </span>
+            </div>
+            <div style="display:flex; flex-direction:column; gap:8px;">
+                {% if anilist and anilist.relations %}
+                    {% for rel in anilist.relations[:4] %}
+                        <a href="{{ url_for('open_anilist_anime', anilist_id=rel.anilist_id) }}" class="aw-related-item">
                             <div class="aw-related-thumb">
                                 {% if rel.cover_url %}<img src="{{ rel.cover_url }}" alt="{{ rel.title }}" loading="lazy">{% endif %}
                             </div>
                             <div style="min-width:0;">
-                                <div style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:0.62rem; color:#f4c97a; text-transform:uppercase;">{{ rel.relation }}</div>
-                                <div style="font-size:0.8rem; font-weight:700; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ rel.title }}</div>
-                                <div style="font-size:0.68rem; color:rgba(245,245,247,0.52);">{{ rel.format }}</div>
+                                <div style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:0.62rem; color:var(--aw-gold); text-transform:uppercase;">{{ rel.relation }}</div>
+                                <div style="font-size:0.82rem; font-weight:700; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ rel.title }}</div>
+                                <div style="font-size:0.68rem; color:rgba(245,242,237,0.52);">{{ rel.format }}</div>
                             </div>
                         </a>
                     {% endfor %}
-                </div>
-            </div>
-        {% endif %}
-
-        <div class="aw-card" id="aw-themes-panel" style="padding: 12px 14px; margin-top: 4px; display:none;">
-            <div style="font-size:0.72rem; font-weight:800; letter-spacing:0.12em; text-transform:uppercase; color:rgba(245,242,237,0.68); margin-bottom:8px; border-left:3px solid var(--aw-gold); padding-left:8px;">Openings & Endings</div>
-            <div id="aw-themes-list" style="display:flex; flex-direction:column; gap:6px; font-size:0.78rem;"></div>
-        </div>
-    </section>
-
-    <!-- ================= RIGHT SIDEBAR: EPISODES ================= -->
-    <aside class="aw-episodes" id="episode-picker-panel">
-        <div class="aw-ep-head">
-            <div class="aw-ep-head-left">
-                <span class="aw-ep-title">{% if is_series %}Episodes{% else %}Up Next{% endif %}</span>
-                {% if is_series and season_ep_count %}
-                    <span class="aw-ep-count">{{ season_ep_count }}</span>
                 {% endif %}
-            </div>
-            <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
-                {% if is_series and tmdb_extras.seasons and tmdb_extras.seasons|length > 1 %}
-                    <select id="aw-season-select" class="aw-range-select" aria-label="Select season" onchange="window.location.href='{{ url_for('movie_detail', id=movie.id) }}?season=' + this.value + '&ep=1';">
-                        {% for s in tmdb_extras.seasons %}
-                            <option value="{{ s.number }}" {% if s.number == season %}selected{% endif %}>{{ s.name }} ({{ s.episode_count }})</option>
-                        {% endfor %}
-                    </select>
-                {% endif %}
-                {% if episode_ranges %}
-                    <select id="ep-range-select" class="aw-range-select" aria-label="Select episode range">
-                        {% for r in episode_ranges %}
-                            <option value="{{ r.start }}-{{ r.end }}" {% if r.start == active_range_start %}selected{% endif %}>{{ r.start }}-{{ r.end }}</option>
-                        {% endfor %}
-                    </select>
-                {% endif %}
-            </div>
-        </div>
-
-        {% if is_series and season_ep_count %}
-            <div class="aw-filler-legend" id="aw-filler-legend">
-                <span class="aw-filler-dot"></span>
-                <span>Filler episode</span>
-            </div>
-            <div class="aw-ep-search-wrap">
-                <input type="text" id="ep-jump-input" class="aw-ep-search" placeholder="Search episodes..." autocomplete="off">
-                <svg class="aw-ep-search-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-                    <circle cx="11" cy="11" r="7"/>
-                    <path stroke-linecap="round" d="M20 20l-3.5-3.5"/>
-                </svg>
-            </div>
-            <div class="aw-ep-grid" id="ep-num-grid">
-                {% if episode_ranges %}
-                    {% for r in episode_ranges %}
-                        {% if r.start == active_range_start %}
-                            {% for n in range(r.start, r.end + 1) %}
-                                <a href="{{ url_for('movie_detail', id=movie.id, season=season, ep=n) }}" class="aw-ep-tile {% if n == embed_episode %}active{% endif %}" data-ep="{{ n }}">{{ n }}</a>
-                            {% endfor %}
-                        {% endif %}
-                    {% endfor %}
-                {% else %}
-                    {% for n in range(1, season_ep_count + 1) %}
-                        <a href="{{ url_for('movie_detail', id=movie.id, season=season, ep=n) }}" class="aw-ep-tile {% if n == embed_episode %}active{% endif %}" data-ep="{{ n }}">{{ n }}</a>
-                    {% endfor %}
-                {% endif %}
-            </div>
-        {% elif related_movies %}
-            <div class="aw-related-list" style="overflow-y: auto;">
-                {% for item in related_movies[:6] %}
+                {% for item in related_movies[:4] %}
                     <a href="{{ url_for('movie_detail', id=item.id) }}" class="aw-related-item">
                         <div class="aw-related-thumb">
                             {% if item.poster_url %}<img src="{{ item.poster_url }}" alt="{{ item.title }}" loading="lazy">{% endif %}
                         </div>
-                        <div style="min-width: 0;">
-                            <div style="font-size: 0.82rem; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ item.title }}</div>
-                            <div style="font-size: 0.72rem; color: rgba(245,245,247,0.55);">{{ item.year }}{% if item.rating > 0 %} · ★ {{ "%.1f"|format(item.rating) }}{% endif %}</div>
+                        <div style="min-width:0;">
+                            <div style="font-size:0.82rem; font-weight:700; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ item.title }}</div>
+                            <div style="font-size:0.68rem; color:rgba(245,242,237,0.55);">{{ item.year }}{% if item.rating > 0 %} · ★ {{ "%.1f"|format(item.rating) }}{% endif %}</div>
                         </div>
                     </a>
                 {% endfor %}
             </div>
-        {% else %}
-            <p style="font-size: 0.8rem; color: rgba(245,245,247,0.5);">No episode data available yet.</p>
-        {% endif %}
-    </aside>
-</div>
-
-<!-- ================= BOTTOM: COMMENTS & RELATED ANIME ================= -->
-<div class="aw-bottom">
-    <section class="aw-card" id="aw-comments">
-        <div class="aw-section-head">
-            <div class="aw-section-title">
-                <span>Comments</span>
-                <span class="aw-count-pill">{{ reviews|length }}</span>
-            </div>
-        </div>
-
-        {% if current_user.is_authenticated %}
-            <form method="POST" action="{{ url_for('add_review', id=movie.id) }}" style="margin-bottom: 18px;">
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <div style="display:flex; gap:10px; align-items:center; margin-bottom:10px; flex-wrap:wrap;">
-                    <label style="color: rgba(245,245,247,0.65); font-size: 0.8rem;">Rating</label>
-                    <select id="aw-rating-select" name="rating" style="padding:6px 12px; border-radius:7px; border:1px solid var(--aw-border); background:#14161b; color:#fff;">
-                        {% for s in [5, 4, 3, 2, 1] %}
-                            <option value="{{ s }}" {% if user_review and user_review.rating == s %}selected{% endif %}>{{ '★' * s }} ({{ s }}/5)</option>
-                        {% endfor %}
-                    </select>
-                </div>
-                <textarea name="comment" rows="3" placeholder="Join the discussion..." style="width:100%; padding:10px 12px; border-radius:9px; border:1px solid var(--aw-border); background:#07080a; color:#f5f5f7; font-family:inherit; font-size:0.86rem; margin-bottom:10px; resize:vertical;">{{ user_review.comment if user_review else '' }}</textarea>
-                <button type="submit" class="aw-btn-lime">{% if user_review %}Update Comment{% else %}Post Comment{% endif %}</button>
-            </form>
-        {% else %}
-            <p style="font-size:0.84rem; color:rgba(245,245,247,0.6); margin-bottom:14px;">
-                <a href="{{ url_for('login') }}" style="color: var(--aw-gold); font-weight:700;">Sign in</a> to post a comment or rate this anime.
-            </p>
-        {% endif %}
-
-        {% if reviews %}
-            {% for r in reviews %}
-                <div class="aw-review-item">
-                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-                        <strong style="font-size:0.86rem; color:#fff;">{{ r.user.username }}</strong>
-                        <div style="display:flex; align-items:center; gap:8px;">
-                            <span style="color:#facc15; font-size:0.82rem;">{{ '★' * r.rating }}{{ '☆' * (5 - r.rating) }}</span>
-                            {% if current_user.is_authenticated and current_user.is_admin %}
-                                <form method="POST" action="{{ url_for('delete_review', id=r.id) }}" onsubmit="return confirm('Delete this review?');" style="margin:0;">
-                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                    <button type="submit" class="aw-btn-ghost" style="padding:2px 7px; font-size:0.68rem; color:#ff9f99;">Delete</button>
-                                </form>
-                            {% endif %}
-                        </div>
-                    </div>
-                    {% if r.comment %}
-                        <p style="font-size:0.84rem; color:rgba(245,245,247,0.78); margin:0;">{{ r.comment }}</p>
-                    {% endif %}
-                </div>
-            {% endfor %}
-        {% else %}
-            <p style="font-size:0.84rem; color:rgba(245,245,247,0.45);">No comments yet. Be the first!</p>
-        {% endif %}
-    </section>
-
-    <aside class="aw-card">
-        <div class="aw-section-head">
-            <div class="aw-section-title" style="border-left: 3px solid var(--aw-accent); padding-left: 10px;">Related Anime</div>
-        </div>
-        <div class="aw-related-list">
-            {% for item in related_movies[:6] %}
-                <a href="{{ url_for('movie_detail', id=item.id) }}" class="aw-related-item">
-                    <div class="aw-related-thumb">
-                        {% if item.poster_url %}
-                            <img src="{{ item.poster_url }}" alt="{{ item.title }}" loading="lazy">
-                        {% endif %}
-                    </div>
-                    <div style="min-width: 0;">
-                        <div style="font-size: 0.84rem; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ item.title }}</div>
-                        <div style="font-size: 0.72rem; color: rgba(245,245,247,0.55); margin-top: 2px;">{{ item.year }}{% if item.rating > 0 %} · ★ {{ "%.1f"|format(item.rating) }}{% endif %}</div>
-                    </div>
-                </a>
-            {% endfor %}
         </div>
     </aside>
 </div>
 
-<!-- Download Modal -->
+<!-- Download & Trailer Modals -->
 <div class="dl-modal-backdrop" id="download-modal" role="dialog" aria-modal="true" aria-label="Download Options">
     <div class="dl-modal">
         <div class="dl-modal-header">
             <div>
-                <h3 style="font-size: 1.15rem; font-weight: 800; color:#fff;">Download Options</h3>
-                <p style="color: rgba(245,245,247,0.6); font-size: 0.82rem; margin-top: 2px;">{{ movie.title }} ({{ movie.year }})</p>
+                <h3 style="font-size:1.15rem; font-weight:800; color:#fff;">Download Options</h3>
+                <p style="color:rgba(245,242,237,0.6); font-size:0.82rem; margin-top:2px;">{{ movie.title }} ({{ movie.year }})</p>
             </div>
-            <button type="button" class="dl-modal-close" aria-label="Close" onclick="closeDownloadModal()">×</button>
+            <button type="button" class="dl-modal-close" onclick="closeDownloadModal()">×</button>
         </div>
         {% if movie.download_url %}
             <div class="dl-options">
@@ -1197,12 +901,10 @@
                 <a href="{{ url_for('download_movie_info', id=movie.id) }}" class="aw-btn-ghost">Save Info (.txt)</a>
             </div>
         {% else %}
-            <p style="font-size:0.82rem; color:rgba(245,245,247,0.65); margin-bottom:14px;">Direct video download is not available for third-party embedded streams.</p>
+            <p style="font-size:0.82rem; color:rgba(245,242,237,0.65); margin-bottom:14px;">Direct video download is not available for third-party embedded streams.</p>
             <div class="dl-options">
                 <a href="{{ url_for('download_movie_info', id=movie.id) }}" class="aw-btn-lime">↓ Save Info (.txt)</a>
-                {% if movie.poster_url %}
-                    <a href="{{ movie.poster_url }}" target="_blank" rel="noopener" class="aw-btn-ghost">Open Poster Artwork</a>
-                {% endif %}
+                {% if movie.poster_url %}<a href="{{ movie.poster_url }}" target="_blank" rel="noopener" class="aw-btn-ghost">Open Poster Artwork</a>{% endif %}
             </div>
         {% endif %}
     </div>
@@ -1210,12 +912,12 @@
 
 {% if tmdb_extras.trailer_key %}
 <div class="dl-modal-backdrop" id="trailer-modal" role="dialog" aria-modal="true" aria-label="Trailer">
-    <div class="dl-modal" style="max-width: 860px; padding: 16px;">
-        <div class="dl-modal-header" style="margin-bottom: 10px;">
-            <h3 style="font-size: 1rem; font-weight: 700; color:#fff;">{{ movie.title }} — Trailer</h3>
-            <button type="button" class="dl-modal-close" aria-label="Close" onclick="closeTrailerModal()">×</button>
+    <div class="dl-modal" style="max-width:860px; padding:16px;">
+        <div class="dl-modal-header" style="margin-bottom:10px;">
+            <h3 style="font-size:1rem; font-weight:700; color:#fff;">{{ movie.title }} — Trailer</h3>
+            <button type="button" class="dl-modal-close" onclick="closeTrailerModal()">×</button>
         </div>
-        <div style="aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden; background: #000;">
+        <div style="aspect-ratio:16/9; border-radius:10px; overflow:hidden; background:#000;">
             <iframe id="trailer-iframe" src="" style="width:100%; height:100%; border:none;" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
         </div>
     </div>
@@ -1232,10 +934,8 @@
 
     function setAudioLang(lang) {
         currentLang = (lang === 'dub') ? 'dub' : 'sub';
-        const subBtn = document.getElementById('lang-sub');
-        const dubBtn = document.getElementById('lang-dub');
-        if (subBtn) subBtn.className = (currentLang === 'sub') ? 'aw-srv-btn active' : 'aw-srv-btn';
-        if (dubBtn) dubBtn.className = (currentLang === 'dub') ? 'aw-srv-btn active' : 'aw-srv-btn';
+        document.getElementById('lang-sub')?.classList.toggle('active', currentLang === 'sub');
+        document.getElementById('lang-dub')?.classList.toggle('active', currentLang === 'dub');
         try { localStorage.setItem('cs_anime_lang', currentLang); } catch (_) {}
         if (currentServer === 2) setPlayerServer(2);
     }
@@ -1269,30 +969,8 @@
         };
         if (!urls[num]) return;
         frame.src = urls[num];
-        [1, 2, 3, 4].forEach(i => {
-            const b = document.getElementById('srv-' + i);
-            if (b) b.className = (i === num) ? 'aw-srv-btn active' : 'aw-srv-btn';
-        });
+        [1, 2, 3, 4].forEach(i => document.getElementById('srv-' + i)?.classList.toggle('active', i === num));
     }
-
-    /* Auto-failover from HD-1 to HD-2 if iframe hangs on load (>10s) */
-    (function () {
-        const frame = document.getElementById('stream-player');
-        const aniId = '{{ anilist.anilist_id if (anilist and anilist.anilist_id) else "" }}';
-        const notice = document.getElementById('aw-notice-text');
-        if (!frame || !aniId || !frame.src.includes('vidfast.vc')) return;
-        let loaded = false;
-        frame.addEventListener('load', () => {
-            loaded = true;
-            clearTimeout(failoverTimer);
-        }, { once: true });
-        failoverTimer = setTimeout(() => {
-            if (!loaded && currentServer === 1) {
-                setPlayerServer(2);
-                if (notice) notice.textContent = 'HD-1 took too long to respond — automatically switched to HD-2.';
-            }
-        }, 10000);
-    })();
 
     function reportBrokenStream() {
         const btn = document.getElementById('report-broken-btn');
@@ -1302,20 +980,19 @@
         fetch('/api/report_broken', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf },
-            body: JSON.stringify({
-                movie_id: {{ movie.id }},
-                season: {{ season }},
-                episode: {{ current_abs_ep }},
-                server: srvLabels[currentServer] || 'HD-1',
-                audio: currentLang
-            })
-        }).then(r => {
-            if (btn) btn.textContent = r.ok ? '✓ Reported' : 'Error';
-        }).catch(() => {
-            if (btn) { btn.textContent = 'Retry'; btn.disabled = false; }
-        });
+            body: JSON.stringify({ movie_id: {{ movie.id }}, season: {{ season }}, episode: {{ embed_episode }}, server: srvLabels[currentServer] || 'HD-1', audio: currentLang })
+        }).then(r => { if (btn) btn.textContent = r.ok ? '✓ Reported' : 'Error'; }).catch(() => { if (btn) { btn.textContent = 'Retry'; btn.disabled = false; } });
     }
 
+    function togglePref(el) { el.classList.toggle('active'); }
+    function toggleTheatreLayout() { document.getElementById('aw-cinema')?.classList.toggle('theatre'); }
+    function toggleFlipLayout() { document.getElementById('aw-cinema')?.classList.toggle('flipped'); }
+    function toggleSpoilerBlur() {
+        const c = document.getElementById('aw-ep-container');
+        const b = document.getElementById('spoiler-btn');
+        const on = c?.classList.toggle('spoiler-blur');
+        b?.classList.toggle('active', !!on);
+    }
     function toggleTheaterMode() {
         const overlay = document.getElementById('theater-overlay');
         const shell = document.getElementById('player-shell');
@@ -1326,147 +1003,162 @@
         shell.style.zIndex = on ? '950' : '1';
         btn.textContent = on ? '☀ Lights On' : '🌙 Lights Off';
     }
-
     function openDownloadModal() { document.getElementById('download-modal')?.classList.add('open'); }
     function closeDownloadModal() { document.getElementById('download-modal')?.classList.remove('open'); }
     function openTrailerModal() {
-        const m = document.getElementById('trailer-modal');
-        const f = document.getElementById('trailer-iframe');
+        const m = document.getElementById('trailer-modal'), f = document.getElementById('trailer-iframe');
         if (!m || !f) return;
         f.src = 'https://www.youtube-nocookie.com/embed/{{ tmdb_extras.trailer_key }}?autoplay=1&rel=0';
         m.classList.add('open');
     }
     function closeTrailerModal() {
-        const m = document.getElementById('trailer-modal');
-        const f = document.getElementById('trailer-iframe');
+        const m = document.getElementById('trailer-modal'), f = document.getElementById('trailer-iframe');
         if (f) f.src = '';
         m?.classList.remove('open');
     }
-
     document.getElementById('download-modal')?.addEventListener('click', (e) => { if (e.target.id === 'download-modal') closeDownloadModal(); });
     document.getElementById('trailer-modal')?.addEventListener('click', (e) => { if (e.target.id === 'trailer-modal') closeTrailerModal(); });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeDownloadModal(); closeTrailerModal(); } });
 
-    /* Season-Wise Episode Grid & Range Picker JS */
+    /* Episodes View Switcher (Thumbnails / Chamfered Grid / Compact List) + Fillers */
     (function () {
+        const container = document.getElementById('aw-ep-container');
         const rangeSelect = document.getElementById('ep-range-select');
-        const grid = document.getElementById('ep-num-grid');
         const searchInput = document.getElementById('ep-jump-input');
         const legend = document.getElementById('aw-filler-legend');
+        if (!container) return;
+
         const baseUrl = "{{ url_for('movie_detail', id=movie.id) }}";
         const curSeason = {{ season }};
         const currentEp = {{ embed_episode }};
         const maxEp = {{ season_ep_count or 0 }};
         const malId = {{ anilist.mal_id if (anilist and anilist.mal_id) else 'null' }};
+        const fallbackImg = {{ (movie.poster_url or '')|tojson }};
+        const tmdbEps = {{ (tmdb_extras.episodes or [])|tojson }};
+        const epByNum = {};
+        tmdbEps.forEach(e => { epByNum[e.rel_number || e.number] = e; });
+
         const fillerSets = {};
+        let viewMode = 'thumbs';
+        try {
+            const saved = localStorage.getItem('cs_aw_ep_view');
+            if (saved === 'thumbs' || saved === 'grid' || saved === 'compact') viewMode = saved;
+        } catch (_) {}
 
-        function epUrl(n) {
-            return `${baseUrl}?season=${curSeason}&ep=${n}`;
+        function esc(s) { return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+        function epUrl(n) { return `${baseUrl}?season=${curSeason}&ep=${n}`; }
+
+        function getActiveRange() {
+            if (rangeSelect) {
+                const [s, e] = rangeSelect.value.split('-').map(Number);
+                return [s, e];
+            }
+            return [1, maxEp];
         }
 
-        function applyFillers(start) {
-            const set = fillerSets[Math.floor((start - 1) / 100) + 1];
-            if (!set || !grid) return;
-            let found = 0;
-            grid.querySelectorAll('.aw-ep-tile').forEach(tile => {
-                const n = parseInt(tile.dataset.ep, 10);
-                if (set.has(n)) {
-                    tile.classList.add('filler');
-                    tile.title = `Episode ${n} (Filler)`;
-                    found++;
-                }
-            });
-            if (legend) legend.classList.toggle('show', found > 0);
+        function render(nums) {
+            const fset = fillerSets[Math.floor(((nums[0] || 1) - 1) / 100) + 1];
+            let fillerCount = 0;
+
+            if (viewMode === 'grid') {
+                container.className = 'aw-ep-grid';
+                container.innerHTML = nums.map(n => {
+                    const isF = fset && fset.has(n);
+                    if (isF) fillerCount++;
+                    const cls = 'aw-ep-tile' + (n === currentEp ? ' active' : '') + (isF ? ' filler' : '');
+                    return `<a href="${epUrl(n)}" class="${cls}" data-ep="${n}"${isF ? ` title="Episode ${n} (Filler)"` : ''}>${n}</a>`;
+                }).join('') || '<span style="grid-column:1/-1;color:rgba(245,242,237,0.5);font-size:0.78rem;">No matching episode.</span>';
+            } else if (viewMode === 'compact') {
+                container.className = 'aw-ep-scroll';
+                container.innerHTML = nums.map(n => {
+                    const meta = epByNum[n] || {};
+                    const isF = fset && fset.has(n);
+                    if (isF) fillerCount++;
+                    const cls = 'aw-ep-compact' + (n === currentEp ? ' active' : '') + (isF ? ' filler' : '');
+                    return `<a href="${epUrl(n)}" class="${cls}" data-ep="${n}">
+                        <span style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-weight:700; min-width:26px; opacity:0.7;">${n}</span>
+                        <span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(meta.name || `Episode ${n}`)}</span>
+                    </a>`;
+                }).join('') || '<span style="color:rgba(245,242,237,0.5);font-size:0.78rem;">No matching episode.</span>';
+            } else {
+                container.className = 'aw-ep-scroll';
+                container.innerHTML = nums.map(n => {
+                    const meta = epByNum[n] || {};
+                    const isF = fset && fset.has(n);
+                    if (isF) fillerCount++;
+                    const img = meta.still_url || fallbackImg;
+                    const cls = 'aw-ep-card' + (n === currentEp ? ' active' : '') + (isF ? ' filler' : '');
+                    return `<a href="${epUrl(n)}" class="${cls}" data-ep="${n}">
+                        <div class="aw-ep-thumb">
+                            ${img ? `<img src="${esc(img)}" alt="EP ${n}" loading="lazy">` : ''}
+                            <span class="aw-ep-thumb-badge">EP ${n}</span>
+                        </div>
+                        <div style="min-width:0;">
+                            <div class="aw-ep-card-title">${n}. ${esc(meta.name || `Episode ${n}`)}</div>
+                            <div class="aw-ep-card-desc">${esc(meta.overview || (isF ? 'Filler episode' : (meta.runtime || '')))}</div>
+                        </div>
+                    </a>`;
+                }).join('') || '<span style="color:rgba(245,242,237,0.5);font-size:0.78rem;">No matching episode.</span>';
+            }
+            if (legend) legend.classList.toggle('show', fillerCount > 0);
         }
 
-        function loadFillersForStart(start) {
+        function currentNums() {
+            const q = (searchInput?.value || '').trim().toLowerCase();
+            if (!q) {
+                const [s, e] = getActiveRange();
+                const arr = [];
+                for (let n = s; n <= e; n++) arr.push(n);
+                return arr;
+            }
+            const out = [];
+            for (let n = 1; n <= maxEp && out.length < 100; n++) {
+                const meta = epByNum[n] || {};
+                const hay = `${n} ${meta.name || ''} ${meta.overview || ''}`.toLowerCase();
+                if (hay.includes(q)) out.push(n);
+            }
+            return out;
+        }
+
+        window.setEpView = function (mode) {
+            viewMode = mode;
+            try { localStorage.setItem('cs_aw_ep_view', mode); } catch (_) {}
+            document.querySelectorAll('.aw-view-btns [data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === mode));
+            render(currentNums());
+        };
+
+        function loadFillers(start) {
             if (!malId) return;
             const page = Math.floor((start - 1) / 100) + 1;
-            if (fillerSets[page]) {
-                applyFillers(start);
-                return;
-            }
+            if (fillerSets[page]) return;
             fetch(`/api/anime/fillers/${malId}/${page}`)
                 .then(r => r.ok ? r.json() : null)
                 .then(data => {
-                    if (!data || !Array.isArray(data.fillers)) return;
-                    fillerSets[page] = new Set(data.fillers);
-                    applyFillers(start);
-                })
-                .catch(() => {});
-        }
-
-        function renderRange(start, end) {
-            if (!grid) return;
-            const page = Math.floor((start - 1) / 100) + 1;
-            const fset = fillerSets[page];
-            let html = '';
-            for (let n = start; n <= end; n++) {
-                const isF = fset && fset.has(n);
-                const cls = 'aw-ep-tile' + (n === currentEp ? ' active' : '') + (isF ? ' filler' : '');
-                const title = isF ? ` title="Episode ${n} (Filler)"` : '';
-                html += `<a href="${epUrl(n)}" class="${cls}" data-ep="${n}"${title}>${n}</a>`;
-            }
-            grid.innerHTML = html;
-            loadFillersForStart(start);
-        }
-
-        if (grid && malId) {
-            const initStart = rangeSelect ? parseInt(rangeSelect.value.split('-')[0], 10) : 1;
-            loadFillersForStart(initStart);
-        }
-
-        if (rangeSelect) {
-            rangeSelect.addEventListener('change', () => {
-                const [s, e] = rangeSelect.value.split('-').map(Number);
-                if (searchInput) searchInput.value = '';
-                renderRange(s, e);
-            });
-        }
-
-        if (searchInput && grid) {
-            searchInput.addEventListener('input', () => {
-                const q = searchInput.value.trim();
-                if (!q) {
-                    if (rangeSelect) {
-                        const [s, e] = rangeSelect.value.split('-').map(Number);
-                        renderRange(s, e);
-                    } else {
-                        renderRange(1, maxEp);
+                    if (data && Array.isArray(data.fillers)) {
+                        fillerSets[page] = new Set(data.fillers);
+                        render(currentNums());
                     }
-                    return;
-                }
-                if (/^\d+$/.test(q)) {
-                    let html = '';
-                    let count = 0;
-                    for (let n = 1; n <= maxEp && count < 100; n++) {
-                        if (String(n).includes(q)) {
-                            const cls = (n === currentEp) ? 'aw-ep-tile active' : 'aw-ep-tile';
-                            html += `<a href="${epUrl(n)}" class="${cls}" data-ep="${n}">${n}</a>`;
-                            count++;
-                        }
-                    }
-                    grid.innerHTML = html || '<span style="grid-column:1/-1;color:rgba(245,245,247,0.5);font-size:0.78rem;padding:10px 0;">No matching episode.</span>';
-                }
-            });
-            searchInput.addEventListener('keydown', (e) => {
-                if (e.key !== 'Enter') return;
-                const n = parseInt(searchInput.value.trim(), 10);
-                if (n >= 1 && n <= maxEp) window.location.href = epUrl(n);
-            });
+                }).catch(() => {});
         }
 
-        const listSearch = document.getElementById('ep-list-search');
-        if (listSearch) {
-            listSearch.addEventListener('input', () => {
-                const q = listSearch.value.trim().toLowerCase();
-                document.querySelectorAll('#aw-ep-list .aw-ep-item').forEach(el => {
-                    el.style.display = (!q || (el.dataset.search || '').includes(q)) ? '' : 'none';
-                });
-            });
-        }
+        document.querySelectorAll('.aw-view-btns [data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === viewMode));
+        render(currentNums());
+        loadFillers(getActiveRange()[0]);
+
+        rangeSelect?.addEventListener('change', () => {
+            if (searchInput) searchInput.value = '';
+            render(currentNums());
+            loadFillers(getActiveRange()[0]);
+        });
+        searchInput?.addEventListener('input', () => render(currentNums()));
+        searchInput?.addEventListener('keydown', (e) => {
+            if (e.key !== 'Enter') return;
+            const n = parseInt(searchInput.value.trim(), 10);
+            if (n >= 1 && n <= maxEp) window.location.href = epUrl(n);
+        });
     })();
-    /* Next Airing Episode Countdown + AnimeThemes OP/ED (from AnimeZone) */
+
+    /* Next Airing Countdown + AnimeThemes OP/ED */
     (function () {
         const badge = document.getElementById('aw-airing-badge');
         if (badge) {
@@ -1474,48 +1166,24 @@
             const ep = badge.dataset.nextEp;
             const update = () => {
                 const diff = ts - Date.now();
-                if (diff <= 0) {
-                    badge.textContent = `Ep ${ep} aired recently!`;
-                    return;
-                }
-                const d = Math.floor(diff / 86400000);
-                const h = Math.floor((diff % 86400000) / 3600000);
-                const m = Math.floor((diff % 3600000) / 60000);
+                if (diff <= 0) { badge.textContent = `Ep ${ep} aired!`; return; }
+                const d = Math.floor(diff / 86400000), h = Math.floor((diff % 86400000) / 3600000), m = Math.floor((diff % 3600000) / 60000);
                 badge.textContent = `Next Ep ${ep}: ${d}d ${h}h ${m}m`;
             };
-            update();
-            setInterval(update, 60000);
+            update(); setInterval(update, 60000);
         }
-
-        const panel = document.getElementById('aw-themes-panel');
-        const list = document.getElementById('aw-themes-list');
+        const panel = document.getElementById('aw-themes-panel'), list = document.getElementById('aw-themes-list');
         if (!panel || !list) return;
         const esc = s => String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
         fetch('/api/anime/themes?title=' + encodeURIComponent({{ movie.title|tojson }}))
             .then(r => r.ok ? r.json() : null)
             .then(data => {
                 if (!data) return;
-                const rows = [
-                    ...(data.openings || []).map(t => ({ ...t, kind: t.slug || 'OP' })),
-                    ...(data.endings || []).map(t => ({ ...t, kind: t.slug || 'ED' })),
-                ];
+                const rows = [...(data.openings || []).map(t => ({ ...t, kind: t.slug || 'OP' })), ...(data.endings || []).map(t => ({ ...t, kind: t.slug || 'ED' }))];
                 if (!rows.length) return;
-                list.innerHTML = rows.slice(0, 6).map(t => {
-                    const link = t.url
-                        ? `<a href="${esc(t.url)}" target="_blank" rel="noopener" style="color:var(--aw-gold); font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:0.7rem; white-space:nowrap;">▶ Watch</a>`
-                        : '';
-                    return `<div style="display:flex; align-items:center; justify-content:space-between; gap:10px; padding:6px 10px; border-radius:7px; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.07);">
-                        <div style="min-width:0;">
-                            <span style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:0.66rem; color:var(--aw-accent); font-weight:700; margin-right:6px;">${esc(t.kind)}</span>
-                            <strong style="color:#fff;">${esc(t.title)}</strong>
-                            ${t.artists ? `<span style="color:rgba(245,245,247,0.55);"> · ${esc(t.artists)}</span>` : ''}
-                        </div>
-                        ${link}
-                    </div>`;
-                }).join('');
+                list.innerHTML = rows.slice(0, 6).map(t => `<div style="display:flex; align-items:center; justify-content:space-between; gap:10px; padding:6px 10px; border-radius:7px; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.07);"><div style="min-width:0;"><span style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:0.66rem; color:var(--aw-accent); font-weight:700; margin-right:6px;">${esc(t.kind)}</span><strong style="color:#fff;">${esc(t.title)}</strong>${t.artists ? `<span style="color:rgba(245,245,247,0.55);"> · ${esc(t.artists)}</span>` : ''}</div>${t.url ? `<a href="${esc(t.url)}" target="_blank" rel="noopener" style="color:var(--aw-gold); font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:0.7rem; white-space:nowrap;">▶ Watch</a>` : ''}</div>`).join('');
                 panel.style.display = 'block';
-            })
-            .catch(() => {});
+            }).catch(() => {});
     })();
 </script>
 {% endblock %}
