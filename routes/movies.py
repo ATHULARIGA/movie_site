@@ -10,6 +10,7 @@ from services.tmdb import (
     get_tmdb_api_key,
     search_tmdb_multi,
     resolve_tmdb_id_for_title,
+    detect_season_number,
     fetch_tmdb_detail,
     build_movie_fields_from_tmdb,
     fetch_tmdb_extras,
@@ -222,8 +223,10 @@ def register_movie_routes(app):
     def movie_detail(id):
         movie = Movie.query.get_or_404(id)
         abs_ep = request.args.get('ep', type=int)
-        season = request.args.get('season', 1, type=int)
-        episode = request.args.get('episode', 1, type=int)
+        season_param = request.args.get('season', type=int)
+        episode_param = request.args.get('episode', type=int)
+        season = season_param if season_param and season_param >= 1 else 1
+        episode = episode_param if episode_param and episode_param >= 1 else 1
         is_series = movie.is_series
         resolved_tmdb_id = movie.tmdb_id
         if movie.is_anime and not resolved_tmdb_id and get_tmdb_api_key():
@@ -237,49 +240,95 @@ def register_movie_routes(app):
                     except Exception:
                         db.session.rollback()
         anilist_data = fetch_anilist_by_title(movie.title) if movie.is_anime else None
-        tmdb_extras = fetch_tmdb_extras(resolved_tmdb_id, is_series, season=season, abs_ep=abs_ep)
 
-        if anilist_data and is_series and anilist_data.get('total_episodes', 0) > tmdb_extras.get('total_episodes', 0):
-            tmdb_extras['total_episodes'] = anilist_data['total_episodes']
+        title_season = detect_season_number(movie.title) if (movie.is_anime and is_series) else None
+        use_season_wise = bool(movie.is_anime and is_series)
+
+        if use_season_wise:
+            if season_param is not None and season_param >= 1:
+                season = season_param
+                local_ep = abs_ep or episode_param or 1
+                tmdb_extras = fetch_tmdb_extras(resolved_tmdb_id, is_series, season=season, abs_ep=None)
+            elif title_season is not None:
+                season = title_season
+                local_ep = abs_ep or episode_param or 1
+                tmdb_extras = fetch_tmdb_extras(resolved_tmdb_id, is_series, season=season, abs_ep=None)
+            elif abs_ep is not None:
+                # Backward compatibility for legacy links like /movie/109?ep=1180
+                tmdb_extras = fetch_tmdb_extras(resolved_tmdb_id, is_series, season=season, abs_ep=abs_ep)
+                if tmdb_extras['seasons']:
+                    season = tmdb_extras['resolved_season']
+                    local_ep = tmdb_extras['resolved_rel_ep']
+                else:
+                    local_ep = abs_ep
+            else:
+                local_ep = episode_param or 1
+                tmdb_extras = fetch_tmdb_extras(resolved_tmdb_id, is_series, season=season, abs_ep=None)
+        else:
+            tmdb_extras = fetch_tmdb_extras(resolved_tmdb_id, is_series, season=season, abs_ep=abs_ep)
+            local_ep = episode
 
         episode_ranges = []
         current_abs_ep = abs_ep
+        season_ep_count = 0
+
         if is_series and tmdb_extras['seasons']:
-            if abs_ep is not None:
-                season = tmdb_extras['resolved_season']
-                embed_episode = tmdb_extras['resolved_rel_ep']
-                current_abs_ep = tmdb_extras['resolved_abs_ep']
-                episode = current_abs_ep
-            else:
-                season = tmdb_extras['resolved_season']
-                embed_episode = episode
+            if use_season_wise:
                 s_meta = next((s for s in tmdb_extras['seasons'] if s['number'] == season), None)
-                if tmdb_extras['episodes']:
-                    for ep_item in tmdb_extras['episodes']:
-                        if ep_item['number'] == episode or ep_item['rel_number'] == episode:
-                            embed_episode = ep_item['rel_number']
-                            current_abs_ep = ep_item['abs_number']
-                            break
-                if current_abs_ep is None and s_meta:
-                    clamped_rel = max(1, min(episode, s_meta['episode_count']))
-                    embed_episode = clamped_rel
-                    current_abs_ep = s_meta['start_ep'] + clamped_rel - 1
-            episode_ranges = build_episode_ranges(tmdb_extras['total_episodes'])
+                if not s_meta:
+                    s_meta = tmdb_extras['seasons'][-1]
+                    season = s_meta['number']
+                season_ep_count = int(s_meta['episode_count'])
+                embed_episode = max(1, min(local_ep, season_ep_count))
+                current_abs_ep = s_meta['start_ep'] + embed_episode - 1
+                episode = embed_episode
+                episode_ranges = build_episode_ranges(season_ep_count)
+            else:
+                if abs_ep is not None:
+                    season = tmdb_extras['resolved_season']
+                    embed_episode = tmdb_extras['resolved_rel_ep']
+                    current_abs_ep = tmdb_extras['resolved_abs_ep']
+                    episode = current_abs_ep
+                else:
+                    season = tmdb_extras['resolved_season']
+                    embed_episode = episode
+                    s_meta = next((s for s in tmdb_extras['seasons'] if s['number'] == season), None)
+                    if tmdb_extras['episodes']:
+                        for ep_item in tmdb_extras['episodes']:
+                            if ep_item['number'] == episode or ep_item['rel_number'] == episode:
+                                embed_episode = ep_item['rel_number']
+                                current_abs_ep = ep_item['abs_number']
+                                break
+                    if current_abs_ep is None and s_meta:
+                        clamped_rel = max(1, min(episode, s_meta['episode_count']))
+                        embed_episode = clamped_rel
+                        current_abs_ep = s_meta['start_ep'] + clamped_rel - 1
+                season_ep_count = tmdb_extras['total_episodes']
+                episode_ranges = build_episode_ranges(tmdb_extras['total_episodes'])
         else:
-            embed_episode = episode
-            if is_series and tmdb_extras['episodes']:
-                for ep_item in tmdb_extras['episodes']:
-                    if ep_item['number'] == episode:
-                        embed_episode = ep_item['rel_number']
-                        break
+            if use_season_wise and anilist_data and anilist_data.get('total_episodes'):
+                season_ep_count = int(anilist_data['total_episodes'])
+                embed_episode = max(1, min(local_ep, season_ep_count))
+                episode = embed_episode
+                current_abs_ep = embed_episode
+                episode_ranges = build_episode_ranges(season_ep_count)
+            else:
+                embed_episode = local_ep
+                season_ep_count = len(tmdb_extras['episodes']) if is_series else 0
+                if is_series and tmdb_extras['episodes']:
+                    for ep_item in tmdb_extras['episodes']:
+                        if ep_item['number'] == episode:
+                            embed_episode = ep_item['rel_number']
+                            break
 
         if current_abs_ep is None:
             current_abs_ep = episode
 
         active_range_start = 1
         if episode_ranges:
+            target_for_range = embed_episode if use_season_wise else current_abs_ep
             for r in episode_ranges:
-                if r['start'] <= current_abs_ep <= r['end']:
+                if r['start'] <= target_for_range <= r['end']:
                     active_range_start = r['start']
                     break
 
@@ -334,6 +383,7 @@ def register_movie_routes(app):
             season=season,
             episode=episode,
             embed_episode=embed_episode,
+            season_ep_count=season_ep_count,
             current_abs_ep=current_abs_ep,
             episode_ranges=episode_ranges,
             active_range_start=active_range_start,

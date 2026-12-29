@@ -777,7 +777,9 @@
         <h1 class="aw-title">{{ movie.title }}</h1>
 
         <div class="aw-badges">
-            {% if tmdb_extras.total_episodes %}
+            {% if season_ep_count %}
+                <span class="aw-badge">{{ season_ep_count }} EPS</span>
+            {% elif tmdb_extras.total_episodes %}
                 <span class="aw-badge">{{ tmdb_extras.total_episodes }} EPS</span>
             {% endif %}
             {% if anilist and anilist.status %}
@@ -898,7 +900,7 @@
             <a href="{{ url_for('movie_detail', id=movie.id) }}">{{ movie.title }}</a>
             {% if is_series %}
                 <span>›</span>
-                <span class="current">Episode {{ current_abs_ep }}</span>
+                <span class="current">Episode {{ embed_episode }}</span>
             {% endif %}
         </nav>
 
@@ -936,17 +938,17 @@
         <div class="aw-toolbar">
             <span style="font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.72rem;">
                 {% if is_series %}
-                    <span style="color: var(--aw-accent);">■</span> EP {{ current_abs_ep }} · S{{ season }} E{{ embed_episode }}
+                    <span style="color: var(--aw-accent);">■</span> S{{ season }} · EP {{ embed_episode }}
                 {% else %}
                     <span style="color: var(--aw-accent);">■</span> FEATURE FILM
                 {% endif %}
             </span>
             <div class="aw-toolbar-right">
-                {% if is_series and current_abs_ep > 1 %}
-                    <a href="{{ url_for('movie_detail', id=movie.id, ep=current_abs_ep - 1) }}" class="aw-btn-ghost">‹ Prev</a>
+                {% if is_series and embed_episode > 1 %}
+                    <a href="{{ url_for('movie_detail', id=movie.id, season=season, ep=embed_episode - 1) }}" class="aw-btn-ghost">‹ Prev</a>
                 {% endif %}
-                {% if is_series and tmdb_extras.total_episodes and current_abs_ep < tmdb_extras.total_episodes %}
-                    <a href="{{ url_for('movie_detail', id=movie.id, ep=current_abs_ep + 1) }}" class="aw-btn-ghost">Next ›</a>
+                {% if is_series and season_ep_count and embed_episode < season_ep_count %}
+                    <a href="{{ url_for('movie_detail', id=movie.id, season=season, ep=embed_episode + 1) }}" class="aw-btn-ghost">Next ›</a>
                 {% endif %}
                 <button type="button" class="aw-btn-ghost" id="report-broken-btn" onclick="reportBrokenStream()">⚑ Report</button>
                 <button type="button" class="aw-btn-ghost" id="lights-btn" onclick="toggleTheaterMode()">🌙 Lights Off</button>
@@ -957,7 +959,7 @@
             <div class="aw-server-panel">
                 <div class="aw-watching-box">
                     <div class="lbl">You are Watching</div>
-                    <div class="ep">{% if is_series %}Episode {{ current_abs_ep }}{% else %}{{ movie.title }}{% endif %}</div>
+                    <div class="ep">{% if is_series %}Episode {{ embed_episode }}{% else %}{{ movie.title }}{% endif %}</div>
                     <div class="hint">If current server doesn't work, please try another server beside.</div>
                 </div>
                 <div class="aw-server-rows">
@@ -985,20 +987,29 @@
         <div class="aw-ep-head">
             <div class="aw-ep-head-left">
                 <span class="aw-ep-title">{% if is_series %}Episodes{% else %}Up Next{% endif %}</span>
-                {% if is_series and tmdb_extras.total_episodes %}
-                    <span class="aw-ep-count">{{ tmdb_extras.total_episodes }}</span>
+                {% if is_series and season_ep_count %}
+                    <span class="aw-ep-count">{{ season_ep_count }}</span>
                 {% endif %}
             </div>
-            {% if episode_ranges %}
-                <select id="ep-range-select" class="aw-range-select" aria-label="Select episode range">
-                    {% for r in episode_ranges %}
-                        <option value="{{ r.start }}-{{ r.end }}" {% if r.start == active_range_start %}selected{% endif %}>{{ r.start }}-{{ r.end }}</option>
-                    {% endfor %}
-                </select>
-            {% endif %}
+            <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                {% if is_series and tmdb_extras.seasons and tmdb_extras.seasons|length > 1 %}
+                    <select id="aw-season-select" class="aw-range-select" aria-label="Select season" onchange="window.location.href='{{ url_for('movie_detail', id=movie.id) }}?season=' + this.value + '&ep=1';">
+                        {% for s in tmdb_extras.seasons %}
+                            <option value="{{ s.number }}" {% if s.number == season %}selected{% endif %}>{{ s.name }} ({{ s.episode_count }})</option>
+                        {% endfor %}
+                    </select>
+                {% endif %}
+                {% if episode_ranges %}
+                    <select id="ep-range-select" class="aw-range-select" aria-label="Select episode range">
+                        {% for r in episode_ranges %}
+                            <option value="{{ r.start }}-{{ r.end }}" {% if r.start == active_range_start %}selected{% endif %}>{{ r.start }}-{{ r.end }}</option>
+                        {% endfor %}
+                    </select>
+                {% endif %}
+            </div>
         </div>
 
-        {% if episode_ranges %}
+        {% if is_series and season_ep_count %}
             <div class="aw-filler-legend" id="aw-filler-legend">
                 <span class="aw-filler-dot"></span>
                 <span>Filler episode</span>
@@ -1011,39 +1022,19 @@
                 </svg>
             </div>
             <div class="aw-ep-grid" id="ep-num-grid">
-                {% for r in episode_ranges %}
-                    {% if r.start == active_range_start %}
-                        {% for n in range(r.start, r.end + 1) %}
-                            <a href="{{ url_for('movie_detail', id=movie.id, ep=n) }}" class="aw-ep-tile {% if n == current_abs_ep %}active{% endif %}" data-ep="{{ n }}">{{ n }}</a>
-                        {% endfor %}
-                    {% endif %}
-                {% endfor %}
-            </div>
-        {% elif is_series and tmdb_extras.episodes %}
-            <div class="aw-ep-search-wrap">
-                <input type="text" id="ep-list-search" class="aw-ep-search" placeholder="Search episodes..." autocomplete="off">
-                <svg class="aw-ep-search-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-                    <circle cx="11" cy="11" r="7"/>
-                    <path stroke-linecap="round" d="M20 20l-3.5-3.5"/>
-                </svg>
-            </div>
-            <div class="aw-ep-list" id="aw-ep-list">
-                {% for ep in tmdb_extras.episodes %}
-                    <a href="{{ url_for('movie_detail', id=movie.id, ep=ep.abs_number) }}" class="aw-ep-item {% if ep.abs_number == current_abs_ep or ep.number == episode %}active{% endif %}" data-search="{{ (ep.name ~ ' ' ~ ep.number)|lower }}">
-                        <span style="font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 700; opacity: 0.7; min-width: 28px;">{{ ep.number }}</span>
-                        <span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ ep.name }}</span>
-                    </a>
-                {% endfor %}
-            </div>
-        {% elif is_series and tmdb_extras.total_episodes %}
-            <div class="aw-filler-legend" id="aw-filler-legend">
-                <span class="aw-filler-dot"></span>
-                <span>Filler episode</span>
-            </div>
-            <div class="aw-ep-grid" id="ep-num-grid">
-                {% for n in range(1, tmdb_extras.total_episodes + 1) %}
-                    <a href="{{ url_for('movie_detail', id=movie.id, ep=n) }}" class="aw-ep-tile {% if n == current_abs_ep %}active{% endif %}" data-ep="{{ n }}">{{ n }}</a>
-                {% endfor %}
+                {% if episode_ranges %}
+                    {% for r in episode_ranges %}
+                        {% if r.start == active_range_start %}
+                            {% for n in range(r.start, r.end + 1) %}
+                                <a href="{{ url_for('movie_detail', id=movie.id, season=season, ep=n) }}" class="aw-ep-tile {% if n == embed_episode %}active{% endif %}" data-ep="{{ n }}">{{ n }}</a>
+                            {% endfor %}
+                        {% endif %}
+                    {% endfor %}
+                {% else %}
+                    {% for n in range(1, season_ep_count + 1) %}
+                        <a href="{{ url_for('movie_detail', id=movie.id, season=season, ep=n) }}" class="aw-ep-tile {% if n == embed_episode %}active{% endif %}" data-ep="{{ n }}">{{ n }}</a>
+                    {% endfor %}
+                {% endif %}
             </div>
         {% elif related_movies %}
             <div class="aw-related-list" style="overflow-y: auto;">
@@ -1304,17 +1295,22 @@
     document.getElementById('trailer-modal')?.addEventListener('click', (e) => { if (e.target.id === 'trailer-modal') closeTrailerModal(); });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeDownloadModal(); closeTrailerModal(); } });
 
-    /* 100-Episode Range Picker JS */
+    /* Season-Wise Episode Grid & Range Picker JS */
     (function () {
         const rangeSelect = document.getElementById('ep-range-select');
         const grid = document.getElementById('ep-num-grid');
         const searchInput = document.getElementById('ep-jump-input');
         const legend = document.getElementById('aw-filler-legend');
         const baseUrl = "{{ url_for('movie_detail', id=movie.id) }}";
-        const currentAbs = {{ current_abs_ep }};
-        const maxEp = {{ tmdb_extras.total_episodes or 0 }};
+        const curSeason = {{ season }};
+        const currentEp = {{ embed_episode }};
+        const maxEp = {{ season_ep_count or 0 }};
         const malId = {{ anilist.mal_id if (anilist and anilist.mal_id) else 'null' }};
         const fillerSets = {};
+
+        function epUrl(n) {
+            return `${baseUrl}?season=${curSeason}&ep=${n}`;
+        }
 
         function applyFillers(start) {
             const set = fillerSets[Math.floor((start - 1) / 100) + 1];
@@ -1355,9 +1351,9 @@
             let html = '';
             for (let n = start; n <= end; n++) {
                 const isF = fset && fset.has(n);
-                const cls = 'aw-ep-tile' + (n === currentAbs ? ' active' : '') + (isF ? ' filler' : '');
+                const cls = 'aw-ep-tile' + (n === currentEp ? ' active' : '') + (isF ? ' filler' : '');
                 const title = isF ? ` title="Episode ${n} (Filler)"` : '';
-                html += `<a href="${baseUrl}?ep=${n}" class="${cls}" data-ep="${n}"${title}>${n}</a>`;
+                html += `<a href="${epUrl(n)}" class="${cls}" data-ep="${n}"${title}>${n}</a>`;
             }
             grid.innerHTML = html;
             loadFillersForStart(start);
@@ -1366,28 +1362,6 @@
         if (grid && malId) {
             const initStart = rangeSelect ? parseInt(rangeSelect.value.split('-')[0], 10) : 1;
             loadFillersForStart(initStart);
-        }
-
-        const epList = document.getElementById('aw-ep-list');
-        if (epList && malId) {
-            fetch(`/api/anime/fillers/${malId}/1`)
-                .then(r => r.ok ? r.json() : null)
-                .then(data => {
-                    if (!data || !Array.isArray(data.fillers) || !data.fillers.length) return;
-                    const fset = new Set(data.fillers);
-                    epList.querySelectorAll('.aw-ep-item').forEach(el => {
-                        const m = (el.getAttribute('href') || '').match(/[?&]ep=(\d+)/);
-                        const n = m ? parseInt(m[1], 10) : 0;
-                        if (fset.has(n)) {
-                            el.classList.add('filler');
-                            const tag = document.createElement('span');
-                            tag.className = 'aw-filler-tag';
-                            tag.textContent = 'FILLER';
-                            el.appendChild(tag);
-                        }
-                    });
-                })
-                .catch(() => {});
         }
 
         if (rangeSelect) {
@@ -1405,6 +1379,8 @@
                     if (rangeSelect) {
                         const [s, e] = rangeSelect.value.split('-').map(Number);
                         renderRange(s, e);
+                    } else {
+                        renderRange(1, maxEp);
                     }
                     return;
                 }
@@ -1413,8 +1389,8 @@
                     let count = 0;
                     for (let n = 1; n <= maxEp && count < 100; n++) {
                         if (String(n).includes(q)) {
-                            const cls = (n === currentAbs) ? 'aw-ep-tile active' : 'aw-ep-tile';
-                            html += `<a href="${baseUrl}?ep=${n}" class="${cls}" data-ep="${n}">${n}</a>`;
+                            const cls = (n === currentEp) ? 'aw-ep-tile active' : 'aw-ep-tile';
+                            html += `<a href="${epUrl(n)}" class="${cls}" data-ep="${n}">${n}</a>`;
                             count++;
                         }
                     }
@@ -1424,7 +1400,7 @@
             searchInput.addEventListener('keydown', (e) => {
                 if (e.key !== 'Enter') return;
                 const n = parseInt(searchInput.value.trim(), 10);
-                if (n >= 1 && n <= maxEp) window.location.href = `${baseUrl}?ep=${n}`;
+                if (n >= 1 && n <= maxEp) window.location.href = epUrl(n);
             });
         }
 

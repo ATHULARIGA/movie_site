@@ -11,6 +11,23 @@ def strip_season_suffix(title: str) -> str:
     return t.strip() or (title or '').strip()
 
 
+def detect_season_number(title: str) -> int | None:
+    """Extract explicit season number from anime titles like 'Black Clover Season 2' or '2nd Season'."""
+    import re
+    t = (title or '').strip()
+    for pat in (
+        r'\bseason\s*(\d+)\b',
+        r'\b(\d+)(?:st|nd|rd|th)\s+season\b',
+        r'\bs(\d+)\s*$',
+    ):
+        m = re.search(pat, t, flags=re.I)
+        if m:
+            val = int(m.group(1))
+            if val >= 1:
+                return val
+    return None
+
+
 def resolve_tmdb_id_for_title(title: str, is_tv: bool = True, timeout: int = 3) -> int | None:
     """Find best matching animated/JP TMDB ID for a title (retries with season suffix stripped)."""
     if not get_tmdb_api_key() or not title:
