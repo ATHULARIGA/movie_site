@@ -375,6 +375,7 @@ def register_movie_routes(app):
             movie=movie,
             effective_tmdb_id=resolved_tmdb_id,
             anilist=anilist_data,
+            is_season_entry=bool(title_season is not None and season == title_season),
             is_watchlisted=is_watchlisted,
             related_movies=related_movies,
             reviews=reviews,

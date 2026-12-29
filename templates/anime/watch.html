@@ -905,20 +905,26 @@
         </nav>
 
         {% set tmdb_eff = effective_tmdb_id or movie.tmdb_id %}
+        {% set use_aniflow_default = (is_series and is_season_entry and anilist and (anilist.mal_id or anilist.anilist_id)) %}
+        {% set aniflow_ep = embed_episode if is_season_entry else current_abs_ep %}
         <div class="aw-player-wrap">
             {% if movie.poster_url %}
                 <img src="{{ movie.poster_url }}" alt="" aria-hidden="true" style="position:absolute; inset:-14px; width:calc(100% + 28px); height:calc(100% + 28px); object-fit:cover; filter:blur(44px) saturate(150%) opacity(0.26); border-radius:20px; pointer-events:none; z-index:0;">
             {% endif %}
             <div class="aw-player-shell" id="player-shell">
                 {% if tmdb_eff or (anilist and (anilist.mal_id or anilist.anilist_id)) %}
-                    {% if is_series and tmdb_eff %}
+                    {% if use_aniflow_default and anilist.mal_id %}
+                        <iframe id="stream-player" src="https://api.aniflow.cc/embed/anime/mal/{{ anilist.mal_id }}/{{ aniflow_ep }}" allowfullscreen></iframe>
+                    {% elif use_aniflow_default and anilist.anilist_id %}
+                        <iframe id="stream-player" src="https://api.aniflow.cc/embed/anime/ani/{{ anilist.anilist_id }}/{{ aniflow_ep }}" allowfullscreen></iframe>
+                    {% elif is_series and tmdb_eff %}
                         <iframe id="stream-player" src="https://vidfast.vc/tv/{{ tmdb_eff }}/{{ season }}/{{ embed_episode }}?autoPlay=false&theme=e63946" allowfullscreen></iframe>
                     {% elif tmdb_eff %}
                         <iframe id="stream-player" src="https://vidfast.vc/movie/{{ tmdb_eff }}?autoPlay=false&theme=e63946" allowfullscreen></iframe>
-                    {% elif is_series and anilist and anilist.anilist_id %}
-                        <iframe id="stream-player" src="https://vidnest.fun/anime/{{ anilist.anilist_id }}/{{ current_abs_ep }}/sub" allowfullscreen></iframe>
                     {% elif is_series and anilist and anilist.mal_id %}
-                        <iframe id="stream-player" src="https://api.aniflow.cc/embed/anime/mal/{{ anilist.mal_id }}/{{ current_abs_ep }}" allowfullscreen></iframe>
+                        <iframe id="stream-player" src="https://api.aniflow.cc/embed/anime/mal/{{ anilist.mal_id }}/{{ aniflow_ep }}" allowfullscreen></iframe>
+                    {% elif is_series and anilist and anilist.anilist_id %}
+                        <iframe id="stream-player" src="https://api.aniflow.cc/embed/anime/ani/{{ anilist.anilist_id }}/{{ aniflow_ep }}" allowfullscreen></iframe>
                     {% endif %}
                 {% else %}
                     <div style="height:100%; display:flex; align-items:center; justify-content:center; color:rgba(245,245,247,0.6); font-size:0.9rem;">
@@ -1198,22 +1204,26 @@
         const frame = document.getElementById('stream-player');
         if (!frame) return;
         const isTv = {{ 'true' if is_series else 'false' }};
+        const isSeasonEntry = {{ 'true' if is_season_entry else 'false' }};
         const tmdb = '{{ tmdb_eff or "" }}';
         const malId = '{{ anilist.mal_id if (anilist and anilist.mal_id) else "" }}';
         const aniId = '{{ anilist.anilist_id if (anilist and anilist.anilist_id) else "" }}';
-        const ep = {{ current_abs_ep }};
+        const afEp = isSeasonEntry ? {{ embed_episode }} : {{ current_abs_ep }};
         const sPath = tmdb ? (isTv ? `tv/${tmdb}/{{ season }}/{{ embed_episode }}` : `movie/${tmdb}`) : '';
-        const urls = {
-            1: sPath
-                ? `https://vidfast.vc/${sPath}?autoPlay=false&theme=e63946`
-                : ((isTv && aniId) ? `https://vidnest.fun/anime/${aniId}/${ep}/${currentLang}` : ''),
-            2: (isTv && aniId)
-                ? `https://vidnest.fun/anime/${aniId}/${ep}/${currentLang}`
-                : (sPath ? `https://vidlink.pro/${sPath}?primaryColor=e63946&nextbutton=true` : ''),
-            3: (isTv && aniId)
-                ? `https://api.aniflow.cc/embed/anime/ani/${aniId}/${ep}`
-                : ((isTv && malId) ? `https://api.aniflow.cc/embed/anime/mal/${malId}/${ep}` : (sPath ? `https://vidlink.pro/${sPath}?primaryColor=e63946` : '')),
-            4: sPath ? `https://vidlink.pro/${sPath}?primaryColor=e63946&nextbutton=true` : ''
+        const afMal = (isTv && malId) ? `https://api.aniflow.cc/embed/anime/mal/${malId}/${afEp}` : '';
+        const afAni = (isTv && aniId) ? `https://api.aniflow.cc/embed/anime/ani/${aniId}/${afEp}` : '';
+        const vfUrl = sPath ? `https://vidfast.vc/${sPath}?autoPlay=false&theme=e63946` : '';
+        const vlUrl = sPath ? `https://vidlink.pro/${sPath}?primaryColor=e63946&nextbutton=true` : '';
+        const urls = (isSeasonEntry && (afMal || afAni)) ? {
+            1: afMal || afAni,
+            2: vfUrl || afAni,
+            3: afAni || afMal,
+            4: vlUrl
+        } : {
+            1: vfUrl || afMal || afAni,
+            2: afMal || afAni || vlUrl,
+            3: afAni || afMal || vlUrl,
+            4: vlUrl
         };
         if (!urls[num]) return;
         frame.src = urls[num];
