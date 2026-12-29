@@ -32,6 +32,12 @@
     }
     .aw-cinema.flipped .aw-main { order: 2; }
     .aw-cinema.flipped .aw-rail { order: 1; }
+    .aw-cinema.learning .aw-info-card,
+    .aw-cinema.learning #aw-comments,
+    .aw-cinema.learning #aw-themes-panel { opacity: 0.35; transition: opacity 0.25s ease; }
+    .aw-cinema.learning .aw-info-card:hover,
+    .aw-cinema.learning #aw-comments:hover,
+    .aw-cinema.learning #aw-themes-panel:hover { opacity: 1; }
 
     .aw-card {
         background: var(--aw-panel);
@@ -626,6 +632,7 @@
                 <button type="button" class="aw-pill-toggle" data-pref="autoskip" onclick="togglePref(this)"><span class="dot"></span>Auto Skip</button>
                 <button type="button" class="aw-pill-toggle" data-pref="autonext" onclick="togglePref(this)"><span class="dot"></span>Auto Next</button>
                 <button type="button" class="aw-pill-toggle" data-pref="skipfiller" onclick="togglePref(this)"><span class="dot"></span>Skip Filler</button>
+                <button type="button" class="aw-pill-toggle" data-pref="learning" onclick="togglePref(this)"><span class="dot"></span>Learning Mode</button>
             </div>
             <div class="aw-prefs-group">
                 <button type="button" class="aw-btn-ghost" id="theatre-btn" onclick="toggleTheatreLayout()">◫ Theatre</button>
@@ -984,9 +991,53 @@
         }).then(r => { if (btn) btn.textContent = r.ok ? '✓ Reported' : 'Error'; }).catch(() => { if (btn) { btn.textContent = 'Retry'; btn.disabled = false; } });
     }
 
-    function togglePref(el) { el.classList.toggle('active'); }
-    function toggleTheatreLayout() { document.getElementById('aw-cinema')?.classList.toggle('theatre'); }
-    function toggleFlipLayout() { document.getElementById('aw-cinema')?.classList.toggle('flipped'); }
+    /* Persistent Preferences (localStorage) */
+    const PREF_KEY = 'cs_aw_prefs';
+    function loadPrefs() {
+        try { return JSON.parse(localStorage.getItem(PREF_KEY) || '{}') || {}; } catch (_) { return {}; }
+    }
+    function savePrefs(p) {
+        try { localStorage.setItem(PREF_KEY, JSON.stringify(p)); } catch (_) {}
+    }
+    function applyLayoutPrefs() {
+        const p = loadPrefs();
+        const cinema = document.getElementById('aw-cinema');
+        if (cinema) {
+            cinema.classList.toggle('theatre', !!p.theatre);
+            cinema.classList.toggle('flipped', !!p.flipped);
+            cinema.classList.toggle('learning', !!p.learning);
+        }
+        document.querySelectorAll('.aw-pill-toggle[data-pref]').forEach(btn => {
+            const key = btn.dataset.pref;
+            if (key in p) btn.classList.toggle('active', !!p[key]);
+        });
+    }
+    function togglePref(el) {
+        const key = el.dataset.pref;
+        const on = el.classList.toggle('active');
+        const p = loadPrefs();
+        p[key] = on;
+        savePrefs(p);
+        if (key === 'learning') {
+            document.getElementById('aw-cinema')?.classList.toggle('learning', on);
+        }
+        if (key === 'autoplay' && currentServer) {
+            // Update active player iframe when autoplay preference changes on VidFast
+            const frame = document.getElementById('stream-player');
+            if (frame && frame.src.includes('vidfast.vc')) {
+                frame.src = frame.src.replace(/autoPlay=(true|false)/, `autoPlay=${on ? 'true' : 'false'}`);
+            }
+        }
+    }
+    function toggleTheatreLayout() {
+        const on = document.getElementById('aw-cinema')?.classList.toggle('theatre');
+        const p = loadPrefs(); p.theatre = !!on; savePrefs(p);
+    }
+    function toggleFlipLayout() {
+        const on = document.getElementById('aw-cinema')?.classList.toggle('flipped');
+        const p = loadPrefs(); p.flipped = !!on; savePrefs(p);
+    }
+    applyLayoutPrefs();
     function toggleSpoilerBlur() {
         const c = document.getElementById('aw-ep-container');
         const b = document.getElementById('spoiler-btn');
@@ -1127,19 +1178,45 @@
             render(currentNums());
         };
 
+        function wireSkipFillerNav() {
+            const prefs = loadPrefs();
+            const fset = fillerSets[Math.floor((currentEp - 1) / 100) + 1];
+            const nextBtn = Array.from(document.querySelectorAll('.aw-nav-btns a')).find(a => a.textContent.includes('Next'));
+            const prevBtn = Array.from(document.querySelectorAll('.aw-nav-btns a')).find(a => a.textContent.includes('Back'));
+            if (nextBtn && currentEp < maxEp) {
+                let target = currentEp + 1;
+                if (prefs.skipfiller && fset) {
+                    while (target < maxEp && fset.has(target)) target++;
+                }
+                nextBtn.href = epUrl(target);
+                nextBtn.title = (target > currentEp + 1) ? `Skips filler → Episode ${target}` : '';
+            }
+            if (prevBtn && currentEp > 1) {
+                let target = currentEp - 1;
+                if (prefs.skipfiller && fset) {
+                    while (target > 1 && fset.has(target)) target--;
+                }
+                prevBtn.href = epUrl(target);
+            }
+        }
+
         function loadFillers(start) {
             if (!malId) return;
             const page = Math.floor((start - 1) / 100) + 1;
-            if (fillerSets[page]) return;
+            if (fillerSets[page]) { wireSkipFillerNav(); return; }
             fetch(`/api/anime/fillers/${malId}/${page}`)
                 .then(r => r.ok ? r.json() : null)
                 .then(data => {
                     if (data && Array.isArray(data.fillers)) {
                         fillerSets[page] = new Set(data.fillers);
                         render(currentNums());
+                        wireSkipFillerNav();
                     }
                 }).catch(() => {});
         }
+        window.addEventListener('click', (e) => {
+            if (e.target.closest('[data-pref="skipfiller"]')) setTimeout(wireSkipFillerNav, 0);
+        });
 
         document.querySelectorAll('.aw-view-btns [data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === viewMode));
         render(currentNums());
