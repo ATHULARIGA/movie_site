@@ -533,6 +533,96 @@
         color: #f5f2ed;
     }
 
+    /* AnimeZone-style Spotlight Tabs & Discover Grid */
+    .az-tabs {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-bottom: 18px;
+    }
+    .az-tab {
+        padding: 7px 16px;
+        border-radius: 999px;
+        border: 1px solid rgba(245, 242, 237, 0.14);
+        background: rgba(24, 18, 30, 0.72);
+        color: rgba(245, 242, 237, 0.75);
+        font-size: 0.8rem;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.18s ease;
+    }
+    .az-tab:hover { color: #fff; border-color: rgba(245, 242, 237, 0.32); }
+    .az-tab.active { background: #e63946; border-color: #e63946; color: #fff; }
+    .az-home-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(158px, 1fr));
+        gap: 16px;
+        margin-bottom: 30px;
+    }
+    .az-home-card {
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+        transition: transform 0.2s ease;
+    }
+    .az-home-card:hover { transform: translateY(-4px); }
+    .az-home-poster {
+        position: relative;
+        aspect-ratio: 2 / 3;
+        border-radius: 12px;
+        overflow: hidden;
+        background: #14101a;
+        border: 1px solid rgba(245, 242, 237, 0.12);
+    }
+    .az-home-poster img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .az-home-score {
+        position: absolute;
+        top: 7px;
+        left: 7px;
+        padding: 2px 6px;
+        border-radius: 5px;
+        background: rgba(6, 5, 9, 0.82);
+        border: 1px solid rgba(244, 201, 122, 0.45);
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.66rem;
+        font-weight: 700;
+        color: #f4c97a;
+    }
+    .az-home-ep {
+        position: absolute;
+        bottom: 7px;
+        right: 7px;
+        padding: 2px 6px;
+        border-radius: 5px;
+        background: rgba(230, 57, 70, 0.9);
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.64rem;
+        font-weight: 700;
+        color: #fff;
+    }
+    .az-genre-pills {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 7px;
+        margin-bottom: 24px;
+    }
+    .az-genre-pill {
+        padding: 5px 12px;
+        border-radius: 999px;
+        background: rgba(245, 242, 237, 0.06);
+        border: 1px solid rgba(245, 242, 237, 0.12);
+        font-size: 0.74rem;
+        font-weight: 600;
+        color: rgba(245, 242, 237, 0.8);
+        transition: all 0.16s ease;
+    }
+    .az-genre-pill:hover {
+        background: rgba(230, 57, 70, 0.2);
+        border-color: rgba(230, 57, 70, 0.55);
+        color: #fff;
+    }
+
     /* Top Trending Sidebar (Re:ANIME-style in crimson/gold Anime palette) */
     .kage-archive-layout {
         display: grid;
@@ -846,6 +936,25 @@
 
 <div class="kage-archive-layout">
 <div class="kage-archive-main">
+{% if not search_query and not active_genre and not active_decade and not active_type and movies.page == 1 %}
+<div class="section-header" style="margin-top: 0; margin-bottom: 10px;">
+    <h2 class="section-title" style="border-left: 4px solid #e63946; padding-left: 12px;">Discover Live</h2>
+    <span class="section-subtitle" style="color: #f4c97a;">Powered by AniList</span>
+</div>
+<div class="az-tabs" id="az-home-tabs" role="tablist">
+    <button type="button" class="az-tab active" data-feed="trending">Trending</button>
+    <button type="button" class="az-tab" data-feed="popular">Popular</button>
+    <button type="button" class="az-tab" data-feed="topRated">Top Rated</button>
+</div>
+<div class="az-home-grid" id="az-home-grid"></div>
+
+<div class="az-genre-pills" aria-label="Browse AniList genres">
+    {% for gname in ['Action', 'Adventure', 'Comedy', 'Drama', 'Fantasy', 'Horror', 'Mecha', 'Music', 'Mystery', 'Psychological', 'Romance', 'Sci-Fi', 'Slice of Life', 'Sports', 'Supernatural', 'Thriller'] %}
+        <a href="{{ url_for('anime_genre', genre_name=gname) }}" class="az-genre-pill">{{ gname }}</a>
+    {% endfor %}
+</div>
+{% endif %}
+
 <div class="section-header" style="flex-wrap: wrap; gap: 12px; margin-top: 0;">
     <h2 class="section-title">
         {% if search_query %}
@@ -1121,6 +1230,52 @@
         });
 
         load('day');
+    })();
+
+    /* AnimeZone Single-Query Tabbed Live Feed (Trending / Popular / Top Rated) */
+    (function () {
+        const grid = document.getElementById('az-home-grid');
+        const tabs = document.querySelectorAll('#az-home-tabs .az-tab');
+        if (!grid || !tabs.length) return;
+        let feedData = null;
+
+        function esc(s) {
+            return String(s || '').replace(/[&<>"']/g, c => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[c]));
+        }
+
+        function renderFeed(key) {
+            if (!feedData || !Array.isArray(feedData[key])) return;
+            grid.innerHTML = feedData[key].map(it => {
+                const img = it.cover ? `<img src="${esc(it.cover)}" alt="${esc(it.title)}" loading="lazy">` : '';
+                const score = it.score > 0 ? `<span class="az-home-score">★ ${it.score.toFixed(1)}</span>` : '';
+                const ep = it.episodes ? `<span class="az-home-ep">${it.episodes} EP</span>` : '';
+                return `
+                    <a href="${esc(it.url)}" class="az-home-card">
+                        <div class="az-home-poster">${img}${score}${ep}</div>
+                        <div style="font-size:0.84rem; font-weight:700; color:#f5f2ed; line-height:1.25; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;">${esc(it.title)}</div>
+                        <div style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:0.68rem; color:rgba(245,242,237,0.55);">${esc(it.format || 'TV')}${it.year ? ' · ' + esc(it.year) : ''}</div>
+                    </a>`;
+            }).join('');
+        }
+
+        tabs.forEach(tab => {
+            tab.addEventListener('click', () => {
+                tabs.forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+                renderFeed(tab.dataset.feed || 'trending');
+            });
+        });
+
+        fetch('/api/anime/home')
+            .then(r => r.ok ? r.json() : null)
+            .then(data => {
+                if (!data) return;
+                feedData = data;
+                renderFeed('trending');
+            })
+            .catch(() => {});
     })();
 </script>
 {% endblock %}

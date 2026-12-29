@@ -294,6 +294,137 @@ def fetch_anilist_home(per_page: int = 12, timeout: int = 6) -> dict:
         return {'trending': [], 'popular': [], 'topRated': []}
 
 
+_CATALOG_CACHE: dict[tuple, tuple[float, dict]] = {}
+_CATALOG_TTL = 600  # 10 minutes
+
+_GENRE_QUERY = """
+query ($genre: String, $page: Int, $perPage: Int) {
+  Page(page: $page, perPage: $perPage) {
+    pageInfo { hasNextPage currentPage lastPage }
+    media(type: ANIME, genre: $genre, sort: POPULARITY_DESC, isAdult: false) {
+      id
+      idMal
+      title { romaji english }
+      coverImage { large extraLarge }
+      bannerImage
+      episodes
+      averageScore
+      format
+      seasonYear
+      nextAiringEpisode { episode }
+    }
+  }
+}
+"""
+
+_STUDIO_QUERY = """
+query ($search: String, $page: Int, $perPage: Int) {
+  Studio(search: $search) {
+    name
+    media(page: $page, perPage: $perPage, sort: POPULARITY_DESC, isMain: true) {
+      pageInfo { hasNextPage currentPage lastPage }
+      nodes {
+        id
+        idMal
+        type
+        isAdult
+        title { romaji english }
+        coverImage { large extraLarge }
+        bannerImage
+        episodes
+        averageScore
+        format
+        seasonYear
+        nextAiringEpisode { episode }
+      }
+    }
+  }
+}
+"""
+
+
+def fetch_anilist_by_genre(genre: str, page: int = 1, per_page: int = 24, timeout: int = 6) -> dict:
+    key = ('genre', genre.lower(), page)
+    now = time.time()
+    cached = _CATALOG_CACHE.get(key)
+    if cached and (now - cached[0]) < _CATALOG_TTL:
+        return cached[1]
+    try:
+        resp = requests.post(
+            ANILIST_URL,
+            json={'query': _GENRE_QUERY, 'variables': {'genre': genre, 'page': page, 'perPage': per_page}},
+            timeout=timeout,
+        )
+        if resp.status_code != 200:
+            return {'items': [], 'has_next': False, 'page': page}
+        pg = (resp.json().get('data') or {}).get('Page') or {}
+        items = []
+        for m in (pg.get('media') or []):
+            t = m.get('title') or {}
+            ne = (m.get('nextAiringEpisode') or {}).get('episode')
+            eps = m.get('episodes') or (ne - 1 if isinstance(ne, int) and ne > 1 else None)
+            sr = m.get('averageScore')
+            items.append({
+                'anilist_id': m.get('id'),
+                'title': t.get('english') or t.get('romaji') or 'Untitled',
+                'format': m.get('format') or 'TV',
+                'year': m.get('seasonYear') or '',
+                'episodes': int(eps) if eps else None,
+                'score': round(sr / 10.0, 1) if sr else 0.0,
+                'cover': (m.get('coverImage') or {}).get('extraLarge') or (m.get('coverImage') or {}).get('large'),
+            })
+        res = {'items': items, 'has_next': bool((pg.get('pageInfo') or {}).get('hasNextPage')), 'page': page}
+        _CATALOG_CACHE[key] = (now, res)
+        return res
+    except Exception:
+        return {'items': [], 'has_next': False, 'page': page}
+
+
+def fetch_anilist_by_studio(studio: str, page: int = 1, per_page: int = 24, timeout: int = 6) -> dict:
+    key = ('studio', studio.lower(), page)
+    now = time.time()
+    cached = _CATALOG_CACHE.get(key)
+    if cached and (now - cached[0]) < _CATALOG_TTL:
+        return cached[1]
+    try:
+        resp = requests.post(
+            ANILIST_URL,
+            json={'query': _STUDIO_QUERY, 'variables': {'search': studio, 'page': page, 'perPage': per_page}},
+            timeout=timeout,
+        )
+        if resp.status_code != 200:
+            return {'name': studio, 'items': [], 'has_next': False, 'page': page}
+        st = (resp.json().get('data') or {}).get('Studio') or {}
+        media = st.get('media') or {}
+        items = []
+        for m in (media.get('nodes') or []):
+            if m.get('type') != 'ANIME' or m.get('isAdult'):
+                continue
+            t = m.get('title') or {}
+            ne = (m.get('nextAiringEpisode') or {}).get('episode')
+            eps = m.get('episodes') or (ne - 1 if isinstance(ne, int) and ne > 1 else None)
+            sr = m.get('averageScore')
+            items.append({
+                'anilist_id': m.get('id'),
+                'title': t.get('english') or t.get('romaji') or 'Untitled',
+                'format': m.get('format') or 'TV',
+                'year': m.get('seasonYear') or '',
+                'episodes': int(eps) if eps else None,
+                'score': round(sr / 10.0, 1) if sr else 0.0,
+                'cover': (m.get('coverImage') or {}).get('extraLarge') or (m.get('coverImage') or {}).get('large'),
+            })
+        res = {
+            'name': st.get('name') or studio,
+            'items': items,
+            'has_next': bool((media.get('pageInfo') or {}).get('hasNextPage')),
+            'page': page,
+        }
+        _CATALOG_CACHE[key] = (now, res)
+        return res
+    except Exception:
+        return {'name': studio, 'items': [], 'has_next': False, 'page': page}
+
+
 def fetch_anilist_trending(period: str = 'day', timeout: int = 5) -> list[dict]:
     """Fetch Top 10 trending anime from public AniList GraphQL API."""
     period = period if period in ('day', 'week', 'month') else 'day'

@@ -5,7 +5,13 @@ from flask_login import current_user
 from extensions import db
 from models import Movie, Watchlist, WatchHistory
 from forms import SearchForm
-from services.anilist import fetch_anilist_trending, fetch_anilist_by_id, fetch_anilist_home
+from services.anilist import (
+    fetch_anilist_trending,
+    fetch_anilist_by_id,
+    fetch_anilist_home,
+    fetch_anilist_by_genre,
+    fetch_anilist_by_studio,
+)
 from services.tmdb import get_tmdb_api_key, resolve_tmdb_id_for_title
 
 _FILLER_CACHE: dict[tuple[int, int], tuple[float, dict]] = {}
@@ -199,7 +205,44 @@ def register_anime_routes(app):
 
     @app.route('/api/anime/home')
     def api_anime_home():
-        return jsonify(fetch_anilist_home())
+        home_data = fetch_anilist_home()
+        return jsonify({
+            'trending': _attach_local_urls(home_data.get('trending') or []),
+            'popular': _attach_local_urls(home_data.get('popular') or []),
+            'topRated': _attach_local_urls(home_data.get('topRated') or []),
+        })
+
+    @app.route('/anime/genre/<genre_name>')
+    def anime_genre(genre_name):
+        page = max(1, request.args.get('page', 1, type=int))
+        data = fetch_anilist_by_genre(genre_name, page=page)
+        items = _attach_local_urls(data.get('items') or [])
+        return render_template(
+            'anime/catalog.html',
+            heading=f'{genre_name} Anime',
+            subtitle='Curated via AniList',
+            items=items,
+            page=page,
+            has_next=data.get('has_next', False),
+            endpoint='anime_genre',
+            route_kw={'genre_name': genre_name},
+        )
+
+    @app.route('/anime/studio/<studio_name>')
+    def anime_studio(studio_name):
+        page = max(1, request.args.get('page', 1, type=int))
+        data = fetch_anilist_by_studio(studio_name, page=page)
+        items = _attach_local_urls(data.get('items') or [])
+        return render_template(
+            'anime/catalog.html',
+            heading=data.get('name') or studio_name,
+            subtitle='Studio Filmography · AniList',
+            items=items,
+            page=page,
+            has_next=data.get('has_next', False),
+            endpoint='anime_studio',
+            route_kw={'studio_name': studio_name},
+        )
 
     @app.route('/api/anime/themes')
     def api_anime_themes():

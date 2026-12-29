@@ -826,7 +826,15 @@
             </div>
             <div class="aw-meta-row">
                 <span class="aw-meta-key">Genres:</span>
-                <span class="aw-meta-val">{{ (anilist.genres|join(', ')) if (anilist and anilist.genres) else movie.genre }}</span>
+                <span class="aw-meta-val" style="display:flex; flex-wrap:wrap; gap:4px;">
+                    {% if anilist and anilist.genres %}
+                        {% for g in anilist.genres %}
+                            <a href="{{ url_for('anime_genre', genre_name=g) }}" style="padding:1px 7px; border-radius:5px; background:rgba(245,242,237,0.08); border:1px solid rgba(245,242,237,0.14); font-size:0.7rem; color:#f5f2ed;">{{ g }}</a>
+                        {% endfor %}
+                    {% else %}
+                        {{ movie.genre }}
+                    {% endif %}
+                </span>
             </div>
             {% if (anilist and anilist.duration) or tmdb_extras.runtime %}
                 <div class="aw-meta-row">
@@ -843,7 +851,11 @@
             {% if anilist and anilist.studios %}
                 <div class="aw-meta-row">
                     <span class="aw-meta-key">Studios:</span>
-                    <span class="aw-meta-val">{{ anilist.studios }}</span>
+                    <span class="aw-meta-val">
+                        {% for st in anilist.studios.split(',') %}
+                            <a href="{{ url_for('anime_studio', studio_name=st.strip()) }}" style="color:#f4c97a; text-decoration:underline; text-decoration-color:rgba(244,201,122,0.35);">{{ st.strip() }}</a>{% if not loop.last %}, {% endif %}
+                        {% endfor %}
+                    </span>
                 </div>
             {% endif %}
             {% if anilist and anilist.anilist_id %}
