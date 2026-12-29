@@ -5,7 +5,7 @@ from flask_login import current_user
 from extensions import db
 from models import Movie, Watchlist, WatchHistory
 from forms import SearchForm
-from services.anilist import fetch_anilist_trending, fetch_anilist_by_id
+from services.anilist import fetch_anilist_trending, fetch_anilist_by_id, fetch_anilist_home
 from services.tmdb import get_tmdb_api_key, resolve_tmdb_id_for_title
 
 _FILLER_CACHE: dict[tuple[int, int], tuple[float, dict]] = {}
@@ -196,6 +196,65 @@ def register_anime_routes(app):
             db.session.rollback()
             flash('Could not open anime right now.')
             return redirect(url_for('anime_home'))
+
+    @app.route('/api/anime/home')
+    def api_anime_home():
+        return jsonify(fetch_anilist_home())
+
+    @app.route('/api/anime/themes')
+    def api_anime_themes():
+        title = request.args.get('title', '').strip()
+        if not title:
+            return jsonify({'openings': [], 'endings': []})
+        try:
+            s_resp = requests.get(
+                'https://api.animethemes.moe/search',
+                params={'q': title},
+                timeout=6,
+            )
+            if s_resp.status_code != 200:
+                return jsonify({'openings': [], 'endings': []})
+            matches = ((s_resp.json().get('search') or {}).get('anime')) or []
+            if not matches:
+                return jsonify({'openings': [], 'endings': []})
+            tl = title.lower()
+            slug = next((a.get('slug') for a in matches if (a.get('name') or '').lower().strip() == tl), matches[0].get('slug'))
+            if not slug:
+                return jsonify({'openings': [], 'endings': []})
+
+            d_resp = requests.get(
+                f'https://api.animethemes.moe/anime/{slug}',
+                params={'include': 'animethemes.song.artists,animethemes.animethemeentries.videos'},
+                timeout=6,
+            )
+            if d_resp.status_code != 200:
+                return jsonify({'openings': [], 'endings': []})
+            themes = ((d_resp.json().get('anime') or {}).get('animethemes')) or []
+            openings, endings = [], []
+            for th in themes:
+                song = th.get('song') or {}
+                artists = ', '.join(a.get('name', '') for a in (song.get('artists') or []) if a.get('name'))
+                video_url = None
+                for ent in (th.get('animethemeentries') or []):
+                    for v in (ent.get('videos') or []):
+                        if v.get('link'):
+                            video_url = v['link']
+                            break
+                    if video_url:
+                        break
+                entry = {
+                    'slug': th.get('slug') or '',
+                    'title': song.get('title') or 'Untitled',
+                    'artists': artists,
+                    'url': video_url,
+                }
+                if th.get('type') == 'OP':
+                    openings.append(entry)
+                elif th.get('type') == 'ED':
+                    endings.append(entry)
+            return jsonify({'openings': openings[:8], 'endings': endings[:8]})
+        except Exception:
+            return jsonify({'openings': [], 'endings': []})
 
     @app.route('/api/anime/trending')
     def api_anime_trending():

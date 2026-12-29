@@ -794,6 +794,12 @@
             {% endif %}
         </div>
 
+        {% if anilist and anilist.next_airing_ep and anilist.next_airing_at %}
+            <div id="aw-airing-badge" data-airing-at="{{ anilist.next_airing_at }}" data-next-ep="{{ anilist.next_airing_ep }}" style="text-align:center; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:0.7rem; color:#f4c97a; padding:6px 10px; border-radius:8px; background:rgba(244,201,122,0.08); border:1px solid rgba(244,201,122,0.28);">
+                Next: Ep {{ anilist.next_airing_ep }} airing soon
+            </div>
+        {% endif %}
+
         <p class="aw-desc">{{ movie.description }}</p>
 
         <div class="aw-meta-table">
@@ -986,6 +992,30 @@
                 </div>
             </div>
         {% endif %}
+        {% if anilist and anilist.relations %}
+            <div class="aw-card" style="padding: 12px 14px; margin-top: 4px;">
+                <div style="font-size:0.72rem; font-weight:800; letter-spacing:0.12em; text-transform:uppercase; color:rgba(245,242,237,0.68); margin-bottom:10px; border-left:3px solid var(--aw-accent); padding-left:8px;">Watch Order & Related Seasons</div>
+                <div style="display:flex; gap:10px; overflow-x:auto; padding-bottom:4px;">
+                    {% for rel in anilist.relations %}
+                        <a href="{{ url_for('open_anilist_anime', anilist_id=rel.anilist_id) }}" class="aw-related-item" style="flex:0 0 210px; margin:0;">
+                            <div class="aw-related-thumb">
+                                {% if rel.cover_url %}<img src="{{ rel.cover_url }}" alt="{{ rel.title }}" loading="lazy">{% endif %}
+                            </div>
+                            <div style="min-width:0;">
+                                <div style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:0.62rem; color:#f4c97a; text-transform:uppercase;">{{ rel.relation }}</div>
+                                <div style="font-size:0.8rem; font-weight:700; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ rel.title }}</div>
+                                <div style="font-size:0.68rem; color:rgba(245,245,247,0.52);">{{ rel.format }}</div>
+                            </div>
+                        </a>
+                    {% endfor %}
+                </div>
+            </div>
+        {% endif %}
+
+        <div class="aw-card" id="aw-themes-panel" style="padding: 12px 14px; margin-top: 4px; display:none;">
+            <div style="font-size:0.72rem; font-weight:800; letter-spacing:0.12em; text-transform:uppercase; color:rgba(245,242,237,0.68); margin-bottom:8px; border-left:3px solid var(--aw-gold); padding-left:8px;">Openings & Endings</div>
+            <div id="aw-themes-list" style="display:flex; flex-direction:column; gap:6px; font-size:0.78rem;"></div>
+        </div>
     </section>
 
     <!-- ================= RIGHT SIDEBAR: EPISODES ================= -->
@@ -1423,6 +1453,57 @@
                 });
             });
         }
+    })();
+    /* Next Airing Episode Countdown + AnimeThemes OP/ED (from AnimeZone) */
+    (function () {
+        const badge = document.getElementById('aw-airing-badge');
+        if (badge) {
+            const ts = parseInt(badge.dataset.airingAt, 10) * 1000;
+            const ep = badge.dataset.nextEp;
+            const update = () => {
+                const diff = ts - Date.now();
+                if (diff <= 0) {
+                    badge.textContent = `Ep ${ep} aired recently!`;
+                    return;
+                }
+                const d = Math.floor(diff / 86400000);
+                const h = Math.floor((diff % 86400000) / 3600000);
+                const m = Math.floor((diff % 3600000) / 60000);
+                badge.textContent = `Next Ep ${ep}: ${d}d ${h}h ${m}m`;
+            };
+            update();
+            setInterval(update, 60000);
+        }
+
+        const panel = document.getElementById('aw-themes-panel');
+        const list = document.getElementById('aw-themes-list');
+        if (!panel || !list) return;
+        const esc = s => String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+        fetch('/api/anime/themes?title=' + encodeURIComponent({{ movie.title|tojson }}))
+            .then(r => r.ok ? r.json() : null)
+            .then(data => {
+                if (!data) return;
+                const rows = [
+                    ...(data.openings || []).map(t => ({ ...t, kind: t.slug || 'OP' })),
+                    ...(data.endings || []).map(t => ({ ...t, kind: t.slug || 'ED' })),
+                ];
+                if (!rows.length) return;
+                list.innerHTML = rows.slice(0, 6).map(t => {
+                    const link = t.url
+                        ? `<a href="${esc(t.url)}" target="_blank" rel="noopener" style="color:var(--aw-gold); font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:0.7rem; white-space:nowrap;">▶ Watch</a>`
+                        : '';
+                    return `<div style="display:flex; align-items:center; justify-content:space-between; gap:10px; padding:6px 10px; border-radius:7px; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.07);">
+                        <div style="min-width:0;">
+                            <span style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:0.66rem; color:var(--aw-accent); font-weight:700; margin-right:6px;">${esc(t.kind)}</span>
+                            <strong style="color:#fff;">${esc(t.title)}</strong>
+                            ${t.artists ? `<span style="color:rgba(245,245,247,0.55);"> · ${esc(t.artists)}</span>` : ''}
+                        </div>
+                        ${link}
+                    </div>`;
+                }).join('');
+                panel.style.display = 'block';
+            })
+            .catch(() => {});
     })();
 </script>
 {% endblock %}

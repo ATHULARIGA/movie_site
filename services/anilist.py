@@ -25,6 +25,18 @@ query ($search: String) {
     studios(isMain: true) { nodes { name } }
     coverImage { large extraLarge }
     bannerImage
+    relations {
+      edges {
+        relationType
+        node {
+          id
+          type
+          format
+          title { english romaji }
+          coverImage { medium }
+        }
+      }
+    }
   }
 }
 """
@@ -49,6 +61,18 @@ query ($id: Int) {
     studios(isMain: true) { nodes { name } }
     coverImage { large extraLarge }
     bannerImage
+    relations {
+      edges {
+        relationType
+        node {
+          id
+          type
+          format
+          title { english romaji }
+          coverImage { medium }
+        }
+      }
+    }
   }
 }
 """
@@ -56,10 +80,28 @@ query ($id: Int) {
 
 def _format_media(media: dict, fallback_title: str = '') -> dict:
     import re
-    next_ep = (media.get('nextAiringEpisode') or {}).get('episode')
+    next_obj = media.get('nextAiringEpisode') or {}
+    next_ep = next_obj.get('episode')
+    next_airing_at = next_obj.get('airingAt')
     total_eps = media.get('episodes')
     if not total_eps and isinstance(next_ep, int) and next_ep > 1:
         total_eps = next_ep - 1
+
+    relations = []
+    allowed_rels = {'PREQUEL', 'SEQUEL', 'SIDE_STORY', 'PARENT'}
+    for edge in ((media.get('relations') or {}).get('edges') or []):
+        rel_type = edge.get('relationType') or ''
+        node = edge.get('node') or {}
+        if rel_type not in allowed_rels or node.get('type') != 'ANIME' or not node.get('id'):
+            continue
+        nt = node.get('title') or {}
+        relations.append({
+            'anilist_id': node.get('id'),
+            'relation': rel_type.replace('_', ' ').title(),
+            'format': node.get('format') or 'TV',
+            'title': nt.get('english') or nt.get('romaji') or 'Untitled',
+            'cover_url': (node.get('coverImage') or {}).get('medium'),
+        })
 
     studios = [
         s.get('name') for s in ((media.get('studios') or {}).get('nodes') or [])
@@ -91,6 +133,8 @@ def _format_media(media: dict, fallback_title: str = '') -> dict:
         'studios': ', '.join(studios) if studios else None,
         'total_episodes': int(total_eps) if total_eps else 0,
         'next_airing_ep': int(next_ep) if next_ep else None,
+        'next_airing_at': int(next_airing_at) if next_airing_at else None,
+        'relations': relations[:8],
         'cover_url': cover.get('extraLarge') or cover.get('large'),
         'banner_url': media.get('bannerImage'),
     }
@@ -169,6 +213,85 @@ query ($sort: [MediaSort], $status: MediaStatus) {
   }
 }
 """
+
+
+_HOME_CACHE: dict[str, tuple[float, dict]] = {}
+_HOME_TTL = 300  # 5 minutes
+
+_HOME_QUERY = """
+fragment mediaFields on Media {
+  id
+  idMal
+  title { romaji english }
+  coverImage { large extraLarge }
+  bannerImage
+  episodes
+  duration
+  averageScore
+  format
+  seasonYear
+  nextAiringEpisode { episode }
+}
+query ($perPage: Int) {
+  trending: Page(perPage: $perPage) {
+    media(type: ANIME, sort: TRENDING_DESC, status_in: [RELEASING, FINISHED], isAdult: false) { ...mediaFields }
+  }
+  popular: Page(perPage: $perPage) {
+    media(type: ANIME, sort: POPULARITY_DESC, status_in: [RELEASING, FINISHED], isAdult: false) { ...mediaFields }
+  }
+  topRated: Page(perPage: $perPage) {
+    media(type: ANIME, sort: SCORE_DESC, status_in: [RELEASING, FINISHED], isAdult: false) { ...mediaFields }
+  }
+}
+"""
+
+
+def fetch_anilist_home(per_page: int = 12, timeout: int = 6) -> dict:
+    """Single-query AniList home feed inspired by AnimeZone (cached 5 min)."""
+    now = time.time()
+    cached = _HOME_CACHE.get('home')
+    if cached and (now - cached[0]) < _HOME_TTL:
+        return cached[1]
+    try:
+        resp = requests.post(
+            ANILIST_URL,
+            json={'query': _HOME_QUERY, 'variables': {'perPage': per_page}},
+            timeout=timeout,
+        )
+        if resp.status_code != 200:
+            return {'trending': [], 'popular': [], 'topRated': []}
+        data = resp.json().get('data') or {}
+
+        def _norm(items):
+            out = []
+            for idx, m in enumerate(items or [], start=1):
+                t = m.get('title') or {}
+                ne = (m.get('nextAiringEpisode') or {}).get('episode')
+                eps = m.get('episodes') or (ne - 1 if isinstance(ne, int) and ne > 1 else None)
+                sr = m.get('averageScore')
+                out.append({
+                    'rank': idx,
+                    'anilist_id': m.get('id'),
+                    'mal_id': m.get('idMal'),
+                    'title': t.get('english') or t.get('romaji') or 'Untitled',
+                    'format': m.get('format') or 'TV',
+                    'year': m.get('seasonYear') or '',
+                    'episodes': int(eps) if eps else None,
+                    'score': round(sr / 10.0, 1) if sr else 0.0,
+                    'cover': (m.get('coverImage') or {}).get('extraLarge') or (m.get('coverImage') or {}).get('large'),
+                    'banner': m.get('bannerImage'),
+                })
+            return out
+
+        result = {
+            'trending': _norm((data.get('trending') or {}).get('media')),
+            'popular': _norm((data.get('popular') or {}).get('media')),
+            'topRated': _norm((data.get('topRated') or {}).get('media')),
+        }
+        _HOME_CACHE['home'] = (now, result)
+        return result
+    except Exception:
+        return {'trending': [], 'popular': [], 'topRated': []}
 
 
 def fetch_anilist_trending(period: str = 'day', timeout: int = 5) -> list[dict]:
