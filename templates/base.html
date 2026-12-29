@@ -1048,14 +1048,123 @@
             .carousel-row .movie-card { flex: 0 0 210px; }
             .carousel-arrow { display: none; }
         }
+        /* AnimeZone-style fixed left icon rail (Anime mode only) */
+        .az-left-rail {
+            position: fixed;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            width: 60px;
+            z-index: 980;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 14px 0 18px;
+            gap: 8px;
+            background: rgba(10, 8, 14, 0.9);
+            backdrop-filter: blur(22px);
+            -webkit-backdrop-filter: blur(22px);
+            border-right: 1px solid rgba(245, 242, 237, 0.08);
+        }
+        .az-rail-logo {
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: "Noto Serif JP", "Hiragino Mincho ProN", Georgia, serif;
+            font-weight: 700;
+            font-size: 1.15rem;
+            color: #f5f2ed;
+            background: rgba(230, 57, 70, 0.16);
+            border: 1px solid rgba(230, 57, 70, 0.4);
+            margin-bottom: 14px;
+            transition: transform 0.18s ease, background 0.18s ease;
+        }
+        .az-rail-logo:hover { transform: scale(1.06); background: rgba(230, 57, 70, 0.28); }
+        .az-rail-link {
+            position: relative;
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: rgba(245, 242, 237, 0.56);
+            transition: color 0.16s ease, background 0.16s ease;
+        }
+        .az-rail-link svg { width: 19px; height: 19px; }
+        .az-rail-link:hover { color: #f5f2ed; background: rgba(255, 255, 255, 0.08); }
+        .az-rail-link.active {
+            color: #ffffff;
+            background: rgba(230, 57, 70, 0.18);
+        }
+        .az-rail-link.active::before {
+            content: "";
+            position: absolute;
+            left: -10px;
+            top: 9px;
+            bottom: 9px;
+            width: 3px;
+            border-radius: 0 3px 3px 0;
+            background: #e63946;
+        }
+        .az-rail-spacer { flex: 1; }
+        body.anime-theme main.container,
+        body.anime-theme .tv-nav-inner,
+        body.anime-theme footer .container {
+            padding-left: 78px !important;
+        }
+        @media (max-width: 860px) {
+            .az-left-rail { display: none; }
+            body.anime-theme main.container,
+            body.anime-theme .tv-nav-inner,
+            body.anime-theme footer .container {
+                padding-left: 18px !important;
+            }
+        }
+
         @media (prefers-reduced-motion: reduce) {
             .sakura-layer { display: none; }
         }
     </style>
     {% block extra_styles %}{% endblock %}
 </head>
-{% set on_anime_page = (request.endpoint == 'anime_home' or request.args.get('mode') == 'anime' or request.args.get('type') == 'anime' or (movie is defined and (movie.media_type == 'anime' or 'Anime' in (movie.genre or '')))) %}
+{% set on_anime_page = (request.endpoint in ['anime_home', 'anime_genre', 'anime_studio'] or request.args.get('mode') == 'anime' or request.args.get('type') == 'anime' or (movie is defined and (movie.media_type == 'anime' or 'Anime' in (movie.genre or '')))) %}
 <body class="{% if on_anime_page %}anime-theme{% endif %}">
+    {% if on_anime_page %}
+        <aside class="az-left-rail" aria-label="Anime navigation">
+            <a href="{{ url_for('anime_home') }}" class="az-rail-logo" title="Anime Home">影</a>
+            <a href="{{ url_for('anime_home') }}" class="az-rail-link {% if request.endpoint == 'anime_home' and request.args.get('type') not in ['movie', 'tv'] %}active{% endif %}" title="Home" aria-label="Home">
+                <svg fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6h-5v6H4a1 1 0 0 1-1-1v-9.5z"/></svg>
+            </a>
+            <a href="{{ url_for('anime_genre', genre_name='Action') }}" class="az-rail-link {% if request.endpoint == 'anime_genre' %}active{% endif %}" title="Discover Genres" aria-label="Discover Genres">
+                <svg fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polygon points="10,14 12,8 14,10 12,16" fill="currentColor" stroke="none"/></svg>
+            </a>
+            <a href="{{ url_for('anime_home', type='movie') }}" class="az-rail-link {% if request.args.get('type') == 'movie' %}active{% endif %}" title="Anime Films" aria-label="Anime Films">
+                <svg fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 5v14M17 5v14M3 10h4M3 14h4M17 10h4M17 14h4"/></svg>
+            </a>
+            <a href="{{ url_for('anime_home', type='tv') }}" class="az-rail-link {% if request.args.get('type') == 'tv' %}active{% endif %}" title="Anime Series" aria-label="Anime Series">
+                <svg fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><path stroke-linecap="round" d="M8 21h8M9 3l3 3 3-3"/></svg>
+            </a>
+            <a href="{{ url_for('anime_studio', studio_name='Studio Pierrot') }}" class="az-rail-link {% if request.endpoint == 'anime_studio' %}active{% endif %}" title="Studios" aria-label="Studios">
+                <svg fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3l8 4-8 4-8-4 8-4zm-8 9l8 4 8-4M4 17l8 4 8-4"/></svg>
+            </a>
+            {% if current_user.is_authenticated %}
+                <a href="{{ url_for('watchlist') }}" class="az-rail-link {% if request.endpoint == 'watchlist' %}active{% endif %}" title="My List" aria-label="My List">
+                    <svg fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 4h12a1 1 0 0 1 1 1v16l-7-4-7 4V5a1 1 0 0 1 1-1z"/></svg>
+                </a>
+                <a href="{{ url_for('circles') }}" class="az-rail-link {% if request.endpoint in ['circles', 'circle_detail'] %}active{% endif %}" title="Friend Circles" aria-label="Friend Circles">
+                    <svg fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path stroke-linecap="round" d="M3 19c0-3 2.7-5 6-5s6 2 6 5M15.5 14.5c2.5 0 5.5 1.4 5.5 4.5"/></svg>
+                </a>
+            {% endif %}
+            <div class="az-rail-spacer"></div>
+            <a href="{{ url_for('index') }}" class="az-rail-link" title="Switch to CineStream TV" aria-label="Switch to CineStream TV">
+                <svg fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg>
+            </a>
+        </aside>
+    {% endif %}
     <div class="cursor-spotlight" id="cursor-spotlight" aria-hidden="true">
         <span class="spotlight-orb echo" id="spot-echo"></span>
         <span class="spotlight-orb primary" id="spot-primary"></span>
