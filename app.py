@@ -4,13 +4,14 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 
 from config import Config
 from extensions import db, csrf, login_manager
-from models import User, Movie, Watchlist, WatchHistory, Review, FriendCircle, CircleMember, BrokenReport
+from models import User, Movie, Watchlist, WatchHistory, Review, FriendCircle, CircleMember, BrokenReport, WatchRoom, WatchRoomMember, WatchRoomMessage
 from services.seed import ensure_schema, create_admin_user
 from routes.movies import register_movie_routes
 from routes.anime import register_anime_routes
 from routes.auth import register_auth_routes
 from routes.circles import register_circle_routes
 from routes.admin import register_admin_routes
+from routes.watch_together import register_watch_together_routes
 
 app = Flask(__name__)
 app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)
@@ -31,6 +32,7 @@ register_anime_routes(app)
 register_auth_routes(app)
 register_circle_routes(app)
 register_admin_routes(app)
+register_watch_together_routes(app)
 
 PUBLIC_ENDPOINTS = {
     'login',
@@ -70,6 +72,9 @@ __all__ = [
     'FriendCircle',
     'CircleMember',
     'BrokenReport',
+    'WatchRoom',
+    'WatchRoomMember',
+    'WatchRoomMessage',
 ]
 
 if __name__ == '__main__':

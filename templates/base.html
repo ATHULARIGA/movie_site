@@ -1131,7 +1131,7 @@
     </style>
     {% block extra_styles %}{% endblock %}
 </head>
-{% set on_anime_page = (request.endpoint in ['anime_home', 'anime_genre', 'anime_studio'] or request.args.get('mode') == 'anime' or request.args.get('type') == 'anime' or (movie is defined and (movie.media_type == 'anime' or 'Anime' in (movie.genre or '')))) %}
+{% set on_anime_page = (request.endpoint in ['anime_home', 'anime_genre', 'anime_studio', 'watch_together_create', 'watch_together_room'] or request.args.get('mode') == 'anime' or request.args.get('type') == 'anime' or (movie is defined and (movie.media_type == 'anime' or 'Anime' in (movie.genre or '')))) %}
 <body class="{% if on_anime_page %}anime-theme{% endif %}">
     {% if on_anime_page %}
         <aside class="az-left-rail" aria-label="Anime navigation">
@@ -1154,6 +1154,9 @@
             {% if current_user.is_authenticated %}
                 <a href="{{ url_for('watchlist') }}" class="az-rail-link {% if request.endpoint == 'watchlist' %}active{% endif %}" title="My List" aria-label="My List">
                     <svg fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 4h12a1 1 0 0 1 1 1v16l-7-4-7 4V5a1 1 0 0 1 1-1z"/></svg>
+                </a>
+                <a href="{{ url_for('watch_together_create') }}" class="az-rail-link {% if request.endpoint in ['watch_together_create', 'watch_together_room'] %}active{% endif %}" title="Watch Together" aria-label="Watch Together">
+                    <svg fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12a7 7 0 0 1 14 0M8.5 12a3.5 3.5 0 0 1 7 0"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><path stroke-linecap="round" d="M12 13.5V19M9 19h6"/></svg>
                 </a>
                 <a href="{{ url_for('circles') }}" class="az-rail-link {% if request.endpoint in ['circles', 'circle_detail'] %}active{% endif %}" title="Friend Circles" aria-label="Friend Circles">
                     <svg fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path stroke-linecap="round" d="M3 19c0-3 2.7-5 6-5s6 2 6 5M15.5 14.5c2.5 0 5.5 1.4 5.5 4.5"/></svg>

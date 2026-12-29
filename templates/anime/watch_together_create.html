@@ -1,0 +1,327 @@
+{% extends "base.html" %}
+{% block title %}Watch Together — Anime{% endblock %}
+
+{% block extra_styles %}
+<style>
+    :root {
+        --wt-crimson: #e63946;
+        --wt-gold: #f4c97a;
+        --wt-surface: rgba(18, 12, 16, 0.88);
+        --wt-border: rgba(255, 255, 255, 0.10);
+    }
+    .wt-create-shell {
+        width: min(1120px, 100%);
+        margin: 18px auto 48px;
+        display: grid;
+        grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+        gap: 20px;
+        align-items: start;
+    }
+    .wt-card {
+        background: var(--wt-surface);
+        border: 1px solid var(--wt-border);
+        border-radius: 14px;
+        padding: 22px;
+        backdrop-filter: blur(18px);
+    }
+    .wt-kicker {
+        display: inline-block;
+        color: var(--wt-gold);
+        font-size: 0.72rem;
+        font-weight: 800;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        margin-bottom: 6px;
+    }
+    .wt-card h1 {
+        font-family: "Noto Serif JP", Georgia, serif;
+        font-size: 1.55rem;
+        color: #fff;
+        margin-bottom: 6px;
+    }
+    .wt-sub {
+        color: rgba(245, 245, 247, 0.65);
+        font-size: 0.88rem;
+        margin-bottom: 18px;
+    }
+    .wt-form { display: flex; flex-direction: column; gap: 14px; }
+    .wt-field { display: flex; flex-direction: column; gap: 6px; }
+    .wt-field label {
+        font-size: 0.76rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: rgba(245, 245, 247, 0.7);
+    }
+    .wt-field input,
+    .wt-field select {
+        height: 42px;
+        border-radius: 9px;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        background: rgba(10, 8, 12, 0.85);
+        color: #fff;
+        padding: 0 12px;
+        font-size: 0.92rem;
+        outline: none;
+    }
+    .wt-field input:focus,
+    .wt-field select:focus {
+        border-color: var(--wt-crimson);
+        box-shadow: 0 0 0 3px rgba(230, 57, 70, 0.18);
+    }
+    .wt-grid-2 {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+    }
+    .wt-primary-btn {
+        height: 44px;
+        border-radius: 10px;
+        border: 1px solid rgba(230, 57, 70, 0.7);
+        background: linear-gradient(135deg, #e63946, #c1121f);
+        color: #fff;
+        font-weight: 800;
+        font-size: 0.94rem;
+        cursor: pointer;
+        transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .wt-primary-btn:hover { transform: translateY(-1px); box-shadow: 0 8px 24px rgba(230, 57, 70, 0.35); }
+    .wt-primary-btn:disabled { opacity: 0.55; cursor: wait; }
+    .wt-status {
+        font-size: 0.84rem;
+        color: #ff8fa3;
+        min-height: 18px;
+    }
+    .wt-preview {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 10px;
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .wt-preview img {
+        width: 48px;
+        height: 68px;
+        border-radius: 6px;
+        object-fit: cover;
+        flex-shrink: 0;
+    }
+    .wt-preview-title { font-weight: 700; color: #fff; font-size: 0.94rem; }
+    .wt-preview-meta { color: rgba(245, 245, 247, 0.58); font-size: 0.78rem; margin-top: 2px; }
+    .wt-join-row {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 18px;
+    }
+    .wt-join-row input {
+        flex: 1;
+        height: 40px;
+        border-radius: 9px;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        background: rgba(10, 8, 12, 0.85);
+        color: #fff;
+        padding: 0 12px;
+        font-size: 0.9rem;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+    }
+    .wt-join-row button {
+        height: 40px;
+        padding: 0 16px;
+        border-radius: 9px;
+        border: 1px solid rgba(244, 201, 122, 0.45);
+        background: rgba(244, 201, 122, 0.12);
+        color: var(--wt-gold);
+        font-weight: 700;
+        cursor: pointer;
+    }
+    .wt-room-list { display: flex; flex-direction: column; gap: 10px; }
+    .wt-room-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 11px 12px;
+        border-radius: 10px;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        background: rgba(255, 255, 255, 0.03);
+        text-decoration: none;
+        color: #fff;
+        transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .wt-room-item:hover {
+        border-color: rgba(230, 57, 70, 0.5);
+        background: rgba(230, 57, 70, 0.08);
+    }
+    .wt-room-item-title { font-weight: 700; font-size: 0.9rem; }
+    .wt-room-item-meta { font-size: 0.76rem; color: rgba(245, 245, 247, 0.58); margin-top: 2px; }
+    .wt-code-pill {
+        padding: 4px 8px;
+        border-radius: 6px;
+        background: rgba(244, 201, 122, 0.12);
+        border: 1px solid rgba(244, 201, 122, 0.35);
+        color: var(--wt-gold);
+        font-size: 0.74rem;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        white-space: nowrap;
+    }
+    .wt-empty {
+        text-align: center;
+        padding: 24px 12px;
+        color: rgba(245, 245, 247, 0.48);
+        font-size: 0.85rem;
+        border: 1px dashed rgba(255, 255, 255, 0.12);
+        border-radius: 10px;
+    }
+    @media (max-width: 860px) {
+        .wt-create-shell { grid-template-columns: 1fr; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<main class="wt-create-shell">
+    <section class="wt-card">
+        <span class="wt-kicker">Watch Together</span>
+        <h1>Create a Watch Room</h1>
+        <p class="wt-sub">Watch anime in sync with friends — shared episode, server, live chat, and host playback timer.</p>
+
+        <form id="wt-create-form" class="wt-form">
+            {% if selected_movie %}
+            <div class="wt-preview">
+                {% if selected_movie.poster_url %}
+                <img src="{{ selected_movie.poster_url }}" alt="{{ selected_movie.title }}">
+                {% endif %}
+                <div>
+                    <div class="wt-preview-title">{{ selected_movie.title }}</div>
+                    <div class="wt-preview-meta">{{ selected_movie.year }} · {{ selected_movie.genre }}</div>
+                </div>
+            </div>
+            <input type="hidden" id="wt-movie-id" name="movie_id" value="{{ selected_movie.id }}">
+            {% else %}
+            <div class="wt-field">
+                <label for="wt-movie-id">Anime Title</label>
+                <select id="wt-movie-id" name="movie_id" required>
+                    {% for m in anime_movies %}
+                    <option value="{{ m.id }}">{{ m.title }} ({{ m.year }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+            {% endif %}
+
+            <div class="wt-grid-2">
+                <div class="wt-field">
+                    <label for="wt-season">Season</label>
+                    <input id="wt-season" name="season" type="number" min="1" value="{{ prefill_season }}" required>
+                </div>
+                <div class="wt-field">
+                    <label for="wt-episode">Episode</label>
+                    <input id="wt-episode" name="episode" type="number" min="1" value="{{ prefill_ep }}" required>
+                </div>
+            </div>
+
+            <div class="wt-grid-2">
+                <div class="wt-field">
+                    <label for="wt-language">Audio</label>
+                    <select id="wt-language" name="language">
+                        <option value="sub" {% if prefill_lang == 'sub' %}selected{% endif %}>SUB</option>
+                        <option value="dub" {% if prefill_lang == 'dub' %}selected{% endif %}>DUB</option>
+                    </select>
+                </div>
+                <div class="wt-field">
+                    <label for="wt-server">Server</label>
+                    <select id="wt-server" name="server">
+                        {% for srv in valid_servers %}
+                        <option value="{{ srv }}" {% if prefill_server == srv %}selected{% endif %}>{{ srv }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <div id="wt-create-status" class="wt-status"></div>
+            <button id="wt-create-btn" class="wt-primary-btn" type="submit">Create Room &amp; Get Invite Link</button>
+        </form>
+    </section>
+
+    <aside class="wt-card">
+        <span class="wt-kicker">Join Friends</span>
+        <h1>Active Rooms</h1>
+        <p class="wt-sub">Enter an 8-character room code or hop into a live room below.</p>
+
+        <form id="wt-join-form" class="wt-join-row">
+            <input id="wt-join-code" type="text" maxlength="12" placeholder="ROOM CODE" autocomplete="off" required>
+            <button type="submit">Join</button>
+        </form>
+
+        {% if active_rooms %}
+        <div class="wt-room-list">
+            {% for r in active_rooms %}
+            <a href="{{ url_for('watch_together_room', room_code=r.room_code) }}" class="wt-room-item">
+                <div>
+                    <div class="wt-room-item-title">{{ r.movie.title if r.movie else 'Anime' }}</div>
+                    <div class="wt-room-item-meta">S{{ r.season }} · Ep {{ r.episode }} · {{ r.language|upper }} · {{ r.members|length }} watching</div>
+                </div>
+                <span class="wt-code-pill">{{ r.room_code }}</span>
+            </a>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="wt-empty">No active watch rooms yet. Create one to invite friends!</div>
+        {% endif %}
+    </aside>
+</main>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+(function () {
+    const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
+    const form = document.getElementById('wt-create-form');
+    const btn = document.getElementById('wt-create-btn');
+    const statusEl = document.getElementById('wt-create-status');
+
+    form?.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        statusEl.textContent = '';
+        btn.disabled = true;
+        btn.textContent = 'Creating room…';
+        try {
+            const res = await fetch('/api/watch-together/rooms', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': csrf,
+                },
+                body: JSON.stringify({
+                    movie_id: document.getElementById('wt-movie-id').value,
+                    season: document.getElementById('wt-season').value,
+                    episode: document.getElementById('wt-episode').value,
+                    language: document.getElementById('wt-language').value,
+                    server: document.getElementById('wt-server').value,
+                }),
+            });
+            const data = await res.json();
+            if (!res.ok || !data.success) {
+                throw new Error(data.message || 'Could not create room');
+            }
+            window.location.href = '/watch-together/' + encodeURIComponent(data.room_code);
+        } catch (err) {
+            statusEl.textContent = err.message || 'Failed to create room';
+            btn.disabled = false;
+            btn.textContent = 'Create Room & Get Invite Link';
+        }
+    });
+
+    document.getElementById('wt-join-form')?.addEventListener('submit', function (e) {
+        e.preventDefault();
+        const code = (document.getElementById('wt-join-code').value || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+        if (code) {
+            window.location.href = '/watch-together/' + encodeURIComponent(code);
+        }
+    });
+})();
+</script>
+{% endblock %}

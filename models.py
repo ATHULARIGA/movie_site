@@ -97,3 +97,52 @@ class BrokenReport(db.Model):
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     movie = db.relationship('Movie')
     user = db.relationship('User')
+
+
+class WatchRoom(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    room_code = db.Column(db.String(12), unique=True, nullable=False, index=True)
+    movie_id = db.Column(db.Integer, db.ForeignKey('movie.id'), nullable=False)
+    season = db.Column(db.Integer, nullable=False, default=1)
+    episode = db.Column(db.Integer, nullable=False, default=1)
+    language = db.Column(db.String(8), nullable=False, default='sub')
+    server = db.Column(db.String(24), nullable=False, default='HD-1')
+    host_user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
+    is_paused = db.Column(db.Boolean, nullable=False, default=True)
+    position_sec = db.Column(db.Float, nullable=False, default=0.0)
+    playback_rate = db.Column(db.Float, nullable=False, default=1.0)
+    playback_seq = db.Column(db.Integer, nullable=False, default=1)
+    playback_event = db.Column(db.String(24), nullable=False, default='created')
+    playback_updated_by = db.Column(db.String(80), nullable=True)
+    playback_updated_at = db.Column(db.DateTime, default=datetime.utcnow)
+    state_seq = db.Column(db.Integer, nullable=False, default=1)
+    chat_seq = db.Column(db.Integer, nullable=False, default=0)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow)
+    expires_at = db.Column(db.DateTime, nullable=False)
+    movie = db.relationship('Movie')
+    host = db.relationship('User')
+    members = db.relationship('WatchRoomMember', backref='room', cascade='all, delete-orphan')
+    messages = db.relationship('WatchRoomMessage', backref='room', cascade='all, delete-orphan')
+
+
+class WatchRoomMember(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    room_id = db.Column(db.Integer, db.ForeignKey('watch_room.id'), nullable=False)
+    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
+    display_name = db.Column(db.String(80), nullable=False)
+    joined_at = db.Column(db.DateTime, default=datetime.utcnow)
+    last_seen = db.Column(db.DateTime, default=datetime.utcnow)
+    user = db.relationship('User')
+    __table_args__ = (db.UniqueConstraint('room_id', 'user_id', name='uq_watch_room_user'),)
+
+
+class WatchRoomMessage(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    room_id = db.Column(db.Integer, db.ForeignKey('watch_room.id'), nullable=False)
+    seq = db.Column(db.Integer, nullable=False)
+    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=True)
+    author = db.Column(db.String(80), nullable=False)
+    body = db.Column(db.String(500), nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    user = db.relationship('User')

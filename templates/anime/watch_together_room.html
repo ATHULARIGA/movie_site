@@ -1,0 +1,694 @@
+{% extends "base.html" %}
+{% block title %}{{ room_data.movie_title }} · Watch Together{% endblock %}
+
+{% block extra_styles %}
+<style>
+    :root {
+        --wt-crimson: #e63946;
+        --wt-gold: #f4c97a;
+        --wt-surface: rgba(18, 12, 16, 0.9);
+        --wt-border: rgba(255, 255, 255, 0.1);
+    }
+    .wt-room-shell {
+        width: min(1420px, 100%);
+        margin: 10px auto 48px;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 360px;
+        gap: 18px;
+        align-items: start;
+    }
+    .wt-room-main,
+    .wt-panel {
+        background: var(--wt-surface);
+        border: 1px solid var(--wt-border);
+        border-radius: 14px;
+        backdrop-filter: blur(18px);
+    }
+    .wt-room-main { padding: 14px; }
+    .wt-room-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        margin-bottom: 12px;
+        flex-wrap: wrap;
+    }
+    .wt-kicker {
+        display: inline-block;
+        color: var(--wt-gold);
+        font-size: 0.72rem;
+        font-weight: 800;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+    }
+    .wt-title-wrap h1 {
+        font-family: "Noto Serif JP", Georgia, serif;
+        font-size: clamp(1.08rem, 2vw, 1.48rem);
+        color: #fff;
+        margin: 2px 0 0;
+    }
+    .wt-title-wrap p {
+        margin: 2px 0 0;
+        color: rgba(245, 245, 247, 0.6);
+        font-size: 0.86rem;
+    }
+    .wt-room-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+    .wt-ghost-btn {
+        height: 36px;
+        padding: 0 13px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 8px;
+        color: rgba(245, 245, 247, 0.86);
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        font-size: 0.82rem;
+        font-weight: 700;
+        cursor: pointer;
+        text-decoration: none;
+        transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .wt-ghost-btn:hover {
+        border-color: rgba(255, 255, 255, 0.28);
+        background: rgba(255, 255, 255, 0.09);
+    }
+    .wt-ghost-btn.danger:hover {
+        border-color: rgba(230, 57, 70, 0.6);
+        background: rgba(230, 57, 70, 0.16);
+        color: #ff8fa3;
+    }
+    .wt-player-wrap {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 16 / 9;
+        overflow: hidden;
+        border-radius: 10px;
+        background: #000;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .wt-player-wrap iframe {
+        width: 100%;
+        height: 100%;
+        border: 0;
+        display: block;
+    }
+    .wt-guest-overlay {
+        position: absolute;
+        top: 10px;
+        left: 10px;
+        z-index: 6;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 5px 12px;
+        border-radius: 999px;
+        background: rgba(0, 0, 0, 0.72);
+        backdrop-filter: blur(6px);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        color: rgba(255, 255, 255, 0.82);
+        font-size: 0.74rem;
+        font-weight: 700;
+        pointer-events: none;
+    }
+    .wt-guest-overlay.is-hidden { display: none; }
+
+    /* Sync Strip & Host Timer */
+    .wt-sync-strip {
+        margin-top: 12px;
+        padding: 12px 14px;
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.035);
+        border: 1px solid rgba(255, 255, 255, 0.07);
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+    .wt-sync-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+    }
+    .wt-group-label {
+        font-size: 0.68rem;
+        font-weight: 800;
+        letter-spacing: 0.09em;
+        text-transform: uppercase;
+        color: rgba(245, 245, 247, 0.5);
+        margin-bottom: 6px;
+        display: block;
+    }
+    .wt-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+    .wt-pill {
+        height: 30px;
+        padding: 0 11px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        background: rgba(255, 255, 255, 0.04);
+        color: rgba(245, 245, 247, 0.78);
+        font-size: 0.78rem;
+        font-weight: 700;
+        cursor: pointer;
+    }
+    .wt-pill.active {
+        color: #fff;
+        background: var(--wt-crimson);
+        border-color: var(--wt-crimson);
+    }
+    .wt-pill:disabled { opacity: 0.45; cursor: not-allowed; }
+    .wt-ep-controls { display: flex; align-items: center; gap: 6px; }
+    .wt-ep-controls input {
+        width: 58px;
+        height: 30px;
+        border-radius: 7px;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        background: rgba(0, 0, 0, 0.4);
+        color: #fff;
+        text-align: center;
+        font-size: 0.82rem;
+    }
+    .wt-timer-bar {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding-top: 10px;
+        border-top: 1px solid rgba(255, 255, 255, 0.07);
+        flex-wrap: wrap;
+    }
+    .wt-timer-display {
+        font-variant-numeric: tabular-nums;
+        font-weight: 800;
+        font-size: 0.96rem;
+        color: var(--wt-gold);
+        min-width: 62px;
+    }
+    .wt-sync-status {
+        margin-left: auto;
+        font-size: 0.78rem;
+        color: rgba(245, 245, 247, 0.62);
+    }
+
+    /* Sidebar: Viewers + Chat */
+    .wt-room-side { display: flex; flex-direction: column; gap: 14px; }
+    .wt-panel-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 12px 14px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+        font-size: 0.76rem;
+        font-weight: 800;
+        letter-spacing: 0.09em;
+        text-transform: uppercase;
+        color: rgba(245, 245, 247, 0.8);
+    }
+    .wt-count-badge {
+        padding: 2px 8px;
+        border-radius: 999px;
+        background: rgba(230, 57, 70, 0.2);
+        color: #ff8fa3;
+        font-size: 0.72rem;
+    }
+    .wt-members {
+        padding: 10px 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        max-height: 200px;
+        overflow-y: auto;
+    }
+    .wt-member {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 7px 9px;
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.035);
+    }
+    .wt-member-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .wt-avatar {
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #e63946, #7a1c28);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.74rem;
+        font-weight: 800;
+        color: #fff;
+        flex-shrink: 0;
+    }
+    .wt-member-name {
+        font-size: 0.84rem;
+        font-weight: 600;
+        color: #fff;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .wt-host-tag {
+        padding: 2px 6px;
+        border-radius: 5px;
+        background: rgba(244, 201, 122, 0.16);
+        border: 1px solid rgba(244, 201, 122, 0.4);
+        color: var(--wt-gold);
+        font-size: 0.65rem;
+        font-weight: 800;
+        letter-spacing: 0.06em;
+    }
+    .wt-chat-panel { display: flex; flex-direction: column; height: 460px; }
+    .wt-chat-list {
+        flex: 1;
+        overflow-y: auto;
+        padding: 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+    .wt-msg {
+        padding: 8px 10px;
+        border-radius: 9px;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+    .wt-msg-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 3px;
+    }
+    .wt-msg-author { font-size: 0.76rem; font-weight: 700; color: var(--wt-gold); }
+    .wt-msg-time { font-size: 0.68rem; color: rgba(245, 245, 247, 0.4); }
+    .wt-msg-body { font-size: 0.85rem; color: rgba(245, 245, 247, 0.9); word-break: break-word; }
+    .wt-chat-form {
+        display: flex;
+        gap: 8px;
+        padding: 10px 12px;
+        border-top: 1px solid rgba(255, 255, 255, 0.07);
+    }
+    .wt-chat-form input {
+        flex: 1;
+        height: 36px;
+        border-radius: 8px;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        background: rgba(0, 0, 0, 0.45);
+        color: #fff;
+        padding: 0 11px;
+        font-size: 0.86rem;
+        outline: none;
+    }
+    .wt-chat-form input:focus { border-color: var(--wt-crimson); }
+    .wt-chat-form button {
+        height: 36px;
+        padding: 0 14px;
+        border-radius: 8px;
+        border: 0;
+        background: var(--wt-crimson);
+        color: #fff;
+        font-weight: 800;
+        font-size: 0.82rem;
+        cursor: pointer;
+    }
+    @media (max-width: 980px) {
+        .wt-room-shell { grid-template-columns: 1fr; }
+        .wt-chat-panel { height: 360px; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<main class="wt-room-shell">
+    <section class="wt-room-main">
+        <div class="wt-room-top">
+            <div class="wt-title-wrap">
+                <span class="wt-kicker">Room {{ room_data.room_code }}</span>
+                <h1>{{ room_data.movie_title }}</h1>
+                <p id="wt-ep-subtitle">Season {{ room_data.season }} · Episode {{ room_data.episode }} · {{ room_data.language|upper }}</p>
+            </div>
+            <div class="wt-room-actions">
+                <a class="wt-ghost-btn" id="wt-open-solo" href="{{ url_for('movie_detail', id=room_data.movie_id, season=room_data.season, ep=room_data.episode) }}">Solo View</a>
+                <button class="wt-ghost-btn" id="wt-copy-link" type="button">Copy Invite Link</button>
+                <button class="wt-ghost-btn danger" id="wt-leave-btn" type="button">Leave</button>
+            </div>
+        </div>
+
+        <div class="wt-player-wrap">
+            <iframe id="wt-player" src="" allowfullscreen allow="autoplay; fullscreen"></iframe>
+            <div id="wt-guest-overlay" class="wt-guest-overlay {% if room_data.is_host %}is-hidden{% endif %}">
+                <span>🔒</span><span>Host controls episode &amp; sync</span>
+            </div>
+        </div>
+
+        <div class="wt-sync-strip">
+            <div class="wt-sync-row">
+                <div>
+                    <span class="wt-group-label">Server</span>
+                    <div id="wt-server-pills" class="wt-pills"></div>
+                </div>
+                <div>
+                    <span class="wt-group-label">Audio</span>
+                    <div id="wt-lang-pills" class="wt-pills">
+                        <button type="button" class="wt-pill" data-lang="sub">SUB</button>
+                        <button type="button" class="wt-pill" data-lang="dub">DUB</button>
+                    </div>
+                </div>
+                {% if room_data.is_series %}
+                <div>
+                    <span class="wt-group-label">Episode (Host)</span>
+                    <div class="wt-ep-controls">
+                        <input id="wt-ep-input" type="number" min="1" value="{{ room_data.episode }}" aria-label="Episode number">
+                        <button type="button" class="wt-pill" id="wt-ep-go">Switch</button>
+                        <button type="button" class="wt-pill" id="wt-ep-next">Next ›</button>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+
+            <div class="wt-timer-bar">
+                <span class="wt-group-label" style="margin:0;">Sync Timer</span>
+                <span id="wt-timer" class="wt-timer-display">0:00</span>
+                <button type="button" class="wt-pill" id="wt-play-pause">Start</button>
+                <button type="button" class="wt-pill" id="wt-back-10">-10s</button>
+                <button type="button" class="wt-pill" id="wt-fwd-10">+10s</button>
+                <button type="button" class="wt-pill" id="wt-reset-0">0:00</button>
+                <span id="wt-sync-status" class="wt-sync-status">Synced</span>
+            </div>
+        </div>
+    </section>
+
+    <aside class="wt-room-side">
+        <section class="wt-panel">
+            <div class="wt-panel-head">
+                <span>Viewers</span>
+                <span id="wt-member-count" class="wt-count-badge">0</span>
+            </div>
+            <div id="wt-members" class="wt-members"></div>
+        </section>
+
+        <section class="wt-panel wt-chat-panel">
+            <div class="wt-panel-head">
+                <span>Live Chat</span>
+                <span id="wt-chat-count" class="wt-count-badge">0</span>
+            </div>
+            <div id="wt-chat-list" class="wt-chat-list"></div>
+            <form id="wt-chat-form" class="wt-chat-form">
+                <input id="wt-chat-input" type="text" maxlength="500" autocomplete="off" placeholder="Send a message…">
+                <button type="submit">Send</button>
+            </form>
+        </section>
+    </aside>
+</main>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+window.WT_CONFIG = {
+    room: {{ room_data | tojson }},
+    stream: {{ stream_ctx | tojson }}
+};
+(function () {
+    const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
+    const stream = window.WT_CONFIG.stream || {};
+    let room = window.WT_CONFIG.room;
+    let sinceChatSeq = 0;
+    let currentIframeSrc = '';
+    let clockOffset = (room.server_time || (Date.now() / 1000)) - (Date.now() / 1000);
+
+    function fmt(sec) {
+        sec = Math.max(0, Math.floor(sec || 0));
+        const h = Math.floor(sec / 3600);
+        const m = Math.floor((sec % 3600) / 60);
+        const s = sec % 60;
+        return h ? `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}` : `${m}:${String(s).padStart(2, '0')}`;
+    }
+
+    function buildEmbedUrl(r) {
+        const s = r.season || 1;
+        const ep = r.episode || 1;
+        const tmdb = stream.tmdb_id;
+        const mal = stream.mal_id;
+        const ani = stream.anilist_id;
+        const isSeason = !!stream.is_season_entry;
+        const isSeries = !!stream.is_series;
+
+        if (!isSeries) {
+            if (r.server === 'HD-2' && tmdb) return `https://vidsrc.xyz/embed/movie/${tmdb}`;
+            if (r.server === 'Server 3' && tmdb) return `https://www.2embed.cc/embed/${tmdb}`;
+            if (r.server === 'Server 4' && tmdb) return `https://multiembed.mov/?video_id=${tmdb}&tmdb=1`;
+            return tmdb ? `https://vidfast.vc/movie/${tmdb}?autoPlay=false&theme=e63946` : '';
+        }
+
+        if (r.server === 'HD-1') {
+            if (isSeason && mal) return `https://api.aniflow.cc/embed/anime/mal/${mal}/${ep}`;
+            if (isSeason && ani) return `https://api.aniflow.cc/embed/anime/ani/${ani}/${ep}`;
+            if (tmdb) return `https://vidfast.vc/tv/${tmdb}/${s}/${ep}?autoPlay=false&theme=e63946`;
+            if (mal) return `https://api.aniflow.cc/embed/anime/mal/${mal}/${ep}`;
+            if (ani) return `https://api.aniflow.cc/embed/anime/ani/${ani}/${ep}`;
+        }
+        if (r.server === 'HD-2') {
+            if (mal) return `https://api.aniflow.cc/embed/anime/mal/${mal}/${ep}`;
+            if (tmdb) return `https://vidsrc.xyz/embed/tv/${tmdb}/${s}/${ep}`;
+        }
+        if (r.server === 'Server 3') {
+            if (tmdb) return `https://vidfast.vc/tv/${tmdb}/${s}/${ep}?autoPlay=false&theme=e63946`;
+            if (ani) return `https://api.aniflow.cc/embed/anime/ani/${ani}/${ep}`;
+        }
+        if (r.server === 'Server 4') {
+            if (tmdb) return `https://multiembed.mov/?video_id=${tmdb}&tmdb=1&s=${s}&e=${ep}`;
+            if (mal) return `https://api.aniflow.cc/embed/anime/mal/${mal}/${ep}`;
+        }
+        return '';
+    }
+
+    function computeCurrentPos() {
+        const pb = room.playback || {};
+        let pos = Number(pb.position || 0);
+        if (!pb.paused && pb.updated_at) {
+            const nowSec = (Date.now() / 1000) + clockOffset;
+            pos += Math.max(0, nowSec - pb.updated_at) * (pb.rate || 1);
+        }
+        return pos;
+    }
+
+    function postEvent(payload) {
+        return fetch('/api/watch-together/rooms/' + encodeURIComponent(room.room_code) + '/events', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrf,
+            },
+            body: JSON.stringify(Object.assign({ since_chat_seq: sinceChatSeq }, payload)),
+        })
+        .then(res => res.json().then(d => ({ ok: res.ok, data: d })))
+        .then(({ ok, data }) => {
+            if (!ok || !data.success) throw new Error(data.message || 'Action failed');
+            if (data.room) applySnapshot(data.room);
+        })
+        .catch(err => {
+            document.getElementById('wt-sync-status').textContent = err.message || 'Sync paused';
+        });
+    }
+
+    function renderMembers() {
+        const el = document.getElementById('wt-members');
+        const count = document.getElementById('wt-member-count');
+        const members = room.members || [];
+        count.textContent = members.length;
+        el.innerHTML = '';
+        members.forEach(m => {
+            const row = document.createElement('div');
+            row.className = 'wt-member';
+            const left = document.createElement('div');
+            left.className = 'wt-member-left';
+            const av = document.createElement('span');
+            av.className = 'wt-avatar';
+            av.textContent = (m.name || 'V').slice(0, 1).toUpperCase();
+            const name = document.createElement('span');
+            name.className = 'wt-member-name';
+            name.textContent = m.name + (m.is_self ? ' (You)' : '');
+            left.appendChild(av);
+            left.appendChild(name);
+            row.appendChild(left);
+            if (m.is_host) {
+                const tag = document.createElement('span');
+                tag.className = 'wt-host-tag';
+                tag.textContent = 'HOST';
+                row.appendChild(tag);
+            }
+            el.appendChild(row);
+        });
+    }
+
+    function appendMessages(msgs) {
+        if (!msgs || !msgs.length) return;
+        const list = document.getElementById('wt-chat-list');
+        const nearBottom = (list.scrollHeight - list.scrollTop - list.clientHeight) < 80;
+        msgs.forEach(msg => {
+            if (msg.seq <= sinceChatSeq) return;
+            sinceChatSeq = Math.max(sinceChatSeq, msg.seq);
+            const card = document.createElement('div');
+            card.className = 'wt-msg';
+            const head = document.createElement('div');
+            head.className = 'wt-msg-head';
+            const author = document.createElement('span');
+            author.className = 'wt-msg-author';
+            author.textContent = msg.author;
+            const time = document.createElement('span');
+            time.className = 'wt-msg-time';
+            try {
+                time.textContent = msg.created_at ? new Date(msg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
+            } catch (e) { time.textContent = ''; }
+            head.appendChild(author);
+            head.appendChild(time);
+            const body = document.createElement('div');
+            body.className = 'wt-msg-body';
+            body.innerHTML = msg.body; // already escaped server-side
+            card.appendChild(head);
+            card.appendChild(body);
+            list.appendChild(card);
+        });
+        document.getElementById('wt-chat-count').textContent = sinceChatSeq;
+        if (nearBottom) list.scrollTop = list.scrollHeight;
+    }
+
+    function renderControls() {
+        const isHost = !!room.is_host;
+        document.getElementById('wt-guest-overlay').classList.toggle('is-hidden', isHost);
+        document.getElementById('wt-ep-subtitle').textContent = `Season ${room.season} · Episode ${room.episode} · ${(room.language || 'sub').toUpperCase()}`;
+        const solo = document.getElementById('wt-open-solo');
+        if (solo) solo.href = `/movie/${room.movie_id}?season=${room.season}&ep=${room.episode}`;
+
+        const srvWrap = document.getElementById('wt-server-pills');
+        srvWrap.innerHTML = '';
+        (room.servers || []).forEach(srv => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'wt-pill' + (srv === room.server ? ' active' : '');
+            b.textContent = srv;
+            b.disabled = !isHost;
+            b.onclick = () => postEvent({ type: 'server_change', server: srv });
+            srvWrap.appendChild(b);
+        });
+
+        document.querySelectorAll('#wt-lang-pills .wt-pill').forEach(b => {
+            b.classList.toggle('active', b.dataset.lang === room.language);
+            b.disabled = !isHost;
+            b.onclick = () => postEvent({ type: 'language_change', language: b.dataset.lang });
+        });
+
+        const epInput = document.getElementById('wt-ep-input');
+        const epGo = document.getElementById('wt-ep-go');
+        const epNext = document.getElementById('wt-ep-next');
+        if (epInput && document.activeElement !== epInput) epInput.value = room.episode;
+        if (epInput) epInput.disabled = !isHost;
+        if (epGo) epGo.disabled = !isHost;
+        if (epNext) epNext.disabled = !isHost;
+
+        const playBtn = document.getElementById('wt-play-pause');
+        const pb = room.playback || {};
+        playBtn.textContent = pb.paused ? '▶ Start' : '⏸ Pause';
+        playBtn.classList.toggle('active', !pb.paused);
+        ['wt-play-pause', 'wt-back-10', 'wt-fwd-10', 'wt-reset-0'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.disabled = !isHost;
+        });
+
+        const desired = buildEmbedUrl(room);
+        const iframe = document.getElementById('wt-player');
+        if (desired && desired !== currentIframeSrc) {
+            currentIframeSrc = desired;
+            iframe.src = desired;
+        }
+    }
+
+    function applySnapshot(next) {
+        if (next.server_time) {
+            clockOffset = next.server_time - (Date.now() / 1000);
+        }
+        room = next;
+        renderControls();
+        renderMembers();
+        appendMessages(next.messages || []);
+        const pb = room.playback || {};
+        document.getElementById('wt-sync-status').textContent = pb.paused
+            ? `Paused · ${pb.updated_by || 'Host'}`
+            : `Playing · ${pb.updated_by || 'Host'}`;
+    }
+
+    function poll() {
+        fetch(`/api/watch-together/rooms/${encodeURIComponent(room.room_code)}/snapshot?since_chat_seq=${sinceChatSeq}`)
+            .then(r => r.json())
+            .then(d => { if (d.success && d.room) applySnapshot(d.room); })
+            .catch(() => {});
+    }
+
+    // Bind host timer controls
+    document.getElementById('wt-play-pause')?.addEventListener('click', () => {
+        const pb = room.playback || {};
+        postEvent({ type: pb.paused ? 'play' : 'pause', position: computeCurrentPos() });
+    });
+    document.getElementById('wt-back-10')?.addEventListener('click', () => {
+        postEvent({ type: 'seek', position: Math.max(0, computeCurrentPos() - 10) });
+    });
+    document.getElementById('wt-fwd-10')?.addEventListener('click', () => {
+        postEvent({ type: 'seek', position: computeCurrentPos() + 10 });
+    });
+    document.getElementById('wt-reset-0')?.addEventListener('click', () => {
+        postEvent({ type: 'seek', position: 0 });
+    });
+
+    // Episode controls
+    document.getElementById('wt-ep-go')?.addEventListener('click', () => {
+        const ep = Math.max(1, parseInt(document.getElementById('wt-ep-input').value || '1', 10));
+        postEvent({ type: 'episode_change', season: room.season, episode: ep });
+    });
+    document.getElementById('wt-ep-next')?.addEventListener('click', () => {
+        postEvent({ type: 'episode_change', season: room.season, episode: (room.episode || 1) + 1 });
+    });
+
+    // Copy Invite Link
+    document.getElementById('wt-copy-link')?.addEventListener('click', function () {
+        const url = window.location.href;
+        navigator.clipboard?.writeText(url).then(() => {
+            this.textContent = 'Copied Invite Link!';
+            setTimeout(() => { this.textContent = 'Copy Invite Link'; }, 1600);
+        });
+    });
+
+    // Leave Room
+    document.getElementById('wt-leave-btn')?.addEventListener('click', async () => {
+        await fetch('/api/watch-together/rooms/' + encodeURIComponent(room.room_code) + '/leave', {
+            method: 'POST',
+            headers: { 'X-CSRFToken': csrf },
+        }).catch(() => {});
+        window.location.href = '/watch-together/create';
+    });
+
+    // Chat form
+    document.getElementById('wt-chat-form')?.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        const input = document.getElementById('wt-chat-input');
+        const body = (input.value || '').trim();
+        if (!body) return;
+        input.value = '';
+        await postEvent({ type: 'chat', body });
+    });
+
+    // Initial render + loops
+    applySnapshot(room);
+    setInterval(() => {
+        document.getElementById('wt-timer').textContent = fmt(computeCurrentPos());
+    }, 500);
+    setInterval(poll, 2500);
+})();
+</script>
+{% endblock %}

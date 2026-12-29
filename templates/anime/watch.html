@@ -696,7 +696,7 @@
                     </div>
                     <div style="display:flex; align-items:center; gap:7px; flex-wrap:wrap;">
                         <button type="button" class="aw-btn-ghost" onclick="navigator.clipboard?.writeText(location.href).then(()=>{this.textContent='Copied!';setTimeout(()=>this.textContent='Share',1400);});">Share</button>
-                        <a href="{{ url_for('circles') }}" class="aw-btn-ghost" style="border-color:rgba(230,57,70,0.45); background:rgba(230,57,70,0.14); color:#ff8fa3;">Watch Together</a>
+                        <a href="{{ url_for('watch_together_create', movie_id=movie.id, season=season, ep=embed_episode) }}" class="aw-btn-ghost" style="border-color:rgba(230,57,70,0.45); background:rgba(230,57,70,0.14); color:#ff8fa3;">Watch Together</a>
                         <button type="button" class="aw-btn-ghost" style="border-color:rgba(244,201,122,0.42); color:var(--aw-gold);" onclick="openDownloadModal()">↓ Download</button>
                         <button type="button" class="aw-btn-ghost" id="report-broken-btn-2" onclick="reportBrokenStream()">⚑ Report</button>
                     </div>
