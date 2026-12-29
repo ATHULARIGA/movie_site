@@ -164,6 +164,10 @@ def fetch_tmdb_extras(tmdb_id, is_series: bool, season: int = 1, abs_ep=None) ->
         data = resp.json()
 
         if is_series:
+            last_aired = data.get('last_episode_to_air') or {}
+            last_season = last_aired.get('season_number')
+            last_ep_num = last_aired.get('episode_number')
+
             raw_seasons = sorted(
                 [
                     s for s in (data.get('seasons') or [])
@@ -173,12 +177,20 @@ def fetch_tmdb_extras(tmdb_id, is_series: bool, season: int = 1, abs_ep=None) ->
             )
             running = 1
             for s in raw_seasons:
+                snum = int(s['season_number'])
                 cnt = int(s.get('episode_count') or 0)
+                if isinstance(last_season, int) and last_season >= 1:
+                    if snum > last_season:
+                        # Skip future unaired seasons completely
+                        continue
+                    if snum == last_season and isinstance(last_ep_num, int) and 1 <= last_ep_num < cnt:
+                        # Cap current airing season to actually aired episodes
+                        cnt = last_ep_num
                 start_ep = running
                 end_ep = running + cnt - 1
                 extras['seasons'].append({
-                    'number': s['season_number'],
-                    'name': s.get('name') or f"Season {s['season_number']}",
+                    'number': snum,
+                    'name': s.get('name') or f"Season {snum}",
                     'episode_count': cnt,
                     'start_ep': start_ep,
                     'end_ep': end_ep,
