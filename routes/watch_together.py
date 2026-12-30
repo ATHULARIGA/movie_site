@@ -472,7 +472,9 @@ def register_watch_together_routes(app):
             db.session.delete(member)
             db.session.flush()
         remaining = WatchRoomMember.query.filter_by(room_id=room.id).order_by(WatchRoomMember.joined_at.asc()).all()
-        if remaining and room.host_user_id == current_user.id:
+        if not remaining:
+            db.session.delete(room)
+        elif room.host_user_id == current_user.id:
             room.host_user_id = remaining[0].user_id
         db.session.commit()
         return jsonify({'success': True})

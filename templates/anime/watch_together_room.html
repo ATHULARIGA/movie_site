@@ -326,7 +326,7 @@
 {% endblock %}
 
 {% block content %}
-<main class="wt-room-shell">
+<div class="wt-room-shell">
     <section class="wt-room-main">
         <div class="wt-room-top">
             <div class="wt-title-wrap">
@@ -342,7 +342,7 @@
         </div>
 
         <div class="wt-player-wrap">
-            <iframe id="wt-player" src="" allowfullscreen allow="autoplay; fullscreen"></iframe>
+            <iframe id="wt-player" src="" allow="autoplay; fullscreen"></iframe>
             <div id="wt-guest-overlay" class="wt-guest-overlay {% if room_data.is_host %}is-hidden{% endif %}">
                 <span>🔒</span><span>Host controls episode &amp; sync</span>
             </div>
@@ -406,7 +406,7 @@
             </form>
         </section>
     </aside>
-</main>
+</div>
 {% endblock %}
 
 {% block extra_scripts %}
@@ -458,7 +458,8 @@ window.WT_CONFIG = {
         }
         if (r.server === 'HD-2') {
             if (mal) return `https://api.aniflow.cc/embed/anime/mal/${mal}/${ep}?audio=${audioParam}`;
-            if (tmdb) return `https://vidsrc.xyz/embed/tv/${tmdb}/${s}/${ep}`;
+            if (ani) return `https://api.aniflow.cc/embed/anime/ani/${ani}/${ep}?audio=${audioParam}`;
+            if (tmdb) return `https://vidfast.vc/tv/${tmdb}/${s}/${ep}?autoPlay=false&theme=e63946`;
         }
         if (r.server === 'Server 3') {
             if (tmdb) return `https://vidfast.vc/tv/${tmdb}/${s}/${ep}?autoPlay=false&theme=e63946`;
