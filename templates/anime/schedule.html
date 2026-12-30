@@ -155,6 +155,46 @@
         color: rgba(245, 245, 247, 0.56);
         margin-top: 3px;
     }
+    .sc-head-actions {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+    .sc-toggle {
+        display: inline-flex;
+        padding: 3px;
+        border-radius: 999px;
+        background: rgba(18, 12, 16, 0.9);
+        border: 1px solid var(--sc-border);
+        gap: 2px;
+    }
+    .sc-toggle-btn {
+        height: 32px;
+        padding: 0 13px;
+        border: 0;
+        border-radius: 999px;
+        background: transparent;
+        color: rgba(245, 245, 247, 0.72);
+        font-size: 0.78rem;
+        font-weight: 700;
+        cursor: pointer;
+        transition: background 0.15s ease, color 0.15s ease;
+    }
+    .sc-toggle-btn.active {
+        background: var(--sc-crimson);
+        color: #fff;
+    }
+    .sc-badge-mylist {
+        font-size: 0.64rem;
+        font-weight: 800;
+        padding: 2px 6px;
+        border-radius: 999px;
+        background: rgba(244, 201, 122, 0.16);
+        border: 1px solid rgba(244, 201, 122, 0.42);
+        color: var(--sc-gold);
+        letter-spacing: 0.04em;
+    }
     .sc-empty {
         grid-column: 1 / -1;
         text-align: center;
@@ -178,7 +218,13 @@
             <h1>Airing Calendar</h1>
             <p class="sc-sub" id="sc-tz-label">Upcoming episodes in your local timezone.</p>
         </div>
-        <a href="{{ url_for('anime_browse') }}" class="btn btn-glass btn-sm">Browse Catalog</a>
+        <div class="sc-head-actions">
+            <div class="sc-toggle" role="group" aria-label="Schedule filter">
+                <button type="button" class="sc-toggle-btn active" id="sc-mode-all">All Airing</button>
+                <button type="button" class="sc-toggle-btn" id="sc-mode-mine">My Watching / Watched ({{ my_list_count }})</button>
+            </div>
+            <a href="{{ url_for('anime_browse') }}" class="btn btn-glass btn-sm">Browse Catalog</a>
+        </div>
     </div>
 
     <div class="sc-days" id="sc-days"></div>
@@ -189,10 +235,15 @@
 {% block extra_scripts %}
 <script>
 (function () {
-    const items = {{ schedule_items | tojson }};
+    const allItems = {{ schedule_items | tojson }};
     const daysEl = document.getElementById('sc-days');
     const listEl = document.getElementById('sc-list');
     const tzEl = document.getElementById('sc-tz-label');
+    const btnAll = document.getElementById('sc-mode-all');
+    const btnMine = document.getElementById('sc-mode-mine');
+
+    let onlyMyList = false;
+    try { onlyMyList = localStorage.getItem('cs_sched_filter') === 'mine'; } catch (e) {}
 
     try {
         const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -213,30 +264,50 @@
         return { text: `in ${Math.max(1, m)}m`, aired: false };
     }
 
-    // Build 7 day buckets starting today
-    const buckets = new Map();
     const dayTabs = [];
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     for (let i = 0; i < 7; i++) {
         const d = new Date(today);
         d.setDate(today.getDate() + i);
-        const key = dayKey(d);
-        buckets.set(key, []);
         dayTabs.push({
-            key,
+            key: dayKey(d),
             label: i === 0 ? 'Today' : (i === 1 ? 'Tomorrow' : d.toLocaleDateString([], { weekday: 'short' })),
             dateStr: d.toLocaleDateString([], { month: 'short', day: 'numeric' }),
         });
     }
 
-    items.forEach(item => {
-        if (!item.airing_at) return;
-        const k = dayKey(new Date(item.airing_at * 1000));
-        if (buckets.has(k)) buckets.get(k).push(item);
-    });
+    function buildBuckets() {
+        const buckets = new Map();
+        dayTabs.forEach(t => buckets.set(t.key, []));
+        const source = onlyMyList ? allItems.filter(it => it.in_my_list) : allItems;
+        source.forEach(item => {
+            if (!item.airing_at) return;
+            const k = dayKey(new Date(item.airing_at * 1000));
+            if (buckets.has(k)) buckets.get(k).push(item);
+        });
+        return buckets;
+    }
 
+    let buckets = buildBuckets();
     let activeKey = dayTabs[0].key;
+
+    function syncToggleUI() {
+        btnAll?.classList.toggle('active', !onlyMyList);
+        btnMine?.classList.toggle('active', onlyMyList);
+    }
+
+    function setFilter(mine) {
+        onlyMyList = !!mine;
+        try { localStorage.setItem('cs_sched_filter', onlyMyList ? 'mine' : 'all'); } catch (e) {}
+        buckets = buildBuckets();
+        syncToggleUI();
+        renderTabs();
+        renderList();
+    }
+
+    btnAll?.addEventListener('click', () => setFilter(false));
+    btnMine?.addEventListener('click', () => setFilter(true));
 
     function renderTabs() {
         daysEl.innerHTML = '';
@@ -259,7 +330,12 @@
         const rows = buckets.get(activeKey) || [];
         listEl.innerHTML = '';
         if (!rows.length) {
-            listEl.innerHTML = '<div class="sc-empty">No scheduled episodes found for this day.</div>';
+            if (onlyMyList) {
+                listEl.innerHTML = '<div class="sc-empty"><p>None of your Watching or Watched anime are scheduled to air on this day.</p><button type="button" class="btn btn-sm" style="margin-top:12px;" id="sc-show-all-btn">Show All Airing</button></div>';
+                document.getElementById('sc-show-all-btn')?.addEventListener('click', () => setFilter(false));
+            } else {
+                listEl.innerHTML = '<div class="sc-empty">No scheduled episodes found for this day.</div>';
+            }
             return;
         }
         const nowSec = Math.floor(Date.now() / 1000);
@@ -272,12 +348,14 @@
             a.href = item.url || ('/anime/open/' + item.anilist_id);
             const img = item.cover ? `<img class="sc-poster" src="${item.cover}" alt="" loading="lazy">` : '<div class="sc-poster"></div>';
             const score = item.score ? ` · ★ ${item.score}` : '';
-            a.innerHTML = `${img}<div class="sc-info"><div class="sc-time-row"><span class="sc-time">${timeStr}</span><span class="sc-countdown${cd.aired ? ' aired' : ''}">${cd.text}</span></div><div class="sc-title"></div><div class="sc-meta">Episode ${item.episode} · ${item.format || 'TV'}${score}</div></div>`;
+            const myBadge = item.in_my_list ? '<span class="sc-badge-mylist">MY LIST</span>' : '';
+            a.innerHTML = `${img}<div class="sc-info"><div class="sc-time-row"><span class="sc-time">${timeStr}</span><span class="sc-countdown${cd.aired ? ' aired' : ''}">${cd.text}</span>${myBadge}</div><div class="sc-title"></div><div class="sc-meta">Episode ${item.episode} · ${item.format || 'TV'}${score}</div></div>`;
             a.querySelector('.sc-title').textContent = item.title || 'Untitled';
             listEl.appendChild(a);
         });
     }
 
+    syncToggleUI();
     renderTabs();
     renderList();
     setInterval(renderList, 60000);

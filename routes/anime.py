@@ -219,7 +219,34 @@ def register_anime_routes(app):
     def anime_schedule():
         raw_items = fetch_anilist_schedule(days=7)
         items = _attach_local_urls(raw_items)
-        return render_template('anime/schedule.html', schedule_items=items)
+
+        my_titles = set()
+        if current_user.is_authenticated:
+            try:
+                wl_rows = (
+                    Watchlist.query.filter(
+                        Watchlist.user_id == current_user.id,
+                        Watchlist.status.in_(['watching', 'completed']),
+                    ).all()
+                )
+                for w in wl_rows:
+                    if w.movie and w.movie.title:
+                        my_titles.add(w.movie.title.strip().lower())
+                wh_rows = WatchHistory.query.filter_by(user_id=current_user.id).all()
+                for h in wh_rows:
+                    if h.movie and h.movie.title:
+                        my_titles.add(h.movie.title.strip().lower())
+            except Exception:
+                db.session.rollback()
+
+        my_count = 0
+        for item in items:
+            matched = (item.get('title') or '').strip().lower() in my_titles
+            item['in_my_list'] = matched
+            if matched:
+                my_count += 1
+
+        return render_template('anime/schedule.html', schedule_items=items, my_list_count=my_count)
 
     @app.route('/anime/browse')
     def anime_browse():
