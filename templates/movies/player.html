@@ -116,9 +116,9 @@
         const path = isTv ? `tv/{{ movie.tmdb_id }}/{{ season }}/{{ episode }}` : `movie/{{ movie.tmdb_id }}`;
         const urls = {
             1: `https://vidfast.vc/${path}?autoPlay=false`,
-            2: `https://vidlink.pro/${path}?primaryColor=ffffff&nextbutton=true`,
-            3: `https://vidsrc.me/embed/${path}`,
-            4: `https://vidsrc.to/embed/${path}`
+            2: `https://vidsrc.me/embed/${path}`,
+            3: `https://vidsrc.to/embed/${path}`,
+            4: `https://vidfast.vc/${path}?autoPlay=true`
         };
         frame.src = urls[num] || urls[1];
         [1, 2, 3, 4].forEach(i => {

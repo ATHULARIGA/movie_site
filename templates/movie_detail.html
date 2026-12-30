@@ -682,9 +682,9 @@
                     const path = isTv ? `tv/${tmdb}/{{ season }}/{{ embed_episode }}` : `movie/${tmdb}`;
                     const urls = {
                         1: `https://vidfast.vc/${path}?autoPlay=false`,
-                        2: `https://vidlink.pro/${path}?primaryColor=ffffff`,
-                        3: `https://vidsrc.me/embed/${path}`,
-                        4: `https://vidsrc.to/embed/${path}`
+                        2: `https://vidsrc.me/embed/${path}`,
+                        3: `https://vidsrc.to/embed/${path}`,
+                        4: `https://vidfast.vc/${path}?autoPlay=true`
                     };
                     if (typeof window.anime === 'function') {
                         anime({
@@ -1023,7 +1023,7 @@
             <button type="button" class="dl-modal-close" aria-label="Close" onclick="closeTrailerModal()">×</button>
         </div>
         <div style="position: relative; aspect-ratio: 16 / 9; border-radius: 14px; overflow: hidden; background: #000;">
-            <iframe id="trailer-iframe" src="" style="width: 100%; height: 100%; border: none;" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
+            <iframe id="trailer-iframe" src="" style="width: 100%; height: 100%; border: none;" allow="autoplay; encrypted-media; picture-in-picture; fullscreen"></iframe>
         </div>
     </div>
 </div>
