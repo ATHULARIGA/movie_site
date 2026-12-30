@@ -1072,18 +1072,18 @@
         const afMal = (isTv && malId) ? `https://api.aniflow.cc/embed/anime/mal/${malId}/${afEp}?audio=${audioParam}` : '';
         const afAni = (isTv && aniId) ? `https://api.aniflow.cc/embed/anime/ani/${aniId}/${afEp}?audio=${audioParam}` : '';
         const vfUrl = sPath ? `https://vidfast.vc/${sPath}?autoPlay=${autoPlayVal}&theme=e63946` : '';
-        const meUrl = tmdb ? (isTv ? `https://multiembed.mov/?video_id=${tmdb}&tmdb=1&s={{ season }}&e={{ embed_episode }}` : `https://multiembed.mov/?video_id=${tmdb}&tmdb=1`) : '';
+        const afKatana = (isTv && malId) ? `https://api.aniflow.cc/embed/anime/mal/${malId}/${afEp}?audio=${audioParam}&server=Katana` : ((isTv && aniId) ? `https://api.aniflow.cc/embed/anime/ani/${aniId}/${afEp}?audio=${audioParam}&server=Katana` : '');
         const preferAniflow = (currentLang === 'dub') || isSeasonEntry;
         const urls = (preferAniflow && (afMal || afAni)) ? {
             1: afMal || afAni,
             2: afAni || afMal || vfUrl,
             3: vfUrl || afAni || afMal,
-            4: meUrl || afAni || afMal
+            4: afKatana || vfUrl
         } : {
             1: vfUrl || afMal || afAni,
-            2: afMal || afAni || meUrl,
-            3: afAni || afMal || meUrl,
-            4: meUrl || afMal || afAni
+            2: afMal || afAni || vfUrl,
+            3: afAni || afMal || vfUrl,
+            4: afKatana || vfUrl
         };
         if (!urls[num]) return;
         if (frame.src !== urls[num]) frame.src = urls[num];
