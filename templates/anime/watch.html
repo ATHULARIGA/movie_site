@@ -1066,24 +1066,26 @@
         const aniId = '{{ anilist.anilist_id if (anilist and anilist.anilist_id) else "" }}';
         const afEp = isSeasonEntry ? {{ embed_episode }} : {{ current_abs_ep }};
         const audioParam = (currentLang === 'dub') ? 'english' : 'japanese';
+        const mpLang = (currentLang === 'dub') ? 'dub' : 'sub';
         const prefs = (typeof loadPrefs === 'function') ? loadPrefs() : {};
         const autoPlayVal = (prefs.autoplay === true) ? 'true' : 'false';
         const sPath = tmdb ? (isTv ? `tv/${tmdb}/{{ season }}/{{ embed_episode }}` : `movie/${tmdb}`) : '';
         const afMal = (isTv && malId) ? `https://api.aniflow.cc/embed/anime/mal/${malId}/${afEp}?audio=${audioParam}` : '';
         const afAni = (isTv && aniId) ? `https://api.aniflow.cc/embed/anime/ani/${aniId}/${afEp}?audio=${audioParam}` : '';
+        const mpMal = (isTv && malId) ? `https://megaplay.buzz/stream/mal/${malId}/${afEp}/${mpLang}` : '';
+        const mpAni = (isTv && aniId) ? `https://megaplay.buzz/stream/ani/${aniId}/${afEp}/${mpLang}` : '';
         const vfUrl = sPath ? `https://vidfast.vc/${sPath}?autoPlay=${autoPlayVal}&theme=e63946` : '';
-        const afKatana = (isTv && malId) ? `https://api.aniflow.cc/embed/anime/mal/${malId}/${afEp}?audio=${audioParam}&server=Katana` : ((isTv && aniId) ? `https://api.aniflow.cc/embed/anime/ani/${aniId}/${afEp}?audio=${audioParam}&server=Katana` : '');
         const preferAniflow = (currentLang === 'dub') || isSeasonEntry;
         const urls = (preferAniflow && (afMal || afAni)) ? {
             1: afMal || afAni,
-            2: afAni || afMal || vfUrl,
-            3: vfUrl || afAni || afMal,
-            4: afKatana || vfUrl
+            2: mpMal || mpAni || vfUrl,
+            3: vfUrl || mpAni || mpMal,
+            4: mpAni || mpMal || afAni
         } : {
             1: vfUrl || afMal || afAni,
-            2: afMal || afAni || vfUrl,
-            3: afAni || afMal || vfUrl,
-            4: afKatana || vfUrl
+            2: mpMal || mpAni || afMal,
+            3: afMal || afAni || mpAni,
+            4: mpAni || mpMal || afAni
         };
         if (!urls[num]) return;
         if (frame.src !== urls[num]) frame.src = urls[num];

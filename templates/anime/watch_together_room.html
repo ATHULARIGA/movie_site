@@ -440,12 +440,13 @@ window.WT_CONFIG = {
         const isSeason = !!stream.is_season_entry;
         const isSeries = !!stream.is_series;
         const audioParam = (r.language === 'dub') ? 'english' : 'japanese';
+        const mpLang = (r.language === 'dub') ? 'dub' : 'sub';
         const preferAniflow = isSeason || (r.language === 'dub');
 
         if (!isSeries) {
-            if (r.server === 'HD-2' && mal) return `https://api.aniflow.cc/embed/anime/mal/${mal}/1?audio=${audioParam}`;
-            if (r.server === 'Server 3' && ani) return `https://api.aniflow.cc/embed/anime/ani/${ani}/1?audio=${audioParam}`;
-            if (r.server === 'Server 4' && mal) return `https://api.aniflow.cc/embed/anime/mal/${mal}/1?audio=${audioParam}&server=Katana`;
+            if (r.server === 'HD-2' && mal) return `https://megaplay.buzz/stream/mal/${mal}/1/${mpLang}`;
+            if (r.server === 'Server 3' && ani) return `https://megaplay.buzz/stream/ani/${ani}/1/${mpLang}`;
+            if (r.server === 'Server 4' && mal) return `https://api.aniflow.cc/embed/anime/mal/${mal}/1?audio=${audioParam}`;
             return tmdb ? `https://vidfast.vc/movie/${tmdb}?autoPlay=false&theme=e63946` : '';
         }
 
@@ -453,12 +454,12 @@ window.WT_CONFIG = {
             if (preferAniflow && mal) return `https://api.aniflow.cc/embed/anime/mal/${mal}/${ep}?audio=${audioParam}`;
             if (preferAniflow && ani) return `https://api.aniflow.cc/embed/anime/ani/${ani}/${ep}?audio=${audioParam}`;
             if (tmdb) return `https://vidfast.vc/tv/${tmdb}/${s}/${ep}?autoPlay=false&theme=e63946`;
-            if (mal) return `https://api.aniflow.cc/embed/anime/mal/${mal}/${ep}?audio=${audioParam}`;
-            if (ani) return `https://api.aniflow.cc/embed/anime/ani/${ani}/${ep}?audio=${audioParam}`;
+            if (mal) return `https://megaplay.buzz/stream/mal/${mal}/${ep}/${mpLang}`;
+            if (ani) return `https://megaplay.buzz/stream/ani/${ani}/${ep}/${mpLang}`;
         }
         if (r.server === 'HD-2') {
-            if (mal) return `https://api.aniflow.cc/embed/anime/mal/${mal}/${ep}?audio=${audioParam}`;
-            if (ani) return `https://api.aniflow.cc/embed/anime/ani/${ani}/${ep}?audio=${audioParam}`;
+            if (mal) return `https://megaplay.buzz/stream/mal/${mal}/${ep}/${mpLang}`;
+            if (ani) return `https://megaplay.buzz/stream/ani/${ani}/${ep}/${mpLang}`;
             if (tmdb) return `https://vidfast.vc/tv/${tmdb}/${s}/${ep}?autoPlay=false&theme=e63946`;
         }
         if (r.server === 'Server 3') {
@@ -466,8 +467,8 @@ window.WT_CONFIG = {
             if (ani) return `https://api.aniflow.cc/embed/anime/ani/${ani}/${ep}?audio=${audioParam}`;
         }
         if (r.server === 'Server 4') {
-            if (mal) return `https://api.aniflow.cc/embed/anime/mal/${mal}/${ep}?audio=${audioParam}&server=Katana`;
-            if (ani) return `https://api.aniflow.cc/embed/anime/ani/${ani}/${ep}?audio=${audioParam}&server=Katana`;
+            if (ani) return `https://megaplay.buzz/stream/ani/${ani}/${ep}/${mpLang}`;
+            if (mal) return `https://megaplay.buzz/stream/mal/${mal}/${ep}/${mpLang}`;
             if (tmdb) return `https://vidfast.vc/tv/${tmdb}/${s}/${ep}?autoPlay=false&theme=e63946`;
         }
         return '';
