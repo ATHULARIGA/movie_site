@@ -12,6 +12,7 @@ from services.anilist import (
     fetch_anilist_by_genre,
     fetch_anilist_by_studio,
     fetch_anilist_browse,
+    fetch_anilist_schedule,
     BROWSE_GENRES,
 )
 from services.tmdb import get_tmdb_api_key, resolve_tmdb_id_for_title
@@ -213,6 +214,12 @@ def register_anime_routes(app):
             'popular': _attach_local_urls(home_data.get('popular') or []),
             'topRated': _attach_local_urls(home_data.get('topRated') or []),
         })
+
+    @app.route('/anime/schedule')
+    def anime_schedule():
+        raw_items = fetch_anilist_schedule(days=7)
+        items = _attach_local_urls(raw_items)
+        return render_template('anime/schedule.html', schedule_items=items)
 
     @app.route('/anime/browse')
     def anime_browse():

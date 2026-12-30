@@ -1131,7 +1131,7 @@
     </style>
     {% block extra_styles %}{% endblock %}
 </head>
-{% set on_anime_page = (request.endpoint in ['anime_home', 'anime_browse', 'anime_genre', 'anime_studio', 'watch_together_create', 'watch_together_room'] or request.args.get('mode') == 'anime' or request.args.get('type') == 'anime' or (movie is defined and (movie.media_type == 'anime' or 'Anime' in (movie.genre or '')))) %}
+{% set on_anime_page = (request.endpoint in ['anime_home', 'anime_browse', 'anime_schedule', 'anime_genre', 'anime_studio', 'watch_together_create', 'watch_together_room'] or request.args.get('mode') == 'anime' or request.args.get('type') == 'anime' or (movie is defined and (movie.media_type == 'anime' or 'Anime' in (movie.genre or '')))) %}
 <body class="{% if on_anime_page %}anime-theme{% endif %}">
     {% if on_anime_page %}
         <aside class="az-left-rail" aria-label="Anime navigation">
@@ -1147,6 +1147,9 @@
             </a>
             <a href="{{ url_for('anime_home', type='tv') }}" class="az-rail-link {% if request.args.get('type') == 'tv' %}active{% endif %}" title="Anime Series" aria-label="Anime Series">
                 <svg fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><path stroke-linecap="round" d="M8 21h8M9 3l3 3 3-3"/></svg>
+            </a>
+            <a href="{{ url_for('anime_schedule') }}" class="az-rail-link {% if request.endpoint == 'anime_schedule' %}active{% endif %}" title="Airing Calendar" aria-label="Airing Calendar">
+                <svg fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path stroke-linecap="round" d="M8 3v4M16 3v4M3 10h18"/></svg>
             </a>
             <a href="{{ url_for('anime_studio', studio_name='Studio Pierrot') }}" class="az-rail-link {% if request.endpoint == 'anime_studio' %}active{% endif %}" title="Studios" aria-label="Studios">
                 <svg fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3l8 4-8 4-8-4 8-4zm-8 9l8 4 8-4M4 17l8 4 8-4"/></svg>

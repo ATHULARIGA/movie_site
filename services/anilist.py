@@ -566,6 +566,91 @@ def fetch_anilist_browse(
         return {'items': [], 'has_next': False, 'page': page}
 
 
+_SCHEDULE_QUERY = """
+query ($start: Int, $end: Int, $page: Int, $perPage: Int) {
+  Page(page: $page, perPage: $perPage) {
+    pageInfo { hasNextPage }
+    airingSchedules(airingAt_greater: $start, airingAt_lesser: $end, sort: TIME) {
+      id
+      airingAt
+      episode
+      media {
+        id
+        idMal
+        type
+        isAdult
+        title { english romaji }
+        format
+        averageScore
+        coverImage { extraLarge large }
+      }
+    }
+  }
+}
+"""
+
+_SCHEDULE_CACHE: dict[str, tuple[float, list[dict]]] = {}
+_SCHEDULE_TTL = 1800  # 30 minutes
+
+
+def fetch_anilist_schedule(days: int = 7, timeout: int = 7) -> list[dict]:
+    """Fetch upcoming 7-day anime airing schedule from AniList."""
+    now = time.time()
+    cached = _SCHEDULE_CACHE.get('week')
+    if cached and (now - cached[0]) < _SCHEDULE_TTL:
+        return cached[1]
+
+    start_ts = int(now) - 6 * 3600  # include recent episodes from today
+    end_ts = int(now) + days * 86400
+    items: list[dict] = []
+    seen: set[tuple[int, int]] = set()
+
+    for page in (1, 2, 3):
+        try:
+            resp = requests.post(
+                ANILIST_URL,
+                json={
+                    'query': _SCHEDULE_QUERY,
+                    'variables': {'start': start_ts, 'end': end_ts, 'page': page, 'perPage': 50},
+                },
+                timeout=timeout,
+            )
+            if resp.status_code != 200:
+                break
+            pg = (resp.json().get('data') or {}).get('Page') or {}
+            rows = pg.get('airingSchedules') or []
+            for row in rows:
+                media = row.get('media') or {}
+                if media.get('type') != 'ANIME' or media.get('isAdult'):
+                    continue
+                aid = media.get('id')
+                ep = int(row.get('episode') or 0)
+                if not aid or not ep or (aid, ep) in seen:
+                    continue
+                seen.add((aid, ep))
+                t = media.get('title') or {}
+                sr = media.get('averageScore')
+                items.append({
+                    'anilist_id': aid,
+                    'mal_id': media.get('idMal'),
+                    'title': t.get('english') or t.get('romaji') or 'Untitled',
+                    'format': media.get('format') or 'TV',
+                    'episode': ep,
+                    'airing_at': int(row.get('airingAt') or 0),
+                    'score': round(sr / 10.0, 1) if sr else 0.0,
+                    'cover': (media.get('coverImage') or {}).get('extraLarge') or (media.get('coverImage') or {}).get('large'),
+                })
+            if not (pg.get('pageInfo') or {}).get('hasNextPage'):
+                break
+        except Exception:
+            break
+
+    items.sort(key=lambda x: x['airing_at'])
+    if items:
+        _SCHEDULE_CACHE['week'] = (now, items)
+    return items
+
+
 def fetch_anilist_trending(period: str = 'day', timeout: int = 5) -> list[dict]:
     """Fetch Top 10 trending anime from public AniList GraphQL API."""
     period = period if period in ('day', 'week', 'month') else 'day'
