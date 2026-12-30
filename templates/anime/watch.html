@@ -686,7 +686,7 @@
         <div class="aw-prefs-bar">
             <div class="aw-prefs-group">
                 <span class="aw-prefs-lbl">Preferences:</span>
-                <button type="button" class="aw-pill-toggle active" data-pref="autoplay" onclick="togglePref(this)"><span class="dot"></span>Auto Play</button>
+                <button type="button" class="aw-pill-toggle" data-pref="autoplay" onclick="togglePref(this)"><span class="dot"></span>Auto Play</button>
                 <button type="button" class="aw-pill-toggle" data-pref="autoskip" onclick="togglePref(this)"><span class="dot"></span>Auto Skip</button>
                 <button type="button" class="aw-pill-toggle" data-pref="autonext" onclick="togglePref(this)"><span class="dot"></span>Auto Next</button>
                 <button type="button" class="aw-pill-toggle" data-pref="skipfiller" onclick="togglePref(this)"><span class="dot"></span>Skip Filler</button>
@@ -1056,6 +1056,7 @@
     function setPlayerServer(num) {
         clearTimeout(failoverTimer);
         currentServer = num;
+        try { localStorage.setItem('cs_aw_server', String(num)); } catch (_) {}
         const frame = document.getElementById('stream-player');
         if (!frame) return;
         const isTv = {{ 'true' if is_series else 'false' }};
@@ -1065,25 +1066,27 @@
         const aniId = '{{ anilist.anilist_id if (anilist and anilist.anilist_id) else "" }}';
         const afEp = isSeasonEntry ? {{ embed_episode }} : {{ current_abs_ep }};
         const audioParam = (currentLang === 'dub') ? 'english' : 'japanese';
+        const prefs = (typeof loadPrefs === 'function') ? loadPrefs() : {};
+        const autoPlayVal = (prefs.autoplay === true) ? 'true' : 'false';
         const sPath = tmdb ? (isTv ? `tv/${tmdb}/{{ season }}/{{ embed_episode }}` : `movie/${tmdb}`) : '';
         const afMal = (isTv && malId) ? `https://api.aniflow.cc/embed/anime/mal/${malId}/${afEp}?audio=${audioParam}` : '';
         const afAni = (isTv && aniId) ? `https://api.aniflow.cc/embed/anime/ani/${aniId}/${afEp}?audio=${audioParam}` : '';
-        const vfUrl = sPath ? `https://vidfast.vc/${sPath}?autoPlay=false&theme=e63946` : '';
-        const vlUrl = sPath ? `https://vidlink.pro/${sPath}?primaryColor=e63946&nextbutton=true` : '';
+        const vfUrl = sPath ? `https://vidfast.vc/${sPath}?autoPlay=${autoPlayVal}&theme=e63946` : '';
+        const meUrl = tmdb ? (isTv ? `https://multiembed.mov/?video_id=${tmdb}&tmdb=1&s={{ season }}&e={{ embed_episode }}` : `https://multiembed.mov/?video_id=${tmdb}&tmdb=1`) : '';
         const preferAniflow = (currentLang === 'dub') || isSeasonEntry;
         const urls = (preferAniflow && (afMal || afAni)) ? {
             1: afMal || afAni,
             2: afAni || afMal || vfUrl,
             3: vfUrl || afAni || afMal,
-            4: vlUrl
+            4: meUrl || afAni || afMal
         } : {
             1: vfUrl || afMal || afAni,
-            2: afMal || afAni || vlUrl,
-            3: afAni || afMal || vlUrl,
-            4: vlUrl
+            2: afMal || afAni || meUrl,
+            3: afAni || afMal || meUrl,
+            4: meUrl || afMal || afAni
         };
         if (!urls[num]) return;
-        frame.src = urls[num];
+        if (frame.src !== urls[num]) frame.src = urls[num];
         const srvSel = document.getElementById('aw-server-select');
         if (srvSel && String(srvSel.value) !== String(num)) srvSel.value = String(num);
         [1, 2, 3, 4].forEach(i => document.getElementById('srv-' + i)?.classList.toggle('active', i === num));
@@ -1157,6 +1160,31 @@
         const p = loadPrefs(); p.flipped = !!on; savePrefs(p);
     }
     applyLayoutPrefs();
+
+    /* Restore saved Audio (Sub/Dub) and Server across episode changes & reloads */
+    (function restoreAudioAndServer() {
+        let savedLang = 'sub';
+        let savedSrv = 1;
+        try {
+            const l = localStorage.getItem('cs_anime_lang');
+            if (l === 'sub' || l === 'dub') savedLang = l;
+            const s = parseInt(localStorage.getItem('cs_aw_server') || '1', 10);
+            if ([1, 2, 3, 4].includes(s)) savedSrv = s;
+        } catch (_) {}
+        currentLang = savedLang;
+        currentServer = savedSrv;
+        const audioSel = document.getElementById('aw-audio-select');
+        if (audioSel) audioSel.value = savedLang;
+        const srvSel = document.getElementById('aw-server-select');
+        if (srvSel) srvSel.value = String(savedSrv);
+        document.getElementById('lang-sub')?.classList.toggle('active', savedLang === 'sub');
+        document.getElementById('lang-dub')?.classList.toggle('active', savedLang === 'dub');
+        [1, 2, 3, 4].forEach(i => document.getElementById('srv-' + i)?.classList.toggle('active', i === savedSrv));
+        const frame = document.getElementById('stream-player');
+        if (frame && (savedLang === 'dub' || savedSrv !== 1)) {
+            setPlayerServer(savedSrv);
+        }
+    })();
     function toggleSpoilerBlur() {
         const c = document.getElementById('aw-ep-container');
         const b = document.getElementById('spoiler-btn');
