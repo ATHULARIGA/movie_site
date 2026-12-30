@@ -439,6 +439,8 @@ window.WT_CONFIG = {
         const ani = stream.anilist_id;
         const isSeason = !!stream.is_season_entry;
         const isSeries = !!stream.is_series;
+        const audioParam = (r.language === 'dub') ? 'english' : 'japanese';
+        const preferAniflow = isSeason || (r.language === 'dub');
 
         if (!isSeries) {
             if (r.server === 'HD-2' && tmdb) return `https://vidsrc.xyz/embed/movie/${tmdb}`;
@@ -448,23 +450,23 @@ window.WT_CONFIG = {
         }
 
         if (r.server === 'HD-1') {
-            if (isSeason && mal) return `https://api.aniflow.cc/embed/anime/mal/${mal}/${ep}`;
-            if (isSeason && ani) return `https://api.aniflow.cc/embed/anime/ani/${ani}/${ep}`;
+            if (preferAniflow && mal) return `https://api.aniflow.cc/embed/anime/mal/${mal}/${ep}?audio=${audioParam}`;
+            if (preferAniflow && ani) return `https://api.aniflow.cc/embed/anime/ani/${ani}/${ep}?audio=${audioParam}`;
             if (tmdb) return `https://vidfast.vc/tv/${tmdb}/${s}/${ep}?autoPlay=false&theme=e63946`;
-            if (mal) return `https://api.aniflow.cc/embed/anime/mal/${mal}/${ep}`;
-            if (ani) return `https://api.aniflow.cc/embed/anime/ani/${ani}/${ep}`;
+            if (mal) return `https://api.aniflow.cc/embed/anime/mal/${mal}/${ep}?audio=${audioParam}`;
+            if (ani) return `https://api.aniflow.cc/embed/anime/ani/${ani}/${ep}?audio=${audioParam}`;
         }
         if (r.server === 'HD-2') {
-            if (mal) return `https://api.aniflow.cc/embed/anime/mal/${mal}/${ep}`;
+            if (mal) return `https://api.aniflow.cc/embed/anime/mal/${mal}/${ep}?audio=${audioParam}`;
             if (tmdb) return `https://vidsrc.xyz/embed/tv/${tmdb}/${s}/${ep}`;
         }
         if (r.server === 'Server 3') {
             if (tmdb) return `https://vidfast.vc/tv/${tmdb}/${s}/${ep}?autoPlay=false&theme=e63946`;
-            if (ani) return `https://api.aniflow.cc/embed/anime/ani/${ani}/${ep}`;
+            if (ani) return `https://api.aniflow.cc/embed/anime/ani/${ani}/${ep}?audio=${audioParam}`;
         }
         if (r.server === 'Server 4') {
             if (tmdb) return `https://multiembed.mov/?video_id=${tmdb}&tmdb=1&s=${s}&e=${ep}`;
-            if (mal) return `https://api.aniflow.cc/embed/anime/mal/${mal}/${ep}`;
+            if (mal) return `https://api.aniflow.cc/embed/anime/mal/${mal}/${ep}?audio=${audioParam}`;
         }
         return '';
     }

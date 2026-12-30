@@ -1050,7 +1050,7 @@
         const audioSel = document.getElementById('aw-audio-select');
         if (audioSel && audioSel.value !== currentLang) audioSel.value = currentLang;
         try { localStorage.setItem('cs_anime_lang', currentLang); } catch (_) {}
-        if (currentServer === 2) setPlayerServer(2);
+        setPlayerServer(currentServer);
     }
 
     function setPlayerServer(num) {
@@ -1064,15 +1064,17 @@
         const malId = '{{ anilist.mal_id if (anilist and anilist.mal_id) else "" }}';
         const aniId = '{{ anilist.anilist_id if (anilist and anilist.anilist_id) else "" }}';
         const afEp = isSeasonEntry ? {{ embed_episode }} : {{ current_abs_ep }};
+        const audioParam = (currentLang === 'dub') ? 'english' : 'japanese';
         const sPath = tmdb ? (isTv ? `tv/${tmdb}/{{ season }}/{{ embed_episode }}` : `movie/${tmdb}`) : '';
-        const afMal = (isTv && malId) ? `https://api.aniflow.cc/embed/anime/mal/${malId}/${afEp}` : '';
-        const afAni = (isTv && aniId) ? `https://api.aniflow.cc/embed/anime/ani/${aniId}/${afEp}` : '';
+        const afMal = (isTv && malId) ? `https://api.aniflow.cc/embed/anime/mal/${malId}/${afEp}?audio=${audioParam}` : '';
+        const afAni = (isTv && aniId) ? `https://api.aniflow.cc/embed/anime/ani/${aniId}/${afEp}?audio=${audioParam}` : '';
         const vfUrl = sPath ? `https://vidfast.vc/${sPath}?autoPlay=false&theme=e63946` : '';
         const vlUrl = sPath ? `https://vidlink.pro/${sPath}?primaryColor=e63946&nextbutton=true` : '';
-        const urls = (isSeasonEntry && (afMal || afAni)) ? {
+        const preferAniflow = (currentLang === 'dub') || isSeasonEntry;
+        const urls = (preferAniflow && (afMal || afAni)) ? {
             1: afMal || afAni,
-            2: vfUrl || afAni,
-            3: afAni || afMal,
+            2: afAni || afMal || vfUrl,
+            3: vfUrl || afAni || afMal,
             4: vlUrl
         } : {
             1: vfUrl || afMal || afAni,
