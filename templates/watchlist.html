@@ -1,43 +1,628 @@
 {% extends "base.html" %}
+{% block title %}{% if list_owner %}{{ list_owner }}'s Playlist{% else %}My Playlist & Watchlist{% endif %} — CineStream{% endblock %}
 
-{% block title %}My List — CineStream TV{% endblock %}
+{% block extra_styles %}
+<style>
+    :root {
+        --wl-accent: #e63946;
+        --wl-gold: #f4c97a;
+        --wl-surface: rgba(20, 18, 24, 0.86);
+        --wl-border: rgba(255, 255, 255, 0.10);
+    }
+    .wl-shell {
+        width: min(1320px, 100%);
+        margin: 8px auto 54px;
+    }
+    .wl-hero {
+        position: relative;
+        border-radius: 16px;
+        overflow: hidden;
+        padding: 24px 26px;
+        border: 1px solid var(--wl-border);
+        background: linear-gradient(120deg, rgba(230, 57, 70, 0.22), rgba(24, 18, 26, 0.92) 55%, rgba(10, 10, 14, 0.95));
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+        margin-bottom: 20px;
+    }
+    .wl-hero-left { display: flex; align-items: center; gap: 16px; }
+    .wl-avatar {
+        width: 64px;
+        height: 64px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #e63946, #7a1c28);
+        border: 2px solid rgba(255, 255, 255, 0.22);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+        font-weight: 800;
+        color: #fff;
+        flex-shrink: 0;
+    }
+    .wl-hero h1 {
+        font-size: clamp(1.35rem, 2.2vw, 1.85rem);
+        color: #fff;
+        margin: 0;
+    }
+    .wl-hero-sub {
+        color: rgba(245, 245, 247, 0.65);
+        font-size: 0.86rem;
+        margin-top: 3px;
+    }
+    .wl-layout {
+        display: grid;
+        grid-template-columns: 270px minmax(0, 1fr);
+        gap: 20px;
+        align-items: start;
+    }
+    .wl-sidebar {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        position: sticky;
+        top: 76px;
+    }
+    .wl-stats {
+        background: var(--wl-surface);
+        border: 1px solid var(--wl-border);
+        border-radius: 14px;
+        padding: 14px;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+        text-align: center;
+    }
+    .wl-stat-val {
+        display: block;
+        font-size: 1.25rem;
+        font-weight: 800;
+        color: #fff;
+    }
+    .wl-stat-lbl {
+        font-size: 0.68rem;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: rgba(245, 245, 247, 0.55);
+    }
+    .wl-nav-card {
+        background: var(--wl-surface);
+        border: 1px solid var(--wl-border);
+        border-radius: 14px;
+        padding: 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+    .wl-search {
+        width: 100%;
+        height: 38px;
+        border-radius: 9px;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        background: rgba(0, 0, 0, 0.4);
+        color: #fff;
+        padding: 0 12px;
+        font-size: 0.85rem;
+        outline: none;
+    }
+    .wl-search:focus { border-color: var(--wl-accent); }
+    .wl-filters { display: flex; flex-direction: column; gap: 4px; }
+    .wl-filter-btn {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 9px 12px;
+        border-radius: 9px;
+        border: 1px solid transparent;
+        background: transparent;
+        color: rgba(245, 245, 247, 0.78);
+        font-size: 0.86rem;
+        font-weight: 600;
+        cursor: pointer;
+        text-align: left;
+    }
+    .wl-filter-btn:hover { background: rgba(255, 255, 255, 0.05); color: #fff; }
+    .wl-filter-btn.active {
+        background: rgba(230, 57, 70, 0.16);
+        border-color: rgba(230, 57, 70, 0.48);
+        color: #fff;
+    }
+    .wl-count {
+        font-size: 0.72rem;
+        padding: 2px 7px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.08);
+        color: rgba(245, 245, 247, 0.72);
+    }
+    .wl-main {
+        background: var(--wl-surface);
+        border: 1px solid var(--wl-border);
+        border-radius: 14px;
+        overflow: hidden;
+    }
+    .wl-table-head,
+    .wl-row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 90px 135px 125px 78px;
+        gap: 12px;
+        align-items: center;
+        padding: 12px 16px;
+    }
+    .wl-table-head {
+        font-size: 0.68rem;
+        font-weight: 800;
+        letter-spacing: 0.09em;
+        text-transform: uppercase;
+        color: rgba(245, 245, 247, 0.48);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        background: rgba(0, 0, 0, 0.25);
+    }
+    .wl-row {
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+        transition: background 0.15s ease;
+    }
+    .wl-row:last-child { border-bottom: 0; }
+    .wl-row:hover { background: rgba(255, 255, 255, 0.035); }
+    .wl-title-cell {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-width: 0;
+        text-decoration: none;
+        color: #fff;
+    }
+    .wl-poster {
+        width: 44px;
+        height: 62px;
+        border-radius: 7px;
+        object-fit: cover;
+        flex-shrink: 0;
+        background: #141016;
+    }
+    .wl-title-text {
+        font-weight: 700;
+        font-size: 0.92rem;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .wl-title-meta {
+        font-size: 0.74rem;
+        color: rgba(245, 245, 247, 0.54);
+        margin-top: 2px;
+    }
+    .wl-center { text-align: center; }
+    .wl-score-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 3px;
+        padding: 3px 9px;
+        border-radius: 999px;
+        font-size: 0.78rem;
+        font-weight: 800;
+        color: var(--wl-gold);
+        background: rgba(244, 201, 122, 0.12);
+        border: 1px solid rgba(244, 201, 122, 0.35);
+    }
+    .wl-progress-cell {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        font-size: 0.84rem;
+        font-weight: 700;
+        color: rgba(245, 245, 247, 0.88);
+    }
+    .wl-plus-btn {
+        height: 24px;
+        padding: 0 7px;
+        border-radius: 6px;
+        border: 1px solid rgba(230, 57, 70, 0.5);
+        background: rgba(230, 57, 70, 0.14);
+        color: #ff8fa3;
+        font-size: 0.7rem;
+        font-weight: 800;
+        cursor: pointer;
+    }
+    .wl-plus-btn:hover { background: var(--wl-accent); color: #fff; }
+    .wl-status-badge {
+        display: inline-block;
+        padding: 4px 10px;
+        border-radius: 999px;
+        font-size: 0.72rem;
+        font-weight: 700;
+        text-transform: capitalize;
+        background: rgba(255, 255, 255, 0.08);
+        color: #fff;
+    }
+    .wl-status-watching { background: rgba(34, 197, 94, 0.18); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.35); }
+    .wl-status-completed { background: rgba(59, 130, 246, 0.18); color: #93c5fd; border: 1px solid rgba(59, 130, 246, 0.35); }
+    .wl-status-plan_to_watch { background: rgba(244, 201, 122, 0.15); color: var(--wl-gold); border: 1px solid rgba(244, 201, 122, 0.35); }
+    .wl-status-on_hold { background: rgba(249, 115, 22, 0.18); color: #fdba74; border: 1px solid rgba(249, 115, 22, 0.35); }
+    .wl-status-dropped { background: rgba(239, 68, 68, 0.18); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.35); }
+    .wl-edit-btn {
+        height: 30px;
+        padding: 0 11px;
+        border-radius: 7px;
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        background: rgba(255, 255, 255, 0.05);
+        color: #fff;
+        font-size: 0.76rem;
+        font-weight: 700;
+        cursor: pointer;
+    }
+    .wl-edit-btn:hover { border-color: var(--wl-accent); background: rgba(230, 57, 70, 0.15); }
+    .wl-empty {
+        padding: 46px 18px;
+        text-align: center;
+        color: rgba(245, 245, 247, 0.56);
+    }
+
+    /* Edit Modal */
+    .wl-modal-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 1200;
+        background: rgba(0, 0, 0, 0.72);
+        backdrop-filter: blur(8px);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+    }
+    .wl-modal-backdrop.open { display: flex; }
+    .wl-modal {
+        width: min(460px, 100%);
+        background: #141016;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 16px;
+        padding: 20px;
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
+    }
+    .wl-modal h2 { margin: 0 0 4px; color: #fff; font-size: 1.2rem; }
+    .wl-modal-links { display: flex; gap: 12px; margin-bottom: 16px; font-size: 0.82rem; }
+    .wl-modal-links a { color: var(--wl-gold); text-decoration: none; font-weight: 700; }
+    .wl-modal-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+    .wl-modal-field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 10px; }
+    .wl-modal-field label { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: rgba(245, 245, 247, 0.6); }
+    .wl-modal-field select,
+    .wl-modal-field input,
+    .wl-modal-field textarea {
+        border-radius: 9px;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        background: rgba(0, 0, 0, 0.5);
+        color: #fff;
+        padding: 9px 11px;
+        font-size: 0.88rem;
+        outline: none;
+    }
+    .wl-modal-actions {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: 14px;
+        gap: 10px;
+    }
+    .wl-btn-save {
+        height: 38px;
+        padding: 0 18px;
+        border-radius: 9px;
+        border: 0;
+        background: var(--wl-accent);
+        color: #fff;
+        font-weight: 800;
+        cursor: pointer;
+    }
+    .wl-btn-del {
+        height: 38px;
+        padding: 0 14px;
+        border-radius: 9px;
+        border: 1px solid rgba(239, 68, 68, 0.4);
+        background: rgba(239, 68, 68, 0.12);
+        color: #fca5a5;
+        font-weight: 700;
+        cursor: pointer;
+    }
+    @media (max-width: 920px) {
+        .wl-layout { grid-template-columns: 1fr; }
+        .wl-sidebar { position: static; }
+        .wl-table-head { display: none; }
+        .wl-row { grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+        .wl-row .wl-center, .wl-row .wl-progress-cell { justify-self: start; text-align: left; }
+    }
+</style>
+{% endblock %}
 
 {% block content %}
-<div class="section-header" style="margin-top: 8px; flex-wrap: wrap; gap: 12px;">
-    <h1 class="section-title" style="font-size: 2rem;">{% if list_owner %}{{ list_owner }}'s List{% else %}My List{% endif %}</h1>
-    <div style="display: flex; align-items: center; gap: 12px;">
-        <span class="section-subtitle">{{ movies|length }} saved title{% if movies|length != 1 %}s{% endif %}</span>
-        {% if current_user.is_authenticated and not list_owner %}
-            <button type="button" class="btn btn-glass btn-sm" onclick="navigator.clipboard.writeText(location.origin + '{{ url_for('shared_watchlist', username=current_user.username) }}').then(() => { this.textContent = '✓ Share Link Copied'; setTimeout(() => this.textContent = 'Share List', 1800); })">Share List</button>
-        {% endif %}
+{% set display_name = list_owner or (current_user.username if current_user.is_authenticated else 'Viewer') %}
+<div class="wl-shell">
+    <div class="wl-hero">
+        <div class="wl-hero-left">
+            <div class="wl-avatar">{{ display_name[:1]|upper }}</div>
+            <div>
+                <h1>{% if list_owner %}{{ list_owner }}'s Playlist{% else %}{{ display_name }}'s Playlist{% endif %}</h1>
+                <div class="wl-hero-sub">Track status, episode progress, scores, and personal notes.</div>
+            </div>
+        </div>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            {% if current_user.is_authenticated and not list_owner %}
+                <button type="button" class="btn btn-glass btn-sm" onclick="navigator.clipboard?.writeText(location.origin + '{{ url_for('shared_watchlist', username=current_user.username) }}').then(() => { this.textContent = '✓ Share Link Copied'; setTimeout(() => this.textContent = 'Share List', 1800); })">Share List</button>
+            {% endif %}
+            <a href="{{ url_for('anime_browse') }}" class="btn btn-sm">+ Add Anime</a>
+        </div>
+    </div>
+
+    <div class="wl-layout">
+        <aside class="wl-sidebar">
+            <div class="wl-stats">
+                <div>
+                    <span class="wl-stat-val" id="wl-stat-total">{{ stats.total }}</span>
+                    <span class="wl-stat-lbl">Total</span>
+                </div>
+                <div>
+                    <span class="wl-stat-val" id="wl-stat-days">{{ stats.days_watched }}</span>
+                    <span class="wl-stat-lbl">Days</span>
+                </div>
+                <div>
+                    <span class="wl-stat-val" id="wl-stat-watching">{{ stats.watching }}</span>
+                    <span class="wl-stat-lbl">Watching</span>
+                </div>
+            </div>
+
+            <div class="wl-nav-card">
+                <input type="text" id="wl-search-input" class="wl-search" placeholder="Search my list…">
+                <div class="wl-filters" id="wl-tabs">
+                    <button type="button" class="wl-filter-btn active" data-status=""><span>All</span><span class="wl-count" id="cnt-all">{{ stats.total }}</span></button>
+                    <button type="button" class="wl-filter-btn" data-status="watching"><span>Watching</span><span class="wl-count" id="cnt-watching">{{ stats.watching }}</span></button>
+                    <button type="button" class="wl-filter-btn" data-status="plan_to_watch"><span>Planning</span><span class="wl-count" id="cnt-plan_to_watch">{{ stats.plan_to_watch }}</span></button>
+                    <button type="button" class="wl-filter-btn" data-status="completed"><span>Completed</span><span class="wl-count" id="cnt-completed">{{ stats.completed }}</span></button>
+                    <button type="button" class="wl-filter-btn" data-status="on_hold"><span>On Hold</span><span class="wl-count" id="cnt-on_hold">{{ stats.on_hold }}</span></button>
+                    <button type="button" class="wl-filter-btn" data-status="dropped"><span>Dropped</span><span class="wl-count" id="cnt-dropped">{{ stats.dropped }}</span></button>
+                </div>
+            </div>
+        </aside>
+
+        <section class="wl-main">
+            <div class="wl-table-head">
+                <div>Poster &amp; Title</div>
+                <div class="wl-center">Score</div>
+                <div class="wl-center">Progress</div>
+                <div class="wl-center">Status</div>
+                <div class="wl-center">{% if is_owner %}Edit{% endif %}</div>
+            </div>
+
+            <div id="wl-rows">
+                {% if entries %}
+                    {% for e in entries %}
+                    <div class="wl-row"
+                         data-movie-id="{{ e.movie.id }}"
+                         data-title="{{ e.movie.title|lower }}"
+                         data-display-title="{{ e.movie.title }}"
+                         data-status="{{ e.status }}"
+                         data-ep="{{ e.watched_episodes }}"
+                         data-score="{{ e.user_score or '' }}"
+                         data-notes="{{ e.notes|e }}"
+                         data-watch-url="{{ url_for('movie_detail', id=e.movie.id) }}">
+                        <a href="{{ url_for('movie_detail', id=e.movie.id) }}" class="wl-title-cell">
+                            {% if e.movie.poster_url %}
+                                <img src="{{ e.movie.poster_url }}" alt="{{ e.movie.title }}" class="wl-poster" loading="lazy">
+                            {% else %}
+                                <div class="wl-poster"></div>
+                            {% endif %}
+                            <div style="min-width:0;">
+                                <div class="wl-title-text">{{ e.movie.title }}</div>
+                                <div class="wl-title-meta">{{ e.movie.year }} · {{ e.movie.genre }}{% if e.notes %} · “{{ e.notes[:40] }}”{% endif %}</div>
+                            </div>
+                        </a>
+                        <div class="wl-center">
+                            <span class="wl-score-pill" data-role="score">{% if e.user_score %}★ {{ e.user_score }}/10{% else %}—{% endif %}</span>
+                        </div>
+                        <div class="wl-progress-cell">
+                            <span data-role="ep">{{ e.watched_episodes }} EP</span>
+                            {% if is_owner %}
+                                <button type="button" class="wl-plus-btn" onclick="quickIncEp({{ e.movie.id }})">+1</button>
+                            {% endif %}
+                        </div>
+                        <div class="wl-center">
+                            <span class="wl-status-badge wl-status-{{ e.status }}" data-role="status">{{ e.status|replace('_', ' ')|title }}</span>
+                        </div>
+                        <div class="wl-center">
+                            {% if is_owner %}
+                                <button type="button" class="wl-edit-btn" onclick="openWlModal({{ e.movie.id }})">Edit</button>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="wl-empty">
+                        <p>Your playlist is empty. Open any title and click <strong>+ Add to My List</strong> to start tracking.</p>
+                        <a href="{{ url_for('anime_browse') }}" class="btn btn-sm" style="margin-top:14px;">Browse Anime</a>
+                    </div>
+                {% endif %}
+            </div>
+        </section>
     </div>
 </div>
 
-{% if movies %}
-    <div class="movies-grid">
-        {% for movie in movies %}
-            <a href="{{ url_for('movie_detail', id=movie.id) }}" class="movie-card">
-                <div class="movie-poster-wrap">
-                    {% if movie.poster_url %}
-                        <img src="{{ movie.poster_url }}" alt="{{ movie.title }}" loading="lazy">
-                    {% else %}
-                        <div class="movie-poster-fallback">No Poster</div>
-                    {% endif %}
-                </div>
-                <div class="movie-card-info">
-                    <div class="movie-card-title">{{ movie.title }}</div>
-                    <div class="movie-card-meta">
-                        {{ movie.year }} · {{ movie.genre }}{% if movie.rating > 0 %} · ★ {{ "%.1f"|format(movie.rating) }}{% endif %}
-                    </div>
-                </div>
-            </a>
-        {% endfor %}
+{% if is_owner %}
+<div class="wl-modal-backdrop" id="wl-modal">
+    <div class="wl-modal">
+        <h2 id="wl-modal-title">Edit Title</h2>
+        <div class="wl-modal-links">
+            <a href="#" id="wl-modal-watch">▶ Open Watch Page</a>
+            <button type="button" onclick="closeWlModal()" style="margin-left:auto; background:none; border:0; color:rgba(255,255,255,0.6); cursor:pointer; font-size:0.9rem;">✕ Close</button>
+        </div>
+        <input type="hidden" id="wl-modal-movie-id">
+        <div class="wl-modal-grid">
+            <div class="wl-modal-field">
+                <label for="wl-modal-status">Status</label>
+                <select id="wl-modal-status">
+                    <option value="watching">Watching</option>
+                    <option value="plan_to_watch">Planning</option>
+                    <option value="completed">Completed</option>
+                    <option value="on_hold">On Hold</option>
+                    <option value="dropped">Dropped</option>
+                </select>
+            </div>
+            <div class="wl-modal-field">
+                <label for="wl-modal-ep">Episodes Watched</label>
+                <input type="number" id="wl-modal-ep" min="0" value="0">
+            </div>
+        </div>
+        <div class="wl-modal-field">
+            <label for="wl-modal-score">Personal Score (1–10)</label>
+            <input type="number" id="wl-modal-score" min="1" max="10" placeholder="Optional">
+        </div>
+        <div class="wl-modal-field">
+            <label for="wl-modal-notes">Notes</label>
+            <textarea id="wl-modal-notes" rows="2" maxlength="240" placeholder="Thoughts, reminder, etc."></textarea>
+        </div>
+        <div class="wl-modal-actions">
+            <button type="button" class="wl-btn-del" onclick="removeWlItem()">Remove</button>
+            <button type="button" class="wl-btn-save" onclick="saveWlModal()">Save Changes</button>
+        </div>
     </div>
-{% else %}
-    <div class="glass-panel empty-state">
-        <h2>Your list is empty</h2>
-        <p>Open any movie and click <strong>+ Add to My List</strong> to save it here.</p>
-        <p style="margin-top: 16px;"><a href="{{ url_for('index') }}" class="btn btn-sm">Browse Movies</a></p>
-    </div>
+</div>
 {% endif %}
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+(function () {
+    const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
+    let activeStatus = '';
+
+    function applyFilters() {
+        const q = (document.getElementById('wl-search-input')?.value || '').trim().toLowerCase();
+        document.querySelectorAll('#wl-rows .wl-row').forEach(row => {
+            const matchStatus = !activeStatus || row.dataset.status === activeStatus;
+            const matchText = !q || (row.dataset.title || '').includes(q);
+            row.style.display = (matchStatus && matchText) ? '' : 'none';
+        });
+    }
+
+    document.querySelectorAll('#wl-tabs .wl-filter-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('#wl-tabs .wl-filter-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            activeStatus = btn.dataset.status || '';
+            applyFilters();
+        });
+    });
+    document.getElementById('wl-search-input')?.addEventListener('input', applyFilters);
+
+    function updateStatsUI(stats) {
+        if (!stats) return;
+        const map = {
+            'wl-stat-total': stats.total,
+            'wl-stat-days': stats.days_watched,
+            'wl-stat-watching': stats.watching,
+            'cnt-all': stats.total,
+            'cnt-watching': stats.watching,
+            'cnt-plan_to_watch': stats.plan_to_watch,
+            'cnt-completed': stats.completed,
+            'cnt-on_hold': stats.on_hold,
+            'cnt-dropped': stats.dropped,
+        };
+        Object.entries(map).forEach(([id, val]) => {
+            const el = document.getElementById(id);
+            if (el) el.textContent = val;
+        });
+    }
+
+    function updateRowUI(entry) {
+        const row = document.querySelector(`.wl-row[data-movie-id="${entry.movie_id}"]`);
+        if (!row) return;
+        row.dataset.status = entry.status;
+        row.dataset.ep = entry.watched_episodes;
+        row.dataset.score = entry.user_score || '';
+        row.dataset.notes = entry.notes || '';
+        const scoreEl = row.querySelector('[data-role="score"]');
+        if (scoreEl) scoreEl.textContent = entry.user_score ? `★ ${entry.user_score}/10` : '—';
+        const epEl = row.querySelector('[data-role="ep"]');
+        if (epEl) epEl.textContent = `${entry.watched_episodes} EP`;
+        const stEl = row.querySelector('[data-role="status"]');
+        if (stEl) {
+            stEl.className = `wl-status-badge wl-status-${entry.status}`;
+            stEl.textContent = entry.status.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+        }
+        applyFilters();
+    }
+
+    window.quickIncEp = async function (movieId) {
+        const row = document.querySelector(`.wl-row[data-movie-id="${movieId}"]`);
+        if (!row) return;
+        const nextEp = (parseInt(row.dataset.ep || '0', 10) || 0) + 1;
+        const res = await fetch('/api/watchlist/update', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf },
+            body: JSON.stringify({ movie_id: movieId, watched_episodes: nextEp, status: row.dataset.status === 'plan_to_watch' ? 'watching' : row.dataset.status }),
+        });
+        const data = await res.json();
+        if (data.success) {
+            updateRowUI(data.entry);
+            updateStatsUI(data.stats);
+        }
+    };
+
+    window.openWlModal = function (movieId) {
+        const row = document.querySelector(`.wl-row[data-movie-id="${movieId}"]`);
+        if (!row) return;
+        document.getElementById('wl-modal-movie-id').value = movieId;
+        document.getElementById('wl-modal-title').textContent = row.dataset.displayTitle || 'Edit Title';
+        document.getElementById('wl-modal-watch').href = row.dataset.watchUrl || '#';
+        document.getElementById('wl-modal-status').value = row.dataset.status || 'plan_to_watch';
+        document.getElementById('wl-modal-ep').value = row.dataset.ep || 0;
+        document.getElementById('wl-modal-score').value = row.dataset.score || '';
+        document.getElementById('wl-modal-notes').value = row.dataset.notes || '';
+        document.getElementById('wl-modal').classList.add('open');
+    };
+
+    window.closeWlModal = function () {
+        document.getElementById('wl-modal')?.classList.remove('open');
+    };
+
+    window.saveWlModal = async function () {
+        const movieId = parseInt(document.getElementById('wl-modal-movie-id').value || '0', 10);
+        const res = await fetch('/api/watchlist/update', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf },
+            body: JSON.stringify({
+                movie_id: movieId,
+                status: document.getElementById('wl-modal-status').value,
+                watched_episodes: document.getElementById('wl-modal-ep').value,
+                user_score: document.getElementById('wl-modal-score').value || null,
+                notes: document.getElementById('wl-modal-notes').value,
+            }),
+        });
+        const data = await res.json();
+        if (data.success) {
+            updateRowUI(data.entry);
+            updateStatsUI(data.stats);
+            closeWlModal();
+        }
+    };
+
+    window.removeWlItem = async function () {
+        const movieId = parseInt(document.getElementById('wl-modal-movie-id').value || '0', 10);
+        const res = await fetch('/api/watchlist/remove', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf },
+            body: JSON.stringify({ movie_id: movieId }),
+        });
+        const data = await res.json();
+        if (data.success) {
+            document.querySelector(`.wl-row[data-movie-id="${movieId}"]`)?.remove();
+            updateStatsUI(data.stats);
+            closeWlModal();
+        }
+    };
+
+    document.getElementById('wl-modal')?.addEventListener('click', (e) => {
+        if (e.target.id === 'wl-modal') closeWlModal();
+    });
+})();
+</script>
 {% endblock %}

@@ -44,9 +44,26 @@ def ensure_schema():
             if 'download_url' not in cols:
                 db.session.execute(text("ALTER TABLE movie ADD COLUMN download_url VARCHAR(500)"))
                 db.session.commit()
+            wl_cols = [row[1] for row in db.session.execute(text("PRAGMA table_info(watchlist)")).fetchall()]
+            if 'status' not in wl_cols:
+                db.session.execute(text("ALTER TABLE watchlist ADD COLUMN status VARCHAR(20) DEFAULT 'plan_to_watch'"))
+            if 'watched_episodes' not in wl_cols:
+                db.session.execute(text("ALTER TABLE watchlist ADD COLUMN watched_episodes INTEGER DEFAULT 0"))
+            if 'user_score' not in wl_cols:
+                db.session.execute(text("ALTER TABLE watchlist ADD COLUMN user_score INTEGER"))
+            if 'notes' not in wl_cols:
+                db.session.execute(text("ALTER TABLE watchlist ADD COLUMN notes VARCHAR(240)"))
+            if 'updated_at' not in wl_cols:
+                db.session.execute(text("ALTER TABLE watchlist ADD COLUMN updated_at DATETIME"))
+            db.session.commit()
         elif db.engine.dialect.name == 'postgresql':
             db.session.execute(text('ALTER TABLE "user" ALTER COLUMN password_hash TYPE VARCHAR(256)'))
             db.session.execute(text('ALTER TABLE movie ADD COLUMN IF NOT EXISTS download_url VARCHAR(500)'))
+            db.session.execute(text("ALTER TABLE watchlist ADD COLUMN IF NOT EXISTS status VARCHAR(20) DEFAULT 'plan_to_watch'"))
+            db.session.execute(text("ALTER TABLE watchlist ADD COLUMN IF NOT EXISTS watched_episodes INTEGER DEFAULT 0"))
+            db.session.execute(text("ALTER TABLE watchlist ADD COLUMN IF NOT EXISTS user_score INTEGER"))
+            db.session.execute(text("ALTER TABLE watchlist ADD COLUMN IF NOT EXISTS notes VARCHAR(240)"))
+            db.session.execute(text("ALTER TABLE watchlist ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP"))
             db.session.commit()
 
         if Movie.query.count() == 0:

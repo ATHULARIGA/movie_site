@@ -499,29 +499,136 @@ def register_movie_routes(app):
         flash('Review saved.')
         return redirect(url_for('movie_detail', id=id))
 
-    @app.route('/watchlist')
-    @login_required
-    def watchlist():
+    VALID_WL_STATUSES = ('watching', 'plan_to_watch', 'completed', 'on_hold', 'dropped')
+
+    def _build_watchlist_context(owner_id: int):
         items = (
-            Watchlist.query.filter_by(user_id=current_user.id)
+            Watchlist.query.filter_by(user_id=owner_id)
             .order_by(Watchlist.created_at.desc())
             .all()
         )
-        return render_template('watchlist.html', movies=[item.movie for item in items if item.movie])
+        entries = []
+        counts = {s: 0 for s in VALID_WL_STATUSES}
+        total_eps = 0
+        for item in items:
+            if not item.movie:
+                continue
+            status = item.status if item.status in VALID_WL_STATUSES else 'plan_to_watch'
+            counts[status] += 1
+            ep = int(item.watched_episodes or 0)
+            total_eps += ep
+            entries.append({
+                'id': item.id,
+                'movie': item.movie,
+                'status': status,
+                'watched_episodes': ep,
+                'user_score': item.user_score,
+                'notes': item.notes or '',
+            })
+        stats = {
+            'total': len(entries),
+            'watching': counts['watching'],
+            'plan_to_watch': counts['plan_to_watch'],
+            'completed': counts['completed'],
+            'on_hold': counts['on_hold'],
+            'dropped': counts['dropped'],
+            'watched_episodes': total_eps,
+            'days_watched': round((total_eps * 24) / 1440.0, 1),
+        }
+        return entries, stats
+
+    @app.route('/watchlist')
+    @login_required
+    def watchlist():
+        entries, stats = _build_watchlist_context(current_user.id)
+        return render_template(
+            'watchlist.html',
+            entries=entries,
+            movies=[e['movie'] for e in entries],
+            stats=stats,
+            is_owner=True,
+        )
 
     @app.route('/list/<username>')
     def shared_watchlist(username):
         owner = User.query.filter_by(username=username).first_or_404()
-        items = (
-            Watchlist.query.filter_by(user_id=owner.id)
-            .order_by(Watchlist.created_at.desc())
-            .all()
-        )
+        entries, stats = _build_watchlist_context(owner.id)
         return render_template(
             'watchlist.html',
-            movies=[item.movie for item in items if item.movie],
+            entries=entries,
+            movies=[e['movie'] for e in entries],
+            stats=stats,
             list_owner=owner.username,
+            is_owner=(current_user.is_authenticated and current_user.id == owner.id),
         )
+
+    @app.route('/api/watchlist/update', methods=['POST'])
+    @login_required
+    def api_watchlist_update():
+        data = request.get_json(silent=True) or {}
+        try:
+            movie_id = int(data.get('movie_id') or 0)
+        except (TypeError, ValueError):
+            return jsonify({'success': False, 'message': 'Invalid title ID'}), 400
+        movie = Movie.query.get(movie_id)
+        if not movie:
+            return jsonify({'success': False, 'message': 'Title not found'}), 404
+
+        entry = Watchlist.query.filter_by(user_id=current_user.id, movie_id=movie_id).first()
+        if not entry:
+            entry = Watchlist(user_id=current_user.id, movie_id=movie_id)
+            db.session.add(entry)
+
+        if 'status' in data:
+            st = str(data.get('status') or '').strip().lower()
+            if st in VALID_WL_STATUSES:
+                entry.status = st
+        if 'watched_episodes' in data:
+            try:
+                entry.watched_episodes = max(0, int(data.get('watched_episodes') or 0))
+            except (TypeError, ValueError):
+                pass
+        if 'user_score' in data:
+            raw_score = data.get('user_score')
+            if raw_score in (None, '', 0, '0'):
+                entry.user_score = None
+            else:
+                try:
+                    entry.user_score = min(10, max(1, int(raw_score)))
+                except (TypeError, ValueError):
+                    pass
+        if 'notes' in data:
+            entry.notes = str(data.get('notes') or '').strip()[:240] or None
+        entry.updated_at = datetime.utcnow()
+        db.session.commit()
+
+        _, stats = _build_watchlist_context(current_user.id)
+        return jsonify({
+            'success': True,
+            'entry': {
+                'movie_id': entry.movie_id,
+                'status': entry.status,
+                'watched_episodes': entry.watched_episodes,
+                'user_score': entry.user_score,
+                'notes': entry.notes or '',
+            },
+            'stats': stats,
+        })
+
+    @app.route('/api/watchlist/remove', methods=['POST'])
+    @login_required
+    def api_watchlist_remove():
+        data = request.get_json(silent=True) or {}
+        try:
+            movie_id = int(data.get('movie_id') or 0)
+        except (TypeError, ValueError):
+            return jsonify({'success': False, 'message': 'Invalid title ID'}), 400
+        entry = Watchlist.query.filter_by(user_id=current_user.id, movie_id=movie_id).first()
+        if entry:
+            db.session.delete(entry)
+            db.session.commit()
+        _, stats = _build_watchlist_context(current_user.id)
+        return jsonify({'success': True, 'stats': stats})
 
     @app.route('/search')
     def search():
