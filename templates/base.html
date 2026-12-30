@@ -1131,7 +1131,7 @@
     </style>
     {% block extra_styles %}{% endblock %}
 </head>
-{% set on_anime_page = (request.endpoint in ['anime_home', 'anime_genre', 'anime_studio', 'watch_together_create', 'watch_together_room'] or request.args.get('mode') == 'anime' or request.args.get('type') == 'anime' or (movie is defined and (movie.media_type == 'anime' or 'Anime' in (movie.genre or '')))) %}
+{% set on_anime_page = (request.endpoint in ['anime_home', 'anime_browse', 'anime_genre', 'anime_studio', 'watch_together_create', 'watch_together_room'] or request.args.get('mode') == 'anime' or request.args.get('type') == 'anime' or (movie is defined and (movie.media_type == 'anime' or 'Anime' in (movie.genre or '')))) %}
 <body class="{% if on_anime_page %}anime-theme{% endif %}">
     {% if on_anime_page %}
         <aside class="az-left-rail" aria-label="Anime navigation">
@@ -1139,7 +1139,7 @@
             <a href="{{ url_for('anime_home') }}" class="az-rail-link {% if request.endpoint == 'anime_home' and request.args.get('type') not in ['movie', 'tv'] %}active{% endif %}" title="Home" aria-label="Home">
                 <svg fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6h-5v6H4a1 1 0 0 1-1-1v-9.5z"/></svg>
             </a>
-            <a href="{{ url_for('anime_genre', genre_name='Action') }}" class="az-rail-link {% if request.endpoint == 'anime_genre' %}active{% endif %}" title="Discover Genres" aria-label="Discover Genres">
+            <a href="{{ url_for('anime_browse') }}" class="az-rail-link {% if request.endpoint in ['anime_browse', 'anime_genre'] %}active{% endif %}" title="Browse Anime" aria-label="Browse Anime">
                 <svg fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polygon points="10,14 12,8 14,10 12,16" fill="currentColor" stroke="none"/></svg>
             </a>
             <a href="{{ url_for('anime_home', type='movie') }}" class="az-rail-link {% if request.args.get('type') == 'movie' %}active{% endif %}" title="Anime Films" aria-label="Anime Films">

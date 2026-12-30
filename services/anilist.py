@@ -425,6 +425,147 @@ def fetch_anilist_by_studio(studio: str, page: int = 1, per_page: int = 24, time
         return {'name': studio, 'items': [], 'has_next': False, 'page': page}
 
 
+_BROWSE_QUERY = """
+query (
+  $page: Int,
+  $perPage: Int,
+  $search: String,
+  $genre: String,
+  $format: MediaFormat,
+  $status: MediaStatus,
+  $season: MediaSeason,
+  $seasonYear: Int,
+  $sort: [MediaSort]
+) {
+  Page(page: $page, perPage: $perPage) {
+    pageInfo {
+      hasNextPage
+      currentPage
+    }
+    media(
+      type: ANIME,
+      isAdult: false,
+      search: $search,
+      genre: $genre,
+      format: $format,
+      status: $status,
+      season: $season,
+      seasonYear: $seasonYear,
+      sort: $sort
+    ) {
+      id
+      idMal
+      title { english romaji }
+      format
+      status
+      season
+      seasonYear
+      episodes
+      averageScore
+      genres
+      nextAiringEpisode { episode }
+      coverImage { extraLarge large }
+    }
+  }
+}
+"""
+
+BROWSE_GENRES = [
+    'Action', 'Adventure', 'Comedy', 'Drama', 'Ecchi', 'Fantasy',
+    'Horror', 'Mahou Shoujo', 'Mecha', 'Music', 'Mystery',
+    'Psychological', 'Romance', 'Sci-Fi', 'Slice of Life', 'Sports',
+    'Supernatural', 'Thriller',
+]
+
+
+def fetch_anilist_browse(
+    search: str = '',
+    genre: str = '',
+    fmt: str = '',
+    status: str = '',
+    season: str = '',
+    year: int | None = None,
+    sort: str = 'TRENDING_DESC',
+    page: int = 1,
+    per_page: int = 24,
+    timeout: int = 7,
+) -> dict:
+    """Query AniList catalog with multi-facet browse filters and caching."""
+    valid_sorts = {'TRENDING_DESC', 'POPULARITY_DESC', 'SCORE_DESC', 'START_DATE_DESC', 'FAVOURITES_DESC'}
+    valid_formats = {'TV', 'MOVIE', 'OVA', 'ONA', 'SPECIAL'}
+    valid_statuses = {'RELEASING', 'FINISHED', 'NOT_YET_RELEASED'}
+    valid_seasons = {'WINTER', 'SPRING', 'SUMMER', 'FALL'}
+
+    sort = sort if sort in valid_sorts else 'TRENDING_DESC'
+    page = max(1, int(page or 1))
+    search_clean = (search or '').strip()
+    genre_clean = (genre or '').strip()
+    fmt_clean = (fmt or '').strip().upper()
+    status_clean = (status or '').strip().upper()
+    season_clean = (season or '').strip().upper()
+
+    key = ('browse', search_clean.lower(), genre_clean.lower(), fmt_clean, status_clean, season_clean, year, sort, page)
+    now = time.time()
+    cached = _CATALOG_CACHE.get(key)
+    if cached and (now - cached[0]) < _CATALOG_TTL:
+        return cached[1]
+
+    variables: dict = {
+        'page': page,
+        'perPage': per_page,
+        'sort': [sort],
+    }
+    if search_clean:
+        variables['search'] = search_clean
+    if genre_clean:
+        variables['genre'] = genre_clean
+    if fmt_clean in valid_formats:
+        variables['format'] = fmt_clean
+    if status_clean in valid_statuses:
+        variables['status'] = status_clean
+    if season_clean in valid_seasons:
+        variables['season'] = season_clean
+    if year and 1970 <= int(year) <= 2030:
+        variables['seasonYear'] = int(year)
+
+    try:
+        resp = requests.post(
+            ANILIST_URL,
+            json={'query': _BROWSE_QUERY, 'variables': variables},
+            timeout=timeout,
+        )
+        if resp.status_code != 200:
+            return {'items': [], 'has_next': False, 'page': page}
+        pg = (resp.json().get('data') or {}).get('Page') or {}
+        items = []
+        for m in (pg.get('media') or []):
+            t = m.get('title') or {}
+            ne = (m.get('nextAiringEpisode') or {}).get('episode')
+            eps = m.get('episodes') or (ne - 1 if isinstance(ne, int) and ne > 1 else None)
+            sr = m.get('averageScore')
+            items.append({
+                'anilist_id': m.get('id'),
+                'mal_id': m.get('idMal'),
+                'title': t.get('english') or t.get('romaji') or 'Untitled',
+                'format': m.get('format') or 'TV',
+                'status': (m.get('status') or '').replace('_', ' ').title(),
+                'year': m.get('seasonYear') or '',
+                'episodes': int(eps) if eps else None,
+                'score': round(sr / 10.0, 1) if sr else 0.0,
+                'genres': (m.get('genres') or [])[:3],
+                'cover': (m.get('coverImage') or {}).get('extraLarge') or (m.get('coverImage') or {}).get('large'),
+            })
+        res = {
+            'items': items,
+            'has_next': bool((pg.get('pageInfo') or {}).get('hasNextPage')),
+            'page': page,
+        }
+        _CATALOG_CACHE[key] = (now, res)
+        return res
+    except Exception:
+        return {'items': [], 'has_next': False, 'page': page}
+
+
 def fetch_anilist_trending(period: str = 'day', timeout: int = 5) -> list[dict]:
     """Fetch Top 10 trending anime from public AniList GraphQL API."""
     period = period if period in ('day', 'week', 'month') else 'day'

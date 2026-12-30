@@ -11,6 +11,8 @@ from services.anilist import (
     fetch_anilist_home,
     fetch_anilist_by_genre,
     fetch_anilist_by_studio,
+    fetch_anilist_browse,
+    BROWSE_GENRES,
 )
 from services.tmdb import get_tmdb_api_key, resolve_tmdb_id_for_title
 
@@ -211,6 +213,46 @@ def register_anime_routes(app):
             'popular': _attach_local_urls(home_data.get('popular') or []),
             'topRated': _attach_local_urls(home_data.get('topRated') or []),
         })
+
+    @app.route('/anime/browse')
+    def anime_browse():
+        q = request.args.get('q', '').strip()
+        genre = request.args.get('genre', '').strip()
+        fmt = request.args.get('format', '').strip().upper()
+        status = request.args.get('status', '').strip().upper()
+        season = request.args.get('season', '').strip().upper()
+        year = request.args.get('year', type=int)
+        sort = request.args.get('sort', 'TRENDING_DESC').strip().upper()
+        page = max(1, request.args.get('page', 1, type=int))
+
+        data = fetch_anilist_browse(
+            search=q,
+            genre=genre,
+            fmt=fmt,
+            status=status,
+            season=season,
+            year=year,
+            sort=sort,
+            page=page,
+            per_page=24,
+        )
+        items = _attach_local_urls(data.get('items') or [])
+        years = list(range(2027, 1989, -1))
+        return render_template(
+            'anime/browse.html',
+            items=items,
+            q=q,
+            active_genre=genre,
+            active_format=fmt,
+            active_status=status,
+            active_season=season,
+            active_year=year,
+            active_sort=sort,
+            page=page,
+            has_next=data.get('has_next', False),
+            genres=BROWSE_GENRES,
+            years=years,
+        )
 
     @app.route('/anime/genre/<genre_name>')
     def anime_genre(genre_name):
